@@ -499,7 +499,7 @@ and applies $u_0$ for the next 5 ms; the plant and the EKF keep their 1 ms step.
     §13.3, eq. (13.7).
 13. Quanser, Quanser_Academic_Resources (GitHub, branch dev-windows): the Qube-Servo 3 pendulum control models
     in `6_teaching/1_Controls/Qube_Servo_3/sp6_pendulum_control/` (fixed step 0.002 s), and
-    `0_libraries/python/pal/products/qube.py` (class `QubeServo2`, default 500 Hz).
+    *0_libraries/python/pal/products/qube.py* (class `QubeServo2`, default 500 Hz).
 14. A. Wächter, L. T. Biegler, "On the implementation of an interior-point filter line-search algorithm for
     large-scale nonlinear programming", *Mathematical Programming* 106(1), 25–57, 2006.
 15. J. Nocedal, S. J. Wright, *Numerical Optimization*, 2nd ed., Springer, 2006, §7.2.

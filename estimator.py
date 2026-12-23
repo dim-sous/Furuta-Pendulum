@@ -1,5 +1,5 @@
 """State estimation from the encoder angles: a continuous-discrete extended Kalman filter, what the controller
-sees in experiments with state="ekf". Sources [n] are the References in METHODS.md."""
+sees in experiments with state="ekf". Sources [n] are the References in docs/math.md."""
 import casadi as ca
 import numpy as np
 
