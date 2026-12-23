@@ -6,7 +6,7 @@ import numpy as np
 import model
 
 
-def ekf(friction_arm, friction_pend, Q_c, R, P0_std, dt, substeps, disturbance=None, length_std=None):
+def ekf(friction_arm, friction_pend, Q_c, R, P0_std, dt, substeps, disturbance=None, length=None):
     """Builds estimator(y, u_prev) -> (x_hat, P, nis, log_p), called once per sample period dt with the encoder
     readings y = [theta, alpha] and the motor torque held over the period that just ended.
 
@@ -18,9 +18,12 @@ def ekf(friction_arm, friction_pend, Q_c, R, P0_std, dt, substeps, disturbance=N
     push the filter expects to fade with time constant tau [s], of stationary standard deviation std [N m], so
     w_d's intensity is 2 std^2 / tau. This is the disturbance augmentation of offset-free estimation [25, sec. 1.5,
     5.5] with a decaying rather than a random-walk disturbance.
-    With `length_std`, the state gains the pendulum's length factor s (its length / config.L_PEND, same mass), a
-    constant the filter learns: xdot = f(x, u, d, s) + L w, sdot = 0 [32, sec. 13.4], starting at 1 with that
-    standard deviation. At rest df/ds = 0, so it is learnt only while the pendulum moves.
+    With `length` = dict(std, hold), the state gains the pendulum's length factor s (its length / config.L_PEND, same
+    mass), a constant the filter learns: xdot = f(x, u, d, s) + L w, sdot = 0 [32, sec. 13.4], starting at 1 with
+    standard deviation std. At rest df/ds = 0, so it is learnt only while the pendulum moves. While balancing, the
+    readings say little about s, but their rounding, taken for fresh noise at every sample, makes it drift: within
+    `hold` [rad] of upright its row of K is set to 0, the Schmidt-Kalman "consider" update. s and its variance then
+    stay as they are, and still count in the other states' covariance; the Joseph form below holds for any gain.
 
     Predict [18, Alg. 10.24]: from one sample to the next, the estimate z (x, then d and s if any) and its covariance
     follow
@@ -33,12 +36,12 @@ def ekf(friction_arm, friction_pend, Q_c, R, P0_std, dt, substeps, disturbance=N
     prediction N(H x, S).
 
     The first call returns the start, x_hat = [y, 0, 0] and P = diag(P0_std)^2 (d: 0, with variance std^2; s: 1,
-    with variance length_std^2), without an update (that would count the first reading twice); its nis and log_p are
+    with variance length["std"]^2), without an update (that would count the first reading twice); its nis and log_p are
     NaN. x_hat and P returned are the whole z and its covariance; of the extra states the controllers use s only, in
     the NMPC's model (control.nmpc).
     """
-    f, _ = model.dynamics(True, friction_arm, friction_pend, length=length_std is not None)
-    push, learn = disturbance is not None, length_std is not None
+    f, _ = model.dynamics(True, friction_arm, friction_pend, length=length is not None)
+    push, learn = disturbance is not None, length is not None
     n = 4 + push + learn
     x, P, u = ca.SX.sym("x", n), ca.SX.sym("P", n, n), ca.SX.sym("u")
     w = ca.SX.sym("w", 2 + push)                                # torque noise on the two joints, then the push's own
@@ -47,7 +50,7 @@ def ekf(friction_arm, friction_pend, Q_c, R, P0_std, dt, substeps, disturbance=N
                       *([0] if learn else []))
     W = ca.diag(ca.DM([*Q_c, *([2 * disturbance["std"]**2 / disturbance["tau"]] if push else [])]))
     start = [0.0, 0.0] + [0.0] * push + [1.0] * learn           # after the two angles
-    start_std = [*P0_std, *([disturbance["std"]] if push else []), *([length_std] if learn else [])]
+    start_std = [*P0_std, *([disturbance["std"]] if push else []), *([length["std"]] if learn else [])]
     zero = ca.DM.zeros(w.shape)
     linearised = ca.Function("linearised", [x, u], [ca.substitute(xdot, w, zero),
                                                     ca.substitute(ca.jacobian(xdot, x), w, zero),
@@ -73,6 +76,8 @@ def ekf(friction_arm, friction_pend, Q_c, R, P0_std, dt, substeps, disturbance=N
     nu = y - H @ x
     S = H @ P @ H.T + R
     K = ca.solve(S.T, H @ P.T).T                                      # K S = P H^T
+    if learn:
+        K[-1, :] = ca.if_else(ca.cos(x[1]) < -np.cos(length["hold"]), 0, K[-1, :])
     I_KH = ca.DM.eye(n) - K @ H
     nis = ca.dot(nu, ca.solve(S, nu))
     update = ca.Function("update", [x, P, y], [x + K @ nu, I_KH @ P @ I_KH.T + K @ R @ K.T, nis,

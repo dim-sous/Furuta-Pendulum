@@ -106,7 +106,7 @@ def main():
     failed_runs = []
     for name in c.RUN:
         e = c.EXPERIMENTS[name]
-        learn_length = e.get("state") == "ekf" and c.EKF["length_std"] is not None
+        learn_length = e.get("state") == "ekf" and c.EKF["length"] is not None
         if e["controller"] == "open_loop":
             controller = control.open_loop(e["torque"])
             label = "open loop: prescribed torque"
@@ -134,7 +134,7 @@ def main():
             settings = c.EKF
             estimate = estimator.ekf(settings["friction_arm"], settings["friction_pend"], settings["Q_c"],
                                      settings["R"], settings["P0_std"], c.DT, c.RK4_SUBSTEPS, settings["disturbance"],
-                                     settings["length_std"])
+                                     settings["length"])
         elif state == "true":
             estimate = None
         else:

@@ -110,7 +110,7 @@ def nmpc(period, substeps, horizon, max_pendulum_error, max_arm_error, max_torqu
     largest acceptable value, squared (Bryson's rule, as tune.py), while staying periodic: a whole turn of either
     angle counts as none, and no wrap is needed. No terminal cost and no terminal constraint. With `length`, F also
     takes the pendulum's length factor s (model.dynamics), which the EKF learns and appends to x as its last state
-    (config.EKF["length_std"]): each solve predicts with the latest s, held over the horizon.
+    (config.EKF["length"]): each solve predicts with the latest s, held over the horizon.
 
     Multiple shooting: the states x_1 .. x_N are unknowns too, tied by the continuity constraints. F is built once
     and mapped over the N intervals, so the problem's graph grows linearly with N. IPOPT solves it to convergence
