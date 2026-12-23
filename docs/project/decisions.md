@@ -8,6 +8,18 @@ the top of `CLAUDE.md`) is an entry here.
 The entries before 2026-12-23 were gathered that day from the earlier `CLAUDE.md`, the log and
 Claude's notes, with the dates written there.
 
+## 2026-12-23 — The project moves onto RunLab
+
+- **Decision:** the simulation is a piece of the developer's bench library, RunLab. Its Lab replaces
+  `run.py`'s list of experiments, the figures, the overlays and the videos; the motion is a 3D scene
+  played on the page. A run sets anything the experiments used, and the simulated pendulum itself, with
+  a new setting, the motor's strength; a changed pendulum leaves the controllers' and the EKF's model as
+  it is. Torques are typed in N m, the tap's too. Not settable from the page: the torque cap, the sample
+  time, IPOPT's options, and what `tune.py` and `sysid.py` use. The developer decides what the page
+  shows, Claude writes the code.
+- **Stated by:** the developer, knowing that it contradicted the `CLAUDE.md` of the time.
+- **Where:** `bench.py`; `config.py`, `RUN`, `TORQUE`, `TAP`; `tests/test_bench.py`.
+
 ## 2026-12-23 — The common format: one home for each kind of information
 
 - **Decision:** `CLAUDE.md` opens with the one-home table of the developer's personal projects.
@@ -26,7 +38,7 @@ Claude's notes, with the dates written there.
 ## 2026-12-23 — The learnt pendulum length stays off
 
 - **Decision:** the EKF can learn the pendulum's length and the NMPC can predict with it, but
-  `config.EKF["length"]` is `None`.
+  `config.EKF["length"]` is off unless a run turns it on.
 - **Stated by:** the pull request (#15), merged by the developer.
 - **Why:** it helps when the length is what is wrong, and hurts when the motor or the mass is: the
   filter then blames the length. The same test with the NMPC has not been run.
@@ -45,7 +57,7 @@ Claude's notes, with the dates written there.
 ## 2026-11-08 — The EKF's push state stays off
 
 - **Decision:** an unknown push on the pendulum's joint can be a state of the EKF, but
-  `config.EKF["disturbance"]` is `None`.
+  `config.EKF["disturbance"]` is off unless a run turns it on.
 - **Stated by:** the pull request (#12), merged by the developer.
 - **Why:** tried against taps, no setting worked for both controllers. Not tried again since the
   update changed (2026-12-23).
@@ -101,10 +113,10 @@ Claude's notes, with the dates written there.
 ## 2026-11-06 — A failed check does not stop a run
 
 - **Decision:** a run that fails a check is still saved and drawn, up to the moment it blew up if it
-  did. The failure is printed and written in red on its figure. A mistake in the settings still stops
-  it.
+  did. The run says in words what failed and counts it (on its figure, in red, before the move onto
+  RunLab). A mistake in the settings still stops it.
 - **Stated by:** the developer: the plots are how they debug.
-- **Where:** `run.py`; `README.md`, "Checks".
+- **Where:** `run.py`, `bench.py`; `README.md`, "Checks".
 
 ## 2026-10-31 — The project grows one increment at a time
 

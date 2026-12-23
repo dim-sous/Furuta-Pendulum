@@ -13,7 +13,7 @@ the previous one's gains. Sources [n] are the References in docs/math.md.
 
 The torque cap is left out of the tuning loop (TUNE["cap"] = inf): with config.MAX_TORQUE in the loop the tuner
 returns meaningless gains (it chases bang-bang control). The tuned gains are then checked with the cap, as the
-experiments run them.
+simulation runs them.
 """
 import tempfile
 

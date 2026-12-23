@@ -22,8 +22,9 @@ freely at the arm's tip. Everything is built from the physics up:
   motor at 10 V.
 - **Disturbances.** A short torque pulse (a tap) on the pendulum while it balances.
 - **Sensing.** The encoders' angles, rounded to whole counts, feed an extended Kalman filter whose estimate
-  the controller can use instead of the true state; each experiment chooses.
-- **Comparisons.** Runs are saved and overlaid, e.g. the energy swing-up + PID against the NMPC on the same task.
+  the controller can use instead of the true state; each run chooses.
+- **Comparisons.** Runs are set, launched, saved and laid over each other on one local page, the Lab of
+  [RunLab](https://github.com/dim-sous/RunLab), e.g. the energy swing-up + PID against the NMPC on the same task.
 
 The equations, parameters, controller laws and their sources are in [docs/math.md](docs/math.md).
 
@@ -41,17 +42,28 @@ This creates `.venv/` with Python 3.13 (pinned in `.python-version`) and the exa
 ## Usage
 
 ```
-uv run python run.py
+uv run lab
 ```
 
-Simulates the experiments named in `config.RUN`, prints the key numbers of each, and writes a figure, a
-real-time video and the time series per experiment to `results/<controller>/<name>.png`, `.mp4` and `.npz`.
-Every parameter and setting lives in `config.py`. An experiment (`config.EXPERIMENTS`) is an initial state, a
-duration, friction on or off, a controller with its settings, and optionally a disturbance;
-`RUN = list(EXPERIMENTS)` runs them all. Overlays of saved runs (`config.COMPARE`) go to
-`results/compare/<name>.png`, drawn once all of a comparison's runs exist. The NMPC compiles its solver with
-`gcc` on first use (about 2 min and 2 GB of memory, cached in the system's temporary folder); a 10 s NMPC run
-then takes 1–2.5 min.
+Opens the Lab in the browser. "New run" sets a run (controller, what it sees, start, tap, gains, the simulated
+pendulum itself) and launches it; ticked runs are drawn together, chart by chart, with their key numbers side by side
+and a 3D scene that plays each run in real time. The defaults come from `config.py`, which holds every parameter.
+A changed pendulum changes only the simulated one: the controllers and the EKF keep the values of `config.py`.
+
+The same from the command line, each run saved as `results/simulation/<name>.json`:
+
+```
+uv run furuta settings simulation
+uv run furuta run simulation --set controller=NMPC --set tap_size=0.005 --name nmpc-tap
+```
+
+The NMPC compiles its solver with `gcc` on first use (about 2 min and 2 GB of memory, cached in the system's temporary
+folder); a 10 s NMPC run then takes 1–2.5 min and 400 MB. The Lab runs as many at once as the computer has cores, which
+several NMPC runs can fill the memory with. To run them, start it with a limit, here 6 runs at a time and 4.5 GB in all:
+
+```
+PYTHON_CPU_COUNT=6 systemd-run --user --scope -p MemoryMax=4500M -p MemorySwapMax=0 uv run lab
+```
 
 ```
 uv run python tune.py
@@ -71,27 +83,29 @@ computing.
 
 Every run checks that the state stays finite, that the energy balance closes
 (E(t) − E(0) = motor work + disturbance work − friction loss, within `config.ENERGY_TOL`), and that friction
-never adds energy. A failed check does not stop the run: it is printed, written in red on that run's figure
-and video, and `run.py` ends by listing the failed runs, with exit status 1.
+never adds energy. A failed check does not stop the run: the run is saved, says in words on the page what failed, and
+counts its failed checks among its key numbers.
 
-`uv run pytest` checks the documents (every file and test they name exists) and runs the linter. It does not run the
-simulation.
+`uv run pytest` checks the documents (every file and test they name exists), runs the linter, and makes a few
+simulations of half a second or less, to check that the Lab can set, load and draw a run, that a tap lasts as long as
+set, and that a run that blows up is kept and says so. It does not check the physics.
 
 ## Project layout
 
 | File | Role |
 |---|---|
-| `config.py` | every parameter and setting: plant, torque cap, PID gains, tuning, swing-up, experiments |
+| `config.py` | every parameter and setting: plant, torque cap, PID gains, tuning, swing-up, a run's defaults |
+| `bench.py` | the simulation on RunLab: its settings, its run, its key numbers and charts |
 | `model.py` | the plant: kinematics, Lagrangian, equations of motion, friction, RK4 step |
 | `control.py` | controllers (`open_loop`, `pid`, `swing_up`, `nmpc`) and the PID law shared with the tuner |
 | `estimator.py` | the extended Kalman filter on the encoder angles |
-| `run.py` | simulation loop, checks, key numbers |
+| `run.py` | simulation loop and checks |
 | `tune.py` | PID gain tuning by optimization |
 | `sysid.py` | friction identification: steady speeds with least squares, and the EKF's likelihood |
-| `viz.py` | figures, videos and overlays of runs |
+| `viz.py` | the 3D scene, and the figures of the friction identification |
 | `docs/math.md` | model, numerics and controllers, with references |
 | `docs/project/` | the decisions and why; what went wrong |
-| `tests/` | the checks on the documents, and the linter |
+| `tests/` | the checks on the documents, the linter, and the bench |
 | `media/` | the GIF above |
 
 Each kind of information has one home; the table opens `CLAUDE.md`.

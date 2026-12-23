@@ -62,7 +62,7 @@ Q = \begin{bmatrix} u - \tau_a(\dot\theta) \\ d - \tau_p(\dot\alpha) \end{bmatri
 ```
 
 where $\tau_a$ and $\tau_p$ are the friction torques of the arm and pendulum joints and $d$ is a disturbance
-torque on the pendulum's joint, zero except in the tap experiments (section 6). Expanding the time
+torque on the pendulum's joint, zero except during a tap (section 6). Expanding the time
 derivative gives $M(q)\thinspace \ddot q = Q + \frac{\partial L}{\partial q} - \frac{\partial^2 L}{\partial \dot q\thinspace \partial q}\thinspace \dot q$
 with the mass matrix $M = \frac{\partial^2 L}{\partial \dot q^2}$; `model.dynamics` solves this for
 $\ddot q$. Written out, the result is
@@ -105,11 +105,11 @@ speed; the pendulum's friction is purely viscous. The law is smooth everywhere, 
 
 | Symbol | `config.py` | Value | Source |
 |---|---|---|---|
-| $m_a$, $L_a$ | `M_ARM`, `L_ARM` | 0.095 kg, 0.085 m | QUBE-Servo 2 manual, Table 2.2 [6] |
-| $d_a$, $I_{a,zz}$ | `D_ARM`, `J_ARM` | $L_a/2$, $m_a L_a^2/12$ | uniform rod pivoted at its end |
-| $J_m$ | `J_ROTOR` | 4.0e-6 + 0.6e-6 kg m² | rotor + hub, [6] |
-| $m_p$, $L_p$ | `M_PEND`, `L_PEND` | 0.024 kg, 0.129 m | [6] |
-| $d_p$, $I_{p,xx} = I_{p,yy}$, $I_{p,zz}$ | `D_PEND`, `J_PEND` | $L_p/2$, $m_p L_p^2/12$, 0 | uniform thin rod pivoted at its end |
+| $m_a$, $L_a$ | `PLANT["m_arm"]`, `["l_arm"]` | 0.095 kg, 0.085 m | QUBE-Servo 2 manual, Table 2.2 [6] |
+| $d_a$, $I_{a,zz}$ | `model.rod` | $L_a/2$, $m_a L_a^2/12$ | uniform rod pivoted at its end |
+| $J_m$ | `PLANT["j_rotor"]` | 4.0e-6 + 0.6e-6 kg m² | rotor + hub, [6] |
+| $m_p$, $L_p$ | `PLANT["m_pend"]`, `["l_pend"]` | 0.024 kg, 0.129 m | [6] |
+| $d_p$, $I_{p,xx} = I_{p,yy}$, $I_{p,zz}$ | `model.rod` | $L_p/2$, $m_p L_p^2/12$, 0 | uniform thin rod pivoted at its end |
 | $b$ arm, pendulum | `FRICTION_*["viscous"]` | 1e-3, 5e-5 N m s/rad | Quanser parameter file [7] |
 | $\tau_C$, $\tau_{brk}$ arm | `FRICTION_ARM` | 1.02e-4, 2.03e-4 N m | Quanser motor friction test [5] |
 | $\tau_C$, $\tau_{brk}$ pendulum | `FRICTION_PEND` | 0, 0 | no published value |
@@ -125,11 +125,13 @@ formula for a rod pivoted at its centre. Friction values in circulation differ b
 ### Assumptions
 
 - Rigid bodies; uniform rods; the pendulum has no inertia about its own long axis.
+- A run can change the simulated pendulum alone: any value above, or the motor's strength `PLANT["motor"]`, a factor
+  on the torque that reaches the arm (1 here). The controllers and the EKF then keep the values above.
 - Torque input: the motor's electrical dynamics and back-EMF are not modelled, so zero torque means a freely
   spinning motor. On the real rig, 0 V shorts the motor and brakes the arm (about 2.1e-4 N m s/rad).
 - The plant itself has no torque limit. Every controller's torque is capped at `MAX_TORQUE` = 0.05 N m, about
   what the motor gives at 10 V ($k_t \cdot 10\thinspace \text{V}/R_m$), so all controllers compete under the same rule;
-  the open-loop experiments stay at or below 0.02 N m.
+  an open-loop torque is kept within the same cap.
 - Quanser's 2016 product sheet [10] gives the pendulum as 9.5 cm pivot-to-tip, against 0.129 m in the
   manual [6]; Quanser's parameter file [7] uses 0.129 m, as here.
 
@@ -152,8 +154,8 @@ $T$ is quadratic in $\dot q$ and $V$ depends on $q$ only, gives [3]
 power alongside the state, so $E(t) - E(0) - (\text{motor work}) - (\text{tap work}) + (\text{friction loss})$ is
 zero up to RK4's truncation error. Every run
 is flagged if its state stops being finite (an unstable closed loop can blow up; the plots then end there) or
-if this residual exceeds `ENERGY_TOL` = 1e-6 J. A flag does not stop anything: it is printed, written in red
-on the run's figure and video, and `run.py` ends by listing the flagged runs. With friction off and $u = 0$ this
+if this residual exceeds `ENERGY_TOL` = 1e-6 J. A flag does not stop anything: the run is saved, and the flag is
+shown in words beside its charts and counted among its numbers. With friction off and $u = 0$ this
 is the classic check that energy is conserved. With friction and torque on, it also catches a sign error in
 how $u$ or the friction torques enter the equations of motion. It cannot catch a sign error inside the
 friction law itself, because that changes the equations and the integrated power together. A second check
@@ -202,7 +204,7 @@ counts as none.
 ## 4. Gain tuning by optimization
 
 **The problem.** From each start $i$ (pendulum at rest at $\alpha_0$, arm at 0) the closed loop is simulated for
-a horizon $T$ = 3 s with exactly the plant, RK4 sub-steps, held torque and PID formula of the experiments
+a horizon $T$ = 3 s with exactly the plant, RK4 sub-steps, held torque and PID formula of the simulation
 (`control.pid_step` serves both). The tuner minimizes
 
 ```math
@@ -217,7 +219,7 @@ the loop: gains that drop the pendulum give a high but nearly flat cost (a dropp
 the gains), so the optimizer can stop on that plateau and report success, and between catching and dropping
 the gradients become huge. Without the cap, a dropped pendulum blows the state up instead, and the resulting
 NaN keeps the optimizer away. Torque is only penalized, and the tuned gains are then checked with the cap, as
-the experiments run them.
+the simulation runs them.
 
 **The method.** CasADi builds the simulation symbolically, so $J$ has exact derivatives [2], and IPOPT [14]
 minimizes it with a limited-memory BFGS Hessian [15]. The unknowns are the gains divided by the current
@@ -266,14 +268,14 @@ u = -\mathrm{sat}_{u_{max}}\!\big(k\,(E_{up} - E)\,\mathrm{sign}(\dot\alpha\cos\
 ## 6. Disturbance: a tap on the pendulum
 
 Once the swing-up has balanced the pendulum, a tap hits it: a torque pulse $d$ on the pendulum's joint lasting
-20 ms from $t$ = 5 s (`config.TAP`), one experiment per size, `swing_up_tap_<size>mNm`. The tap is not capped, as
+20 ms from $t$ = 5 s (`config.TAP`), of a size chosen for each run. The tap is not capped, as
 it is not the controller; its work $\int d\thinspace \dot\alpha\thinspace dt$ enters the energy balance of section 2.
 
 ## 7. State estimation: an EKF on the encoder angles
 
-The rig measures only the two angles, with optical encoders of 2048 counts per revolution in quadrature [21]. In
-experiments with `state="ekf"` the controller sees an extended Kalman filter's estimate made from those readings,
-instead of the true state (`estimator.py`, settings `config.EKF`).
+The rig measures only the two angles, with optical encoders of 2048 counts per revolution in quadrature [21]. A
+run chooses what its controller sees: the true state, or an extended Kalman filter's estimate made from those readings
+(`estimator.py`, settings `config.EKF`).
 
 **The encoders.** A reading is each angle rounded to whole counts, $y = \Delta\thinspace \mathrm{round}([\theta, \alpha]/\Delta)$
 with $\Delta = 2\pi/2048$ = 3.07e-3 rad (0.176°), zero where the model's angles are zero (a calibrated encoder).
@@ -335,14 +337,14 @@ about twice what $P$ claims. The controllers use only $\hat x$, so this shows in
 section 9, not in the control. A larger $R$ with $Q_c$ scaled alike would correct the claim for the angles at the
 same estimates, but overstate the velocities'.
 
-**Optional: a push state.** `config.EKF["disturbance"] = dict(tau, std)` adds an unknown torque $d$ on the
+**Optional: a push state.** Switched on, `config.EKF["disturbance"]` (`tau`, `std`) adds an unknown torque $d$ on the
 pendulum's joint as a fifth state, a first-order Gauss-Markov process $\dot d = -d/\tau + w_d$ [31] of stationary
 standard deviation `std` (so $w_d$ has intensity $2\,\mathrm{std}^2/\tau$): the disturbance augmentation of
 offset-free estimation [25, §1.5, §5.5] with a disturbance that fades rather than a random walk. It is off. It was
 tried against taps with an earlier update, which conditioned on the reading's count interval instead of using $R$,
 and no setting worked for both controllers; it has not been retried with the update above.
 
-**Optional: the pendulum's length.** `config.EKF["length"] = dict(std, hold)` adds a factor $s$ on the pendulum's
+**Optional: the pendulum's length.** Switched on, `config.EKF["length"]` (`std`, `hold`) adds a factor $s$ on the pendulum's
 length as the last state. The length is $s L_p$ at the same mass, so in section 1 $d_p$ becomes $s\thinspace d_p$, and
 $I_{p,xx} = I_{p,yy}$ become $s^2$ times their value. $s$ is a constant, estimated by augmenting the state [32, §13.4]:
 
@@ -388,7 +390,7 @@ as in Quanser's test [5], so that each step starts near the previous steady stat
 then the speed is measured over the next 10 s from the arm's encoder alone:
 $\hat\omega = (y_\theta(t_2) - y_\theta(t_1))/(t_2 - t_1)$, in error by at most one count per window, 3.1e-4 rad/s.
 
-**Checks**, reported like `run.py`'s: the energy balance of section 2, and steady state, i.e. the speeds over the
+**Checks**, printed and written in red on the figure: the energy balance of section 2, and steady state, i.e. the speeds over the
 averaging window's two halves agree within their resolution.
 
 **The fit.** Viscous + Coulomb friction, $\tau_f(\omega) = b\thinspace\omega + \tau_C\thinspace\mathrm{sign}(\omega)$, is linear in

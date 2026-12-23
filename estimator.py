@@ -1,5 +1,5 @@
 """State estimation from the encoder angles: a continuous-discrete extended Kalman filter, what the controller
-sees in experiments with state="ekf". Sources [n] are the References in docs/math.md."""
+sees in runs with sees="EKF". Sources [n] are the References in docs/math.md."""
 import casadi as ca
 import numpy as np
 
@@ -18,7 +18,7 @@ def ekf(friction_arm, friction_pend, Q_c, R, P0_std, dt, substeps, disturbance=N
     push the filter expects to fade with time constant tau [s], of stationary standard deviation std [N m], so
     w_d's intensity is 2 std^2 / tau. This is the disturbance augmentation of offset-free estimation [25, sec. 1.5,
     5.5] with a decaying rather than a random-walk disturbance.
-    With `length` = dict(std, hold), the state gains the pendulum's length factor s (its length / config.L_PEND, same
+    With `length` = dict(std, hold), the state gains the pendulum's length factor s (its length over the model's, same
     mass), a constant the filter learns: xdot = f(x, u, d, s) + L w, sdot = 0 [32, sec. 13.4], starting at 1 with
     standard deviation std. At an equilibrium (at rest, no torque) df/ds = 0: nothing is learnt there. While balancing,
     the readings say little about s, but their rounding, taken for fresh noise at every sample, makes it drift: within

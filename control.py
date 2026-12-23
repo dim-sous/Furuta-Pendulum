@@ -1,10 +1,11 @@
-"""Controllers, chosen per experiment in config.EXPERIMENTS. Each returns controller(t, x) -> motor torque [N m],
+"""Controllers, chosen per run (bench.py). Each returns controller(t, x) -> motor torque [N m],
 called once per sample period. x holds the four states; estimated by the EKF, they are followed by its extra
 states, if any (estimator.py), which only the NMPC reads."""
 import fcntl
 import hashlib
 import subprocess
 import tempfile
+import time
 from pathlib import Path
 
 import casadi as ca
@@ -32,7 +33,7 @@ def _wrap(a):
 # increment would push it further into the cap. The D terms act on the measured rates rather than on de/dt, so
 # the 2 pi jumps of the wraps never kick them.
 # pid_step(x, integral, gains, dt, cap) -> (u, integral after the sample, errors [e, e_arm]); cap is MAX_TORQUE in
-# the experiments (inf disables it).
+# the simulation (inf disables it).
 _x, _integral, _gains = ca.SX.sym("x", 4), ca.SX.sym("integral"), ca.SX.sym("gains", 6)
 _dt, _cap = ca.SX.sym("dt"), ca.SX.sym("cap")
 _errors = ca.vertcat(_wrap(np.pi - _x[1]), _wrap(-_x[0]))
@@ -74,8 +75,9 @@ def swing_up(gains, k, enter, leave, dt):
     plus arm-speed terms, this torque pumps energy in below E_up and out above it. At exact rest sign(0) is taken
     as +1, so the swing-up starts by itself.
     """
-    j_pivot = c.J_PEND[0] + c.M_PEND * c.D_PEND**2   # the pendulum as config gives it when the controller is built
-    mgd = c.M_PEND * c.G * c.D_PEND
+    d_pend, j_pend = model.rod(c.PLANT["m_pend"], c.PLANT["l_pend"])
+    j_pivot = j_pend + c.PLANT["m_pend"] * d_pend**2
+    mgd = c.PLANT["m_pend"] * c.G * d_pend
     e_up = 2 * mgd
     balance = None
 
@@ -110,7 +112,7 @@ def nmpc(period, substeps, horizon, max_pendulum_error, max_arm_error, max_torqu
     largest acceptable value, squared (Bryson's rule, as tune.py), while staying periodic: a whole turn of either
     angle counts as none, and no wrap is needed. No terminal cost and no terminal constraint. With `length`, F also
     takes the pendulum's length factor s (model.dynamics), which the EKF learns and appends to x as its last state
-    (config.EKF["length"]): each solve predicts with the latest s, held over the horizon.
+    (estimator.ekf): each solve predicts with the latest s, held over the horizon.
 
     Multiple shooting: the states x_1 .. x_N are unknowns too, tied by the continuity constraints. F is built once
     and mapped over the N intervals, so the problem's graph grows linearly with N. IPOPT solves it to convergence
@@ -120,7 +122,8 @@ def nmpc(period, substeps, horizon, max_pendulum_error, max_arm_error, max_torqu
     sample, its multipliers included, and IPOPT warm-starts from them (options `ipopt` and `ipopt_warm`: a small
     initial barrier parameter, so it does not first move away from the previous solution). A solve that does not
     converge is recorded in controller.failures, with its time and IPOPT's status, and from then on the controller
-    returns NaN: the run blows up there, and run.py reports both and plots the run up to that moment.
+    returns NaN: the run blows up there, and bench.py reports both and keeps the run up to that moment.
+    controller.solves holds, for every solve, (time t [s], wall-clock time [s], IPOPT's iterations, optimal cost).
     """
     n, hold = round(horizon / period), round(period / dt)
     if not (np.isclose(n * period, horizon, rtol=1e-12, atol=0) and np.isclose(hold * dt, period, rtol=1e-12, atol=0)):
@@ -157,6 +160,7 @@ def nmpc(period, substeps, horizon, max_pendulum_error, max_arm_error, max_torqu
     u_last = 0.0                        # the torque applied the sample before; the motor is off before the start
     calls = 0                           # loop samples so far
     failures = []                       # messages of solves that did not converge
+    solves = []                         # (t, wall-clock time, iterations, cost) of every solve
 
     def controller(t, x):
         nonlocal start, u_last, calls
@@ -171,10 +175,13 @@ def nmpc(period, substeps, horizon, max_pendulum_error, max_arm_error, max_torqu
             solver, guess = cold, dict(x0=np.r_[np.linspace(x, upright, n + 1).ravel(), np.zeros(n)])
         else:
             solver, guess = warm, start
+        began = time.perf_counter()
         solution = solver(**guess, p=p, lbx=lbx, ubx=-lbx, lbg=0, ubg=0)
-        if not solver.stats()["success"]:
+        took, stats = time.perf_counter() - began, solver.stats()
+        solves.append((t, took, stats["iter_count"], float(solution["f"])))
+        if not stats["success"]:
             failures.append(f"the NMPC's solve at t = {t:.3f} s did not converge (IPOPT: "
-                            f"{solver.stats()['return_status']}); the controller gives NaN from there")
+                            f"{stats['return_status']}); the controller gives NaN from there")
             u_last = np.nan
             return u_last
         w, lam_g, lam_x = (np.asarray(solution[key]).ravel() for key in ("x", "lam_g", "lam_x"))
@@ -186,7 +193,7 @@ def nmpc(period, substeps, horizon, max_pendulum_error, max_arm_error, max_torqu
         u_last = float(torques[0])
         return u_last
 
-    controller.failures = failures
+    controller.failures, controller.solves = failures, solves
     return controller
 
 

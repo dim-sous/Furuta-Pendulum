@@ -1,0 +1,434 @@
+"""The pendulum on RunLab: what `furuta run simulation` and the Lab (`uv run lab`) can set, run, keep and draw.
+
+The module is both the project's declaration (NAMES to get_component) and its one piece, the simulation (Config, Record,
+run). Every default comes from config.py. The page speaks degrees; the code, radians.
+"""
+import dataclasses
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+import param
+from runlab import TIME, Figure, Message, Number, Provenance, Quantity, Series, Settings, bound_refs, ci, stamp
+from runlab import Record as _Record
+
+import config as c
+import control
+import estimator
+import run as loop
+import viz
+
+NAMES = ("simulation",)
+COMMAND = "furuta"
+TITLE = "Furuta Pendulum"
+ROOT = Path(__file__).resolve().parent
+LIBRARIES = ("casadi", "numpy", "scipy")
+
+
+def get_component(name):
+    return {"simulation": sys.modules[__name__]}[name]
+
+
+# ---- the settings
+
+def _deg(rad):
+    """rad in degrees, rounded so that np.deg2rad gives back the very number config.py holds."""
+    return float(np.round(np.rad2deg(rad), 9))
+
+
+def _number(default, group, label, unit="", doc="", low=None, above=None, high=None, needs=None, folded=False):
+    """A number on the form: at least `low` or more than `above`, at most `high`; it applies while `needs` holds."""
+    return param.Number(default, bounds=(above if low is None else low, high), inclusive_bounds=(above is None, True),
+                        label=label, doc=doc, metadata=dict(group=group, unit=unit, needs=needs, folded=folded))
+
+
+def _switch(default, group, label, doc="", needs=None, folded=False):
+    return param.Boolean(default, label=label, doc=doc, metadata=dict(group=group, needs=needs, folded=folded))
+
+
+def _choice(default, group, label, lines, needs=None):
+    """A choice among the keys of `lines`, each with its line of description."""
+    return param.Selector(default=default, objects=list(lines), label=label,
+                          metadata=dict(group=group, lines=lines, needs=needs))
+
+
+def _when(**held):
+    return {name: {"in": list(values)} for name, values in held.items()}
+
+
+_OPEN, _PULSE, _SINE = _when(controller=["open-loop"]), _when(torque_shape=["pulse"]), _when(torque_shape=["sine"])
+_SHAPED = _when(torque_shape=["pulse", "sine"])
+_PID, _SWING = _when(controller=["PID", "swing-up+PID"]), _when(controller=["swing-up+PID"])
+_NMPC, _EKF = _when(controller=["NMPC"]), _when(sees=["EKF"])
+_RUBS = _when(friction=[True])
+
+
+class Config(Settings):
+    controller = _choice(c.RUN["controller"], "Run", "Controller", {
+        "open-loop": "a prescribed torque", "PID": "two summed PIDs, pendulum and arm; it cannot swing up",
+        "swing-up+PID": "energy swing-up, handing over to the PID near upright",
+        "NMPC": "one law swings up and balances (its first run compiles the solver: about 2 min)"})
+    sees = _choice(c.RUN["sees"], "Run", "Controller sees", {
+        "truth": "the true state", "EKF": "the filter's estimate from the encoder angles"})
+    duration = _number(c.RUN["t_end"], "Run", "Duration", "s", "A multiple of 1 ms.", above=0)
+
+    theta0 = _number(_deg(c.RUN["x0"][0]), "Start", "Starting arm angle", "deg")
+    alpha0 = _number(_deg(c.RUN["x0"][1]), "Start", "Starting pendulum angle", "deg", "0 hanging down, 180 upright.")
+    theta_rate0 = _number(_deg(c.RUN["x0"][2]), "Start", "Starting arm rate", "deg/s")
+    alpha_rate0 = _number(_deg(c.RUN["x0"][3]), "Start", "Starting pendulum rate", "deg/s")
+
+    torque_shape = _choice(c.TORQUE["shape"], "Open-loop torque", "Torque shape", {
+        "none": "no torque: the motor spins freely", "pulse": "constant from its start, for its length",
+        "sine": "all through the run"}, needs=_OPEN)
+    torque_size = _number(c.TORQUE["size"], "Open-loop torque", "Torque size", "N m", "The sine's: its amplitude.",
+                          low=-c.MAX_TORQUE, high=c.MAX_TORQUE, needs=_SHAPED)
+    torque_start = _number(c.TORQUE["start"], "Open-loop torque", "Pulse start", "s", low=0, needs=_PULSE)
+    torque_length = _number(c.TORQUE["length"], "Open-loop torque", "Pulse length", "s", low=0, needs=_PULSE)
+    torque_frequency = _number(c.TORQUE["frequency"], "Open-loop torque", "Sine frequency", "Hz", low=0, needs=_SINE)
+
+    tap_size = _number(c.TAP["size"], "Tap on the pendulum", "Tap size", "N m", "0: no tap.")
+    tap_time = _number(c.TAP["t"], "Tap on the pendulum", "Tap time", "s", low=0)
+    tap_length = _number(c.TAP["duration"], "Tap on the pendulum", "Tap length", "s", low=0)
+
+    Kp_pendulum = _number(c.PID_GAINS["Kp_pendulum"], "PID", "Kp pendulum", "N m/rad", needs=_PID)
+    Ki_pendulum = _number(c.PID_GAINS["Ki_pendulum"], "PID", "Ki pendulum", "N m/(rad s)", needs=_PID)
+    Kd_pendulum = _number(c.PID_GAINS["Kd_pendulum"], "PID", "Kd pendulum", "N m s/rad", needs=_PID)
+    Kp_arm = _number(c.PID_GAINS["Kp_arm"], "PID", "Kp arm", "N m/rad", needs=_PID)
+    Ki_arm = _number(c.PID_GAINS["Ki_arm"], "PID", "Ki arm", "N m/(rad s)", needs=_PID)
+    Kd_arm = _number(c.PID_GAINS["Kd_arm"], "PID", "Kd arm", "N m s/rad", needs=_PID)
+
+    swing_k = _number(c.SWING_UP["k"], "Swing-up", "Swing-up gain", "N m/J",
+                      "Torque per joule of missing pendulum energy.", low=0, needs=_SWING)
+    swing_enter = _number(_deg(c.SWING_UP["enter"]), "Swing-up", "PID takes over within", "deg", "From upright.",
+                          low=0, high=180, needs=_SWING)
+    swing_leave = _number(_deg(c.SWING_UP["leave"]), "Swing-up", "PID hands back beyond", "deg", "From upright.",
+                          low=0, high=180, needs=_SWING)
+
+    nmpc_period = _number(c.NMPC["period"], "NMPC", "NMPC period", "s", "Between solves; a multiple of 1 ms.", above=0,
+                          needs=_NMPC)
+    nmpc_substeps = param.Integer(c.NMPC["substeps"], bounds=(1, None), label="NMPC RK4 steps per period",
+                                  metadata=dict(group="NMPC", needs=_NMPC))
+    nmpc_horizon = _number(c.NMPC["horizon"], "NMPC", "NMPC horizon", "s", "A multiple of the period.", above=0,
+                           needs=_NMPC)
+    nmpc_pendulum_error = _number(_deg(c.NMPC["max_pendulum_error"]), "NMPC", "Pendulum error scale", "deg",
+                                  "The largest acceptable error: the cost divides by its square.", above=0, needs=_NMPC)
+    nmpc_arm_error = _number(_deg(c.NMPC["max_arm_error"]), "NMPC", "Arm error scale", "deg", above=0, needs=_NMPC)
+    nmpc_torque = _number(c.NMPC["max_torque"], "NMPC", "Torque scale", "N m", above=0, needs=_NMPC)
+    nmpc_torque_change = _number(c.NMPC["max_torque_change"], "NMPC", "Torque change scale", "N m", "Per period.",
+                                 above=0, needs=_NMPC)
+
+    ekf_q_arm = _number(c.EKF["Q_c"][0], "EKF", "Process noise, arm", "(N m)² s", low=0, needs=_EKF)
+    ekf_q_pendulum = _number(c.EKF["Q_c"][1], "EKF", "Process noise, pendulum", "(N m)² s", low=0, needs=_EKF)
+    ekf_r_arm = _number(c.EKF["R"][0], "EKF", "Measurement variance, arm", "rad²", above=0, needs=_EKF)
+    ekf_r_pendulum = _number(c.EKF["R"][1], "EKF", "Measurement variance, pendulum", "rad²", above=0, needs=_EKF)
+    ekf_std_angle = _number(c.EKF["P0_std"][0], "EKF", "Starting std, angles", "rad", above=0, needs=_EKF)
+    ekf_std_rate = _number(c.EKF["P0_std"][2], "EKF", "Starting std, rates", "rad/s", above=0, needs=_EKF)
+    ekf_push = _switch(c.EKF["disturbance"]["on"], "EKF", "Estimate a push on the pendulum", needs=_EKF)
+    ekf_push_tau = _number(c.EKF["disturbance"]["tau"], "EKF", "Push: time constant", "s", above=0,
+                           needs=_when(ekf_push=[True]))
+    ekf_push_std = _number(c.EKF["disturbance"]["std"], "EKF", "Push: std", "N m", above=0,
+                           needs=_when(ekf_push=[True]))
+    ekf_length = _switch(c.EKF["length"]["on"], "EKF", "Learn the pendulum's length",
+                         "The NMPC then predicts with the learnt length.", needs=_EKF)
+    ekf_length_std = _number(c.EKF["length"]["std"], "EKF", "Length: starting std", "", "Of the factor on the length.",
+                             above=0, needs=_when(ekf_length=[True]))
+    ekf_length_hold = _number(_deg(c.EKF["length"]["hold"]), "EKF", "Length: held within", "deg", "Of upright.",
+                              low=0, high=180, needs=_when(ekf_length=[True]))
+
+    # Only the simulated pendulum: the controllers and the EKF keep config.py's values.
+    motor = _number(c.PLANT["motor"], "Plant", "Motor strength", "", "Torque given over torque asked; the model has 1.",
+                    low=0, folded=True)
+    m_arm = _number(c.PLANT["m_arm"], "Plant", "Arm mass", "kg", above=0, folded=True)
+    l_arm = _number(c.PLANT["l_arm"], "Plant", "Arm length", "m", above=0, folded=True)
+    j_rotor = _number(c.PLANT["j_rotor"], "Plant", "Rotor inertia", "kg m²", low=0, folded=True)
+    m_pend = _number(c.PLANT["m_pend"], "Plant", "Pendulum mass", "kg", above=0, folded=True)
+    l_pend = _number(c.PLANT["l_pend"], "Plant", "Pendulum length", "m", above=0, folded=True)
+    friction = _switch(True, "Plant", "Friction", folded=True)
+    arm_viscous = _number(c.FRICTION_ARM["viscous"], "Plant", "Arm: viscous friction", "N m s/rad", low=0, needs=_RUBS,
+                          folded=True)
+    arm_coulomb = _number(c.FRICTION_ARM["coulomb"], "Plant", "Arm: Coulomb friction", "N m", low=0, needs=_RUBS,
+                          folded=True)
+    arm_breakaway = _number(c.FRICTION_ARM["breakaway"], "Plant", "Arm: breakaway friction", "N m", low=0, needs=_RUBS,
+                            folded=True)
+    arm_w_breakaway = _number(c.FRICTION_ARM["w_breakaway"], "Plant", "Arm: breakaway speed", "rad/s", above=0,
+                              needs=_RUBS, folded=True)
+    pend_viscous = _number(c.FRICTION_PEND["viscous"], "Plant", "Pendulum: viscous friction", "N m s/rad", low=0,
+                           needs=_RUBS, folded=True)
+    pend_coulomb = _number(c.FRICTION_PEND["coulomb"], "Plant", "Pendulum: Coulomb friction", "N m", low=0, needs=_RUBS,
+                           folded=True)
+    pend_breakaway = _number(c.FRICTION_PEND["breakaway"], "Plant", "Pendulum: breakaway friction", "N m", low=0,
+                             needs=_RUBS, folded=True)
+    pend_w_breakaway = _number(c.FRICTION_PEND["w_breakaway"], "Plant", "Pendulum: breakaway speed", "rad/s", above=0,
+                               needs=_RUBS, folded=True)
+
+    def plant(self):
+        return {key: getattr(self, key) for key in c.PLANT}
+
+    def friction_of(self, joint):
+        """The friction law of the plant's `joint`, "arm" or "pend", as model.friction takes it."""
+        return {key: getattr(self, f"{joint}_{key}") for key in c.FRICTION_ARM}
+
+
+# ---- the run
+
+def _samples(seconds):
+    """A time as a count of samples; a torque is held over whole samples, so a time between two is refused."""
+    n = round(seconds / c.DT)
+    if not np.isclose(n * c.DT, seconds, rtol=1e-12, atol=0):
+        raise ValueError(f"{seconds} s is not a multiple of the sample period, {c.DT} s")
+    return n
+
+
+def _pulse(size, start, length):
+    """A torque [N m], as a function of time: `size` from `start`, for `length` [s]. Counted in samples: comparing times
+    would add a sample wherever start + length rounds up."""
+    first, count = _samples(start), _samples(length)
+    return lambda t: size if first <= round(t / c.DT) < first + count else 0.0
+
+
+def _torque(cfg):
+    """The open-loop torque [N m] as a function of time."""
+    if cfg.torque_shape == "pulse":
+        return _pulse(cfg.torque_size, cfg.torque_start, cfg.torque_length)
+    if cfg.torque_shape == "sine":
+        return lambda t: cfg.torque_size * np.sin(2 * np.pi * cfg.torque_frequency * t)
+    return lambda t: 0.0
+
+
+def _controller(cfg):
+    gains = {name: getattr(cfg, name) for name in control.GAINS}
+    if cfg.controller == "open-loop":
+        return control.open_loop(_torque(cfg))
+    if cfg.controller == "PID":
+        return control.pid(**gains, dt=c.DT)
+    if cfg.controller == "swing-up+PID":
+        return control.swing_up(gains, cfg.swing_k, np.deg2rad(cfg.swing_enter), np.deg2rad(cfg.swing_leave), c.DT)
+    return control.nmpc(**c.NMPC | dict(
+        period=cfg.nmpc_period, substeps=cfg.nmpc_substeps, horizon=cfg.nmpc_horizon,
+        max_pendulum_error=np.deg2rad(cfg.nmpc_pendulum_error), max_arm_error=np.deg2rad(cfg.nmpc_arm_error),
+        max_torque=cfg.nmpc_torque, max_torque_change=cfg.nmpc_torque_change),
+        dt=c.DT, length=cfg.sees == "EKF" and cfg.ekf_length)
+
+
+def _estimator(cfg):
+    if cfg.sees == "truth":
+        return None
+    return estimator.ekf(
+        c.EKF["friction_arm"], c.EKF["friction_pend"], [cfg.ekf_q_arm, cfg.ekf_q_pendulum],
+        [cfg.ekf_r_arm, cfg.ekf_r_pendulum], [cfg.ekf_std_angle] * 2 + [cfg.ekf_std_rate] * 2, c.DT, c.RK4_SUBSTEPS,
+        dict(tau=cfg.ekf_push_tau, std=cfg.ekf_push_std) if cfg.ekf_push else None,
+        dict(std=cfg.ekf_length_std, hold=np.deg2rad(cfg.ekf_length_hold)) if cfg.ekf_length else None)
+
+
+def run(cfg):
+    """Simulates the run `cfg` describes, checks it and measures its key numbers. A failed check stops nothing: a run
+    that went wrong can still be looked at, up to the moment its state blew up if it did."""
+    started = time.perf_counter()
+    controller = _controller(cfg)
+    tap = _pulse(cfg.tap_size, cfg.tap_time, cfg.tap_length)
+    t, x, u, motor_work, friction_loss, d, tap_work, estimates = loop.simulate(
+        np.deg2rad([cfg.theta0, cfg.alpha0, cfg.theta_rate0, cfg.alpha_rate0]), cfg.duration, controller, cfg.friction,
+        c.DT, c.RK4_SUBSTEPS, tap, _estimator(cfg), cfg.friction_of("arm"), cfg.friction_of("pend"), cfg.plant())
+    failed_checks = list(getattr(controller, "failures", []))       # the NMPC's own: solves that did not converge
+    finite = np.all(np.isfinite(x), axis=1)
+    if not finite.all():                                            # keep what came before the blow-up
+        k = np.argmin(finite)
+        failed_checks.append(f"the state blew up at t = {t[k]:.3f} s; the results end there")
+        t, x, u, motor_work, friction_loss = t[:k], x[:k], u[:k - 1], motor_work[:k], friction_loss[:k]
+        d, tap_work = d[:k - 1], tap_work[:k]
+        if estimates:
+            estimates = {key: value[:k - 1] for key, value in estimates.items()}
+    energy, residual, energy_failed = loop.energy_checks(x, motor_work, tap_work, friction_loss, cfg.plant())
+    if finite.all():        # after a blow-up the last samples are too large for these checks to mean anything
+        failed_checks += energy_failed
+
+    kept = dict(t=t, x=x, u=u, d=d, energy=energy, motor_work=motor_work, tap_work=tap_work, friction_loss=friction_loss,
+                failed_checks=failed_checks)
+    numbers = dict(failed_checks=len(failed_checks), residual=residual, motor_work=motor_work[-1],
+                   friction_loss=friction_loss[-1], **_balance_numbers(cfg, t, x, u, d, finite.all()))
+    if estimates:
+        estimates = loop.consistency(x[:len(u)], estimates)
+        kept |= dict(x_hat=estimates["x_hat"][:, :4], nees=estimates["nees"], nis=estimates["nis"],
+                     nees_bounds=estimates["nees_bounds"], nis_bounds=estimates["nis_bounds"])
+        rms = np.rad2deg(np.sqrt(np.mean(estimates["error"]**2, axis=0)))
+        numbers |= dict(zip(("rms_theta", "rms_alpha", "rms_theta_rate", "rms_alpha_rate"), rms),
+                        nees_inside=estimates["nees_inside"], nis_inside=estimates["nis_inside"])
+        if cfg.ekf_length:
+            kept |= dict(length=estimates["x_hat"][:, -1], length_std=np.sqrt(estimates["P"][:, -1, -1]))
+            if len(u):                                              # a blow-up in the first sample leaves no estimate
+                numbers |= dict(length=kept["length"][-1], length_std=kept["length_std"][-1])
+    if solves := getattr(controller, "solves", None):
+        at, took, iterations, cost = np.array(solves).T
+        kept |= dict(solve_at=at, solve_time=took, solve_iterations=iterations, solve_cost=cost)
+        numbers |= dict(solve_time_mean=1e3 * took.mean(), solve_time_max=1e3 * took.max())
+    # RunLab refuses to save a number that is not finite: a run that went wrong keeps its series and lacks the number.
+    numbers = {key: float(value) for key, value in numbers.items() if np.isfinite(value)}
+    return Record(name="default", config=cfg, provenance=stamp(time.perf_counter() - started), numbers=numbers, **kept)
+
+
+def _from_upright(alpha):
+    """The pendulum's distance from upright [deg], 0 to 180, whichever way round."""
+    return np.rad2deg(np.abs(alpha % (2 * np.pi) - np.pi))
+
+
+def _balance_numbers(cfg, t, x, u, d, finished):
+    """How the pendulum gets up and stays up, "upright" being within c.UPRIGHT:
+    - first upright, and upright for good: from when it stays so to the end, or to the tap if there is one;
+    - the furthest the arm turns from its start;
+    - balancing chatter, only without a tap and once upright for good: the RMS motor torque from c.BALANCED_FROM on;
+    - after a tap on the balanced pendulum: how far it swings out, the time from the start of the tap until it is upright
+      for good (0 if it never leaves), and how far the arm swings from where it was.
+    A number that a run does not reach is left out. A run that blew up (not `finished`) has only the time it was first
+    upright and the arm's furthest: it was upright for good at no time, wherever it ended."""
+    away, arm, limit = _from_upright(x[:, 1]), np.rad2deg(x[:, 0]), _deg(c.UPRIGHT)
+    numbers = dict(arm_swing=np.max(np.abs(arm - arm[0])))
+    tapped = bool(np.any(d))
+    k = np.flatnonzero(d)[0] if tapped else len(t)                  # the tap's first sample
+
+    def settled(part):
+        """The first sample of `part` from which it stays upright, or None."""
+        out = np.flatnonzero(part > limit)
+        first = out[-1] + 1 if len(out) else 0
+        return first if first < len(part) else None
+
+    if np.any(away[:k] <= limit):
+        numbers["first_upright"] = t[np.argmax(away[:k] <= limit)]
+    up = settled(away[:k]) if finished else None
+    if up is None:
+        return numbers
+    numbers["upright_for_good"] = t[up]
+    if not tapped:
+        if cfg.controller != "open-loop" and t[up] <= c.BALANCED_FROM < t[-1]:
+            numbers["chatter"] = np.sqrt(np.mean(u[t[:-1] >= c.BALANCED_FROM]**2))
+        return numbers
+    numbers |= dict(tap_swing=np.max(away[k:]), tap_arm_swing=np.max(np.abs(arm[k:] - arm[k])))
+    back = settled(away[k:])
+    if back is not None:
+        numbers["tap_recovery"] = t[k + back] - t[k]
+    return numbers
+
+
+# ---- the record
+
+THETA = Quantity("theta", "Arm angle", "θ", "deg")
+ALPHA = Quantity("alpha", "Pendulum angle", "α", "deg")
+THETA_RATE = Quantity("theta-rate", "Arm rate", "θ̇", "deg/s")
+ALPHA_RATE = Quantity("alpha-rate", "Pendulum rate", "α̇", "deg/s")
+TORQUE = Quantity("torque", "Motor torque", "u", "N m")
+_MOTION, _ENERGY, _FILTER, _SOLVER = "Motion", "Energy", "EKF", "NMPC"
+
+
+@dataclasses.dataclass(frozen=True)
+class Record(_Record):
+    """One run, in SI units and radians: n + 1 samples of the state, n of what is held between them."""
+    name: str
+    config: Config
+    provenance: Provenance | None
+    t: np.ndarray                               # (n+1,) s
+    x: np.ndarray                               # (n+1, 4) the true states: theta, alpha and their rates
+    u: np.ndarray                               # (n,) the torque asked of the motor
+    d: np.ndarray                               # (n,) the tap's torque on the pendulum's joint
+    energy: np.ndarray                          # (n+1,) E(t)
+    motor_work: np.ndarray                      # (n+1,) each work since the start
+    tap_work: np.ndarray
+    friction_loss: np.ndarray
+    failed_checks: list
+    numbers: dict
+    x_hat: np.ndarray | None = None             # (n, 4) with the EKF: its estimate of x, its NEES and NIS
+    nees: np.ndarray | None = None
+    nis: np.ndarray | None = None
+    nees_bounds: np.ndarray | None = None       # (2,) the two-sided 95% bounds of each
+    nis_bounds: np.ndarray | None = None
+    length: np.ndarray | None = None            # (n,) with the learnt length: the factor on it, and its std
+    length_std: np.ndarray | None = None
+    solve_at: np.ndarray | None = None          # (S,) with the NMPC, per solve: when, IPOPT's iterations, the cost
+    solve_iterations: np.ndarray | None = None
+    solve_cost: np.ndarray | None = None
+    solve_time: np.ndarray | None = dataclasses.field(default=None, metadata={"clock": True})    # s, wall-clock
+
+    component = "simulation"
+    label = "Simulation"
+    produced_by = "uv run furuta run simulation"
+
+    def series(self):
+        t, x, held = self.t, np.rad2deg(self.x), self.t[:-1]        # held: when each held value starts
+        tapped = bool(np.any(self.d))
+        upright = 180 + 360 * np.round((x[-1, 1] - 180) / 360)      # the upright nearest to where the run ends
+
+        def line(name, title, y, quantity, group, at=t, **more):
+            return Series(name=name, title=title, x=at, x_quantity=TIME, quantity=quantity,
+                          traces=((quantity, y),), group=group, **more)
+
+        charts = [
+            line("arm-angle", "Arm angle", x[:, 0], THETA, _MOTION),
+            line("pendulum-angle", "Pendulum angle", x[:, 1], ALPHA, _MOTION),
+            Series("from-upright", t, y_label="Pendulum from upright [deg]", x_quantity=TIME, group=_MOTION,
+                   title="Pendulum from upright", traces=(("Pendulum from upright", _from_upright(self.x[:, 1])),)),
+            line("arm-rate", "Arm rate", x[:, 2], THETA_RATE, _MOTION),
+            line("pendulum-rate", "Pendulum rate", x[:, 3], ALPHA_RATE, _MOTION),
+            Series("phase", x[:, 1] - upright, "Pendulum angle from upright [deg]", "Pendulum rate [deg/s]",
+                   ((ALPHA_RATE, x[:, 3]),), title="Phase plot", group=_MOTION),
+            Series("torque", held, y_label="Torque [N m]", x_quantity=TIME, group=_MOTION, title="Torque",
+                   traces=((TORQUE, self.u), *([("Tap on the pendulum", self.d)] if tapped else [])),
+                   refs=bound_refs([-c.MAX_TORQUE, c.MAX_TORQUE], TORQUE)),
+            Series("energy", t, y_label="Energy [J]", x_quantity=TIME, group=_ENERGY, title="Energy balance",
+                   traces=(("Energy since the start", self.energy - self.energy[0]), ("Motor work", self.motor_work),
+                           *([("Tap work", self.tap_work)] if tapped else []), ("Friction loss", self.friction_loss))),
+            line("motor-work", "Motor work", self.motor_work, Quantity("motor-work", "Motor work", "", "J"), _ENERGY)]
+        if self.x_hat is not None:
+            error = np.rad2deg(self.x_hat - self.x[:-1])
+            charts += [
+                Series("angle-errors", held, y_label="Angle estimation error [deg]", x_quantity=TIME, group=_FILTER,
+                       title="Angle errors", traces=((THETA, error[:, 0]), (ALPHA, error[:, 1]))),
+                Series("rate-errors", held, y_label="Rate estimation error [deg/s]", x_quantity=TIME, group=_FILTER,
+                       title="Rate errors", traces=((THETA_RATE, error[:, 2]), (ALPHA_RATE, error[:, 3])))]
+            for name, title, values, bounds in (("nees", "NEES", self.nees, self.nees_bounds),
+                                                ("nis", "NIS", self.nis, self.nis_bounds)):
+                charts.append(line(name, title, values[1:], Quantity(name, title), _FILTER, at=held[1:], y_log=True,
+                                   refs=tuple((f"{side} 95% bound of {title} [-]", float(value))
+                                              for side, value in zip(("Lower", "Upper"), bounds, strict=True))))
+        if self.length is not None:
+            factor = Quantity("length", "Learnt length over the model's")
+            charts.append(line("learnt-length", "Learnt length", self.length, factor, _FILTER, at=held,
+                               refs=(("The pendulum's length over the model's [-]",
+                                      self.config.l_pend / c.PLANT["l_pend"]),),
+                               bands=((ci(factor), self.length - 1.96 * self.length_std,
+                                       self.length + 1.96 * self.length_std),)))
+        if self.solve_at is not None:
+            charts += [line(name, title, values, Quantity(name, title, "", unit), _SOLVER, at=self.solve_at)
+                       for name, title, values, unit in (
+                           ("solve-time", "Solve time", 1e3 * self.solve_time, "ms"),
+                           ("iterations", "IPOPT iterations", self.solve_iterations, ""),
+                           ("cost", "Optimal cost", self.solve_cost, ""))]
+        return tuple(charts)
+
+    def figures(self):
+        return (Figure("scene", viz.scene(self.t, self.x, self.config.plant()), group=_MOTION, title="Scene",
+                       script=viz.PLAY),)
+
+    def messages(self):
+        return tuple(Message("Failed check", text) for text in self.failed_checks)
+
+    def number_specs(self):
+        specs = (
+            Number("failed_checks", "Failed checks", headline=True),
+            Number("first_upright", "First within 2° of upright", "s"),
+            Number("upright_for_good", "Within 2° of upright for good", "s", headline=True),
+            Number("arm_swing", "Largest arm swing", "deg", headline=True),
+            Number("chatter", "Balancing chatter: RMS torque", "N m", headline=True),
+            Number("tap_swing", "After the tap: pendulum swings out to", "deg", headline=True),
+            Number("tap_recovery", "After the tap: within 2° for good after", "s", headline=True),
+            Number("tap_arm_swing", "After the tap: arm swings by", "deg"),
+            Number("motor_work", "Motor work", "J"),
+            Number("friction_loss", "Friction loss", "J"),
+            Number("residual", "Energy balance residual", "J"),
+            *(Number(f"rms_{q.key.replace('-', '_')}", quantity=q, statistic="rmse", group=_FILTER)
+              for q in (THETA, ALPHA, THETA_RATE, ALPHA_RATE)),
+            Number("nees_inside", "NEES: share of samples inside its 95% bounds", group=_FILTER),
+            Number("nis_inside", "NIS: share of samples inside its 95% bounds", group=_FILTER),
+            Number("length", "Learnt length over the model's, at the end", group=_FILTER),
+            Number("length_std", "Learnt length over the model's, its std at the end", group=_FILTER),
+            Number("solve_time_mean", "Mean solve time", "ms", group=_SOLVER),
+            Number("solve_time_max", "Longest solve time", "ms", group=_SOLVER))
+        return tuple(spec for spec in specs if spec.name in self.numbers)
