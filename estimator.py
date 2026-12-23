@@ -20,9 +20,9 @@ def ekf(friction_arm, friction_pend, Q_c, R, P0_std, dt, substeps, disturbance=N
     5.5] with a decaying rather than a random-walk disturbance.
     With `length` = dict(std, hold), the state gains the pendulum's length factor s (its length / config.L_PEND, same
     mass), a constant the filter learns: xdot = f(x, u, d, s) + L w, sdot = 0 [32, sec. 13.4], starting at 1 with
-    standard deviation std. At rest df/ds = 0, so it is learnt only while the pendulum moves. While balancing, the
-    readings say little about s, but their rounding, taken for fresh noise at every sample, makes it drift: within
-    `hold` [rad] of upright its row of K is set to 0, the Schmidt-Kalman "consider" update. s and its variance then
+    standard deviation std. At an equilibrium (at rest, no torque) df/ds = 0: nothing is learnt there. While balancing,
+    the readings say little about s, but their rounding, taken for fresh noise at every sample, makes it drift: within
+    `hold` [rad] of upright its row of K is set to 0, the Schmidt-Kalman "consider" update [33]. s and its variance then
     stay as they are, and still count in the other states' covariance; the Joseph form below holds for any gain.
 
     Predict [18, Alg. 10.24]: from one sample to the next, the estimate z (x, then d and s if any) and its covariance

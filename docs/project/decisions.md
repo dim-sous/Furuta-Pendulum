@@ -30,7 +30,7 @@ Claude's notes, with the dates written there.
 - **Stated by:** the pull request (#15), merged by the developer.
 - **Why:** it helps when the length is what is wrong, and hurts when the motor or the mass is: the
   filter then blames the length. The same test with the NMPC has not been run.
-- **Where:** `config.py`, `EKF`; `estimator.py`, `ekf`.
+- **Where:** `config.py`, `EKF`; `docs/math.md`, section 7.
 
 ## 2026-12-23 — The EKF uses the standard update again
 
