@@ -1,0 +1,114 @@
+# Decisions
+
+One entry per decision, newest first: the date it was taken, the decision, who stated it, the
+reason where one was given, and where it lives. A measured number stays where it was measured: an
+entry points to it and does not copy it. Changing where a kind of information lives (the table at
+the top of `CLAUDE.md`) is an entry here.
+
+The entries before 2026-12-23 were gathered that day from the earlier `CLAUDE.md`, the log and
+Claude's notes, with the dates written there.
+
+## 2026-12-23 — The common format: one home for each kind of information
+
+- **Decision:** `CLAUDE.md` opens with the one-home table of the developer's personal projects.
+  `METHODS.md` became `docs/math.md`; this file and `failures.md` are new; where the work stands and
+  the ideas for later went to the private notes. The code stays in flat files in the root. The
+  document tests came with it, which ends "no test suite": they check the documents and the linter,
+  not the simulation.
+- **Added to the table:** a row for the private log, `FINDINGS.md`, which the format has no place for.
+  It holds the developer's own exercises and this repository is public, so it stays in the notes.
+- **Stated by:** the developer, 2026-12-11, for every personal project (project-notes, its
+  decisions); 2026-12-23, for this one, the log's home and the ideas list asked on their own.
+- **Why:** in the developer's words, the format is there "to make minimal but accurate, fast and
+  necessary edits to documents to avoid wasting time and losing focus".
+- **Where:** the table at the top of `CLAUDE.md`; `tests/test_conventions.py`.
+
+## 2026-12-23 — The learnt pendulum length stays off
+
+- **Decision:** the EKF can learn the pendulum's length and the NMPC can predict with it, but
+  `config.EKF["length"]` is `None`.
+- **Stated by:** the pull request (#15), merged by the developer.
+- **Why:** it helps when the length is what is wrong, and hurts when the motor or the mass is: the
+  filter then blames the length. The same test with the NMPC has not been run.
+- **Where:** `config.py`, `EKF`; `docs/math.md`, section 7.
+
+## 2026-12-23 — The EKF uses the standard update again
+
+- **Decision:** a reading is the angle plus white noise of the rounding error's variance; $Q_c$ is the
+  one number tuned. It replaces the update that conditioned on the encoder's count (2026-11-07), and
+  the check that came with it is gone.
+- **Stated by:** the pull request (#14), merged by the developer.
+- **Why:** the earlier update claimed too little error, failed its own check under the NMPC and lost
+  the pendulum after a 20 mN m tap.
+- **Where:** `estimator.py`; `docs/math.md`, section 7.
+
+## 2026-11-08 — The EKF's push state stays off
+
+- **Decision:** an unknown push on the pendulum's joint can be a state of the EKF, but
+  `config.EKF["disturbance"]` is `None`.
+- **Stated by:** the pull request (#12), merged by the developer.
+- **Why:** tried against taps, no setting worked for both controllers. Not tried again since the
+  update changed (2026-12-23).
+- **Where:** `config.py`, `EKF`; `docs/math.md`, section 7.
+
+## 2026-11-08 — Reference material stays out of git
+
+- **Decision:** papers and literature digests are kept in a `references` folder that git ignores.
+- **Stated by:** the developer.
+- **Where:** `.gitignore`.
+
+## 2026-11-07 — One NMPC, alone, from hanging to balanced
+
+- **Decision:** one law swings up and balances: no energy swing-up, no PID, no switching. Its cost is
+  the PID tuner's, periodic in both angles, plus the change of torque; no terminal cost or
+  constraint; solved to convergence at every sample with the exact Hessian. It was built from
+  balancing up to the swing-up, one harder start at a time (2026-11-08).
+- **Stated by:** the developer, 2026-11-07 and 2026-11-08, choosing the stage cost alone over a
+  terminal LQR cost, and the penalty on the change of torque.
+- **Where:** `control.py`, `nmpc`; `docs/math.md`, section 10.
+
+## 2026-11-07 — A parameter is never chosen to fit the computer
+
+- **Decision:** horizons, sample times and grids are chosen on their merits, and the computation is
+  then made to fit. A 10 s run in about 2 minutes is a wish, not a limit (2026-11-08).
+- **Stated by:** the developer: "the device specs should and must not limit us in choosing parameter
+  values".
+- **Where:** `CLAUDE.md`, "How we work".
+
+## 2026-11-07 — Controllers are compared whole, under one torque cap
+
+- **Decision:** every controller's torque is capped at 0.05 N m, about what the real motor gives at
+  10 V, and controllers are compared on the same task. A combination is named as one. The plant itself
+  has no limit.
+- **Stated by:** the developer.
+- **Where:** `config.MAX_TORQUE`; `docs/math.md`, section 1.
+
+## 2026-11-07 — The EKF's arm friction is the identified one
+
+- **Decision:** the EKF uses the viscous and Coulomb friction found from the steady speeds (step 1),
+  not the maximum-likelihood estimate through the filter (step 2a).
+- **Stated by:** the pull request (#11), merged by the developer.
+- **Why:** the likelihood is biased by the filter itself.
+- **Where:** `config.FRICTION_ID`; `docs/math.md`, sections 8 and 9.
+
+## 2026-11-07 — Results never go in the README
+
+- **Decision:** results, sweeps and investigations go to the private log, with their date and
+  conditions. The README changes only when what the project is, or how it is used, changes.
+- **Stated by:** the developer.
+- **Where:** the table at the top of `CLAUDE.md`.
+
+## 2026-11-06 — A failed check does not stop a run
+
+- **Decision:** a run that fails a check is still saved and drawn, up to the moment it blew up if it
+  did. The failure is printed and written in red on its figure. A mistake in the settings still stops
+  it.
+- **Stated by:** the developer: the plots are how they debug.
+- **Where:** `run.py`; `README.md`, "Checks".
+
+## 2026-10-31 — The project grows one increment at a time
+
+- **Decision:** the developer picks each increment; there is no plan of stages in the repository. The
+  code is the simplest that works, and the maths is exact.
+- **Stated by:** the developer.
+- **Where:** `CLAUDE.md`, "How we work".

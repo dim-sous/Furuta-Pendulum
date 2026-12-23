@@ -1,95 +1,58 @@
-# Furuta Pendulum (P1)
+# Furuta Pendulum — a rotary inverted pendulum, simulated from first principles
 
-Toy project: a rotary (Furuta) inverted pendulum, simulated from first principles.
-Background spec: Shared instructions + P1 section of `/home/dsous/Toy Project Prompts.md`.
-Mode FULL BUILD: Claude writes all the code, the user reviews it.
-Where this file and that doc disagree, this file wins: it records the user's later decisions.
+What it is, how to run it and how it is laid out: `README.md`. A toy project: it will never ship.
+Only advisory rules live here; a checked rule lives in its test. A rule cites what holds it: an
+incident in `docs/project/failures.md` (tagged `F` and a number), a decision, or a test.
 
-## Scope
+## Where things go: one home each
 
-Current: first-principles model, open-loop simulations, PID control (pendulum and arm loops, summed) with gains
-tuned by optimization, swing-up by energy control handing over to the PID, disturbance (tap) experiments,
-an EKF on the quantized encoder angles that the controller can see instead of the true state (optionally with a
-push state, off), friction identification (step 1: steady-state friction curve by least squares; step 2a: the EKF
-likelihood surface), a nonlinear MPC that swings up and balances in one law (IPOPT, compiled and cached), plots,
-videos, overlays of saved runs.
-Nothing else.
+| Kind | Its one home |
+|---|---|
+| Where the work stands; what waits for the developer; what is left | dim-sous/project-notes (private), `furuta/status.md` |
+| Finished work | the pull requests and `git log --first-parent` |
+| Events with no pull request | dim-sous/project-notes, `furuta/log.md`, one line each |
+| The developer's exercises; each investigation, dated, with its conditions | dim-sous/project-notes, folder furuta: `FINDINGS.md`. On the developer's computer this folder holds a link to it, which git ignores `[F1]` |
+| How to talk to the developer | dim-sous/project-notes, `how-we-work.md` |
+| How to work here | this file, its length held by `test_claude_md_stays_within_its_heft_budget`; a checked rule in its test; a procedure in a skill (the `notes` plugin's) |
+| What it is, how it works, how to run it | `README.md`; each equation with its source in `docs/math.md` |
+| Every parameter and setting, with its source | `config.py` |
+| Decisions and why | `docs/project/decisions.md` |
+| What was measured | the run's saved series; what it showed, in `FINDINGS.md` |
+| What went wrong | `docs/project/failures.md`; a rule cites its incident |
+| Plans | the plan file: the work in progress; gone when merged |
+| The project explained | dim-sous/project-notes, `furuta/explained.html`, made when asked (`/notes:explain`) |
+| Claude's memory | facts about the machines only |
 
-Work grows in increments the user picks. The doc's stage order ("work through the stages in order") does
-not apply; its P1 stages are background for whichever increment the user picks, and "stage" means
-"increment".
-Later features stay out of the repo (no roadmap or stage list; Claude's memory holds the list). When
-an increment is done, show its results (plots, key numbers) and ask what comes next.
+Changing this table is a decision, entered in `decisions.md`. Every session reads `status.md` first
+(the `notes` plugin shows it; a cloud session attaches dim-sous/project-notes), or says at the
+start that it cannot reach it. A branch ends with `/notes:close-branch`.
 
-## Principles
+## How we work
 
-- **Minimal code.** A toy that will never ship: the simplest structure that works. Simplicity is what
-  keeps future features easy to plug in; abstractions for features that don't exist yet are not.
-- **No corners cut on the math.** Exact, full-fidelity formulations. Simplifying the math is the
-  user's call, never a default.
+- Python through uv only. The gate is `uv run pytest`: the documents and the linter. It does not run
+  the simulation, so a change to the code is proved by runs made before and after it, compared.
+- One branch per gap, landed through a PR with a merge commit; never squash or rebase. No git write
+  without the developer's word in that turn.
+- Propose, plan mode, build. The project grows one increment at a time, the developer's pick; Claude
+  writes the code, the developer reviews it. An increment ends with its figures and key numbers.
+- Minimal code: the simplest structure that works, flat files in the root, a file created only when
+  the work needs it, no abstraction for a feature that does not exist yet.
+- No corners cut on the maths: exact, full-fidelity formulations. Simplifying it is the developer's
+  call, never a default. A method changes `docs/math.md` with it.
+- A parameter is chosen on its merits, never to fit the computer; make the computation fit instead.
+- Several NMPC runs at once go inside one memory cap for the whole batch, at most 6 at a time:
+  `systemd-run --user --scope -p MemoryMax=4500M -p MemorySwapMax=0 …`. `[F2]`
 
-## Layout
+## What protects the results
 
-Flat files in the project root (media/ is the one folder in git). A file is created only when the work needs it.
-
-```
-config.py    every parameter and setting: plant, MAX_TORQUE, PID gains, TUNE, SWING_UP, NMPC, ENCODER_RESOLUTION,
-             EKF, SYSID, FRICTION_ID, LIKELIHOOD, SYSID_RUN,
-             EXPERIMENTS (named test matrix; each names its controller and that controller's settings, and what
-             the controller sees: the true state or the EKF's estimate) + RUN, COMPARE (overlays), output
-model.py     plant: kinematics -> Lagrangian -> equations of motion (CasADi), friction, RK4 step
-control.py   controllers (open_loop, pid, swing_up, nmpc), chosen per experiment; pid_step, the PID formula as a
-             CasADi function, shared by the simulation and the tuner; nmpc's solver compiled once and cached in the
-             system temp folder (compiles one at a time, under a lock)
-estimator.py continuous-discrete EKF on the encoder angles (its arm friction: identified, config.FRICTION_ID); R is the
-             rounding error's variance, Q_c is what is tuned
-run.py       simulation loop per experiment, encoder, checks, NEES and NIS, key numbers;
-             saves each run's time series (.npz) and draws the COMPARE overlays from them
-tune.py      PID gain tuning: IPOPT on the closed loop rolled out in CasADi; prints gains to paste
-sysid.py     friction identification, methods chosen by config.SYSID_RUN: steady_state (torque staircase,
-             least squares; prints FRICTION_ID) and likelihood_grid (EKF likelihood surface over (b, tau_C))
-viz.py       figures (PNG) and videos (MP4), written to results/<controller>/ (gitignored); overlays of saved
-             runs, written to results/compare/
-README.md    orients a visitor: what it is, how to install, run and check it, layout, limitations, license
-METHODS.md   model, numerics, each controller's law, with references (public)
-FINDINGS.md  our log: exercises, then dated results and investigations (private: gitignored, untracked)
-media/       the README's GIF (committed; results/ is not)
-references/  reference material: papers, literature digests (gitignored, untracked; user, 2026-11-08)
-LICENSE      MIT
-```
-
-Results, sweeps and investigations go to FINDINGS.md with the date and their conditions, never to the
-README (user, 2026-11-07). README.md changes only when what the project is or how to use it changes;
-METHODS.md when a method changes.
-
-## Commands
-
-```
-uv run python run.py     run the experiments in config.RUN
-uv run python tune.py    tune the PID gains (needs gcc: one closed-loop sample is JIT-compiled)
-uv run python sysid.py   identify the arm's friction (methods in config.SYSID_RUN; minutes of computing)
-uv add <package>         add a library, only when a feature first needs it
-```
-
-Heavy batches (several NMPC runs in parallel processes) run inside a systemd scope with a total memory cap, e.g.
-`systemd-run --user --scope -p MemoryMax=4500M -p MemorySwapMax=0 ...`, at most ~6 at a time (each process
-~375 MB; a gcc compile ~2 GB): unbounded parallel runs took WSL down on 2026-11-08.
-
-## Conventions
-
-- SI units, angles in radians; plots and videos show degrees.
-- Every controller's torque is capped at config.MAX_TORQUE (0.05 N m, the real motor at 10 V): controllers are
-  compared as complete controllers under the same rules (user, 2026-11-07). The plant itself has no limit.
-- State x = [theta, alpha, theta_dot, alpha_dot], alpha = 0 hanging down: the angle conventions of
-  Cazzolato & Prime (2011), whose eq. (19) the model reproduces (pendulum body axes differ: x = pivot
-  axis, z = rod). Inputs: u = motor torque on the arm; d = disturbance torque on the pendulum's joint (a tap).
-- The input is held constant over each sample period DT (zero-order hold); RK4 integrates each period in
-  RK4_SUBSTEPS steps. DT is physical (the controller's sample period), the RK4 step numerical.
-- Every run checks that the state stays finite, that E(t) - E(0) = motor work + tap work - friction loss within
-  config.ENERGY_TOL, and that the friction loss never decreases. A failed check does not stop anything (the
-  user's choice, 2026-11-06: the plots are how they debug): it is printed with what it means, written in red
-  on the run's figure and video, and run.py ends listing the failed runs (exit status 1). A run whose state
-  blows up is plotted up to that moment. Config mistakes (unknown controller, bad t_end) still raise.
-  No test suite.
-- Videos follow the doc's Video defaults (matplotlib animation, H.264). There is no system ffmpeg;
-  viz.py points matplotlib at imageio-ffmpeg's binary.
+- Evidence over judgement: you are a programming assistant, not a scientist. Reproduce the cited
+  reference, quote a named source, or say "I don't know; here is the experiment" and run it.
+- Every number comes with its conditions: controller, what it sees, start, tap, and every setting off
+  its default.
+- Controllers are compared whole, on the same task, under the same torque cap (`config.MAX_TORQUE`).
+  A hybrid is named as one ("energy swing-up + PID").
+- The truth stays outside the models: the plant keeps its Stribeck friction, which neither the EKF nor
+  the NMPC has. A test with the truth inside the model says so.
+- A failed check stops nothing and hides nothing: it is printed, and written in red on the figure.
+- A comment is a function's doc with units, a citation, or a decision with its observed consequence.
+- SI units and radians in the code; degrees in figures.

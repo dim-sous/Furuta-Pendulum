@@ -25,7 +25,7 @@ freely at the arm's tip. Everything is built from the physics up:
   the controller can use instead of the true state; each experiment chooses.
 - **Comparisons.** Runs are saved and overlaid, e.g. the energy swing-up + PID against the NMPC on the same task.
 
-The equations, parameters, controller laws and their sources are in [METHODS.md](METHODS.md).
+The equations, parameters, controller laws and their sources are in [docs/math.md](docs/math.md).
 
 ## Installation
 
@@ -60,12 +60,22 @@ uv run python tune.py
 Tunes the PID gains by optimization and prints them, ready to paste into `config.PID_GAINS`. It compiles one
 closed-loop sample to C, hence `gcc`.
 
+```
+uv run python sysid.py
+```
+
+Identifies the arm's friction from simulated encoder data, by the methods named in `config.SYSID_RUN`; minutes of
+computing.
+
 ## Checks
 
 Every run checks that the state stays finite, that the energy balance closes
 (E(t) − E(0) = motor work + disturbance work − friction loss, within `config.ENERGY_TOL`), and that friction
 never adds energy. A failed check does not stop the run: it is printed, written in red on that run's figure
-and video, and `run.py` ends by listing the failed runs, with exit status 1. There is no test suite.
+and video, and `run.py` ends by listing the failed runs, with exit status 1.
+
+`uv run pytest` checks the documents (every file and test they name exists) and runs the linter. It does not run the
+simulation.
 
 ## Project layout
 
@@ -77,23 +87,28 @@ and video, and `run.py` ends by listing the failed runs, with exit status 1. The
 | `estimator.py` | the extended Kalman filter on the encoder angles |
 | `run.py` | simulation loop, checks, key numbers |
 | `tune.py` | PID gain tuning by optimization |
+| `sysid.py` | friction identification: steady speeds with least squares, and the EKF's likelihood |
 | `viz.py` | figures, videos and overlays of runs |
-| `METHODS.md` | model, numerics and controllers, with references |
+| `docs/math.md` | model, numerics and controllers, with references |
+| `docs/project/` | the decisions and why; what went wrong |
+| `tests/` | the checks on the documents, and the linter |
 | `media/` | the GIF above |
+
+Each kind of information has one home; the table opens `CLAUDE.md`.
 
 ## Limitations
 
 - Simulation only; no hardware.
 - The encoders are ideal apart from their resolution: no electrical noise, missed counts or delay.
 - The EKF claims about half of its true angle error: it takes the encoders' rounding error as fresh noise at
-  every reading, while it repeats as long as the count does (see METHODS.md, section 7). The controllers use its
+  every reading, while it repeats as long as the count does (see `docs/math.md`, section 7). The controllers use its
   estimate, not that claim.
 - The motor is a pure torque source: its electrical dynamics and back-EMF are not modelled.
 - The pendulum joint has viscous friction only; Quanser publishes no Coulomb value for it.
 
 ## References
 
-The main sources; the full list is in [METHODS.md](METHODS.md#references).
+The main sources; the full list is in [docs/math.md](docs/math.md#references).
 
 - B. S. Cazzolato, Z. Prime, "On the dynamics of the Furuta pendulum", *Journal of Control Science and
   Engineering*, vol. 2011, art. 528341, 2011. doi:10.1155/2011/528341

@@ -1,5 +1,5 @@
 """All plant parameters and run settings (viz.py keeps only layout and styling constants).
-SI units; angles in radians (deg() converts from degrees). Sources [n] are the References in METHODS.md.
+SI units; angles in radians (deg() converts from degrees). Sources [n] are the References in docs/math.md.
 """
 from numpy import deg2rad as deg, pi, sin
 
@@ -107,7 +107,7 @@ EKF = dict(friction_arm=dict(viscous=FRICTION_ID["viscous"], coulomb=FRICTION_ID
            # hold the length drifts while balancing (3.5% in 40 s, mostly from the encoders' rounding).
            length=None)
 
-# Nonlinear MPC (control.nmpc, METHODS.md section 10): one law swings up and balances, with no switching. Every
+# Nonlinear MPC (control.nmpc, docs/math.md section 10): one law swings up and balances, with no switching. Every
 # `period` it solves the optimal control problem over the next `horizon` s, predicting with the EKF's model
 # (identified arm friction), and holds the first torque until its next sample (the plant and the EKF keep DT).
 # period: 20-40x the closed-loop bandwidth [28], the bandwidth about twice the upright pendulum's unstable pole,

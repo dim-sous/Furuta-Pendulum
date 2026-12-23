@@ -1,5 +1,5 @@
 """Identifies the arm's friction from encoder data, by the methods named in config.SYSID_RUN. Sources [n] are the
-References in METHODS.md.
+References in docs/math.md.
 
 steady_state (step 1, config.SYSID): a staircase of constant motor torques. At a steady arm speed with the
 pendulum settled, the arm and the pendulum turn as one rigid body at constant speed, so the arm's equation of

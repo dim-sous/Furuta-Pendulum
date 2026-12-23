@@ -9,3 +9,19 @@ dependencies = [
     "numpy>=2.5.4",
     "scipy>=1.18.1",
 ]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff.lint]
+# RunLab's rules, named here so "clean" means the same under every ruff version: pyflakes, syntax and statement
+# errors, invalid escapes, bugbear, blind except, unused suppressions. E731: a lambda kept in a name. E741:
+# single-letter names. E702: semicolons. B905: zip(strict=), a decision per call.
+select = ["F", "E4", "E7", "E9", "W6", "B", "BLE", "RUF100"]
+ignore = ["E731", "E741", "E702", "B905"]

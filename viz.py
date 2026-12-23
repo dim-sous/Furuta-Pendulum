@@ -114,7 +114,7 @@ def comparison(path, title, runs):
                            layout="constrained")
     for a in ax:
         _style(a, palette, fontsize)
-    for name, r in runs.items():
+    for r in runs.values():
         label, colour = CONTROLLERS[str(r["controller"])]
         t, x = r["t"], r["x"]
         ax[0].plot(t, np.rad2deg(np.abs(x[:, 1] % (2 * np.pi) - np.pi)), color=colour, lw=lw, label=label)
@@ -148,7 +148,7 @@ def _estimation_panels(ax, palette, fontsize, lw, t, estimates):
     """The EKF's errors x_hat - x (angles, then rates) and its NEES and NIS on log axes between their 95% bounds
     (dashed), each titled with the fraction of samples inside."""
     error = np.rad2deg(estimates["error"])
-    for a, (i, j), unit in zip(ax[:2], [(0, 1), (2, 3)], ["deg", "deg/s"]):
+    for a, (i, j) in zip(ax[:2], [(0, 1), (2, 3)]):
         a.plot(t, error[:, i], color=palette["arm"], lw=lw, label="arm")
         a.plot(t, error[:, j], color=palette["pend"], lw=lw, label="pendulum")
         _legend(a, palette, fontsize, loc="upper left", bbox_to_anchor=(1.0, 1.0))

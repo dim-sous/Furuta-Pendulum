@@ -342,6 +342,28 @@ offset-free estimation [25, §1.5, §5.5] with a disturbance that fades rather t
 tried against taps with an earlier update, which conditioned on the reading's count interval instead of using $R$,
 and no setting worked for both controllers; it has not been retried with the update above.
 
+**Optional: the pendulum's length.** `config.EKF["length"] = dict(std, hold)` adds a factor $s$ on the pendulum's
+length as the last state. The length is $s L_p$ at the same mass, so in section 1 $d_p$ becomes $s\thinspace d_p$, and
+$I_{p,xx} = I_{p,yy}$ become $s^2$ times their value. $s$ is a constant, estimated by augmenting the state [32, §13.4]:
+
+```math
+\dot x = f(x, u, 0, s) + L(x, s)\,w, \qquad \dot s = 0, \qquad \hat s(0) = 1, \quad P_{ss}(0) = \mathrm{std}^2 .
+```
+
+At an equilibrium (hanging or upright, at rest, no torque) $\partial f/\partial s = 0$: the readings then say nothing
+about $s$. While balancing they say little, yet their rounding error, taken for fresh noise at every sample, makes
+$\hat s$ drift. Within `hold` of upright $s$ is therefore only *considered*, the Schmidt-Kalman update [33]: its row of
+the gain is set to zero,
+
+```math
+K = \begin{bmatrix} K_x \\ 0 \end{bmatrix}, \qquad \begin{bmatrix} K_x \\ K_s \end{bmatrix} = P^- H^T S^{-1},
+```
+
+so $\hat s$ and its variance stay as they are, while its covariance with the other states is still updated
+[33, eqs. (18)–(20)]. The Joseph form above holds for any gain [33, eq. (4)] and needs no change. The NMPC of section 10
+then predicts with the latest $\hat s$, held over its horizon; the PID and the swing-up law do not use it. It is off:
+when the motor's strength or the mass is what is wrong, the filter blames the length.
+
 ## 8. Friction identification, step 1: the steady-state friction curve
 
 `sysid.py` (settings `config.SYSID`) estimates the arm's friction from data the rig could record, its encoder
@@ -499,7 +521,7 @@ and applies $u_0$ for the next 5 ms; the plant and the EKF keep their 1 ms step.
     §13.3, eq. (13.7).
 13. Quanser, Quanser_Academic_Resources (GitHub, branch dev-windows): the Qube-Servo 3 pendulum control models
     in `6_teaching/1_Controls/Qube_Servo_3/sp6_pendulum_control/` (fixed step 0.002 s), and
-    `0_libraries/python/pal/products/qube.py` (class `QubeServo2`, default 500 Hz).
+    *0_libraries/python/pal/products/qube.py* (class `QubeServo2`, default 500 Hz).
 14. A. Wächter, L. T. Biegler, "On the implementation of an interior-point filter line-search algorithm for
     large-scale nonlinear programming", *Mathematical Programming* 106(1), 25–57, 2006.
 15. J. Nocedal, S. J. Wright, *Numerical Optimization*, 2nd ed., Springer, 2006, §7.2.
@@ -535,4 +557,9 @@ and applies $u_0$ for the next 5 ms; the plant and the EKF keep their 1 ms step.
     2010 (initial guesses by interpolation between the boundary conditions).
 31. R. A. Singer, "Estimating optimal tracking filter performance for manned maneuvering targets", *IEEE
     Transactions on Aerospace and Electronic Systems* AES-6(4), 473–483, 1970.
-32. D. Simon, *Optimal State Estimation*, Wiley, 2006, ch. 5 (the Joseph form of the covariance update).
+32. D. Simon, *Optimal State Estimation*, Wiley, 2006, ch. 5 (the Joseph form of the covariance update); §13.4
+    (parameter estimation).
+33. R. Zanetti, C. D'Souza, "Recursive implementations of the Schmidt-Kalman 'consider' filter", *The Journal of the
+    Astronautical Sciences* 60(3–4), 672–685, 2013. doi:10.1007/s40295-015-0068-7. Equation numbers as in the authors'
+    copy. The filter is S. F. Schmidt's, "Application of state-space methods to navigation problems", *Advances in
+    Control Systems* 3, 293–340, 1966, as cited there.
