@@ -96,8 +96,8 @@ def swing_up(gains, k, enter, leave, dt):
     return controller
 
 
-def nmpc(period, substeps, horizon, max_pendulum_error, max_arm_error, max_torque, max_torque_change, friction_arm,
-         friction_pend, ipopt, ipopt_warm, dt, length=False):
+def nmpc(period, substeps, horizon, control_horizon, max_pendulum_error, max_arm_error, max_torque, max_torque_change,
+         u_min, u_max, rate, friction_arm, friction_pend, ipopt, ipopt_warm, dt, length=False):
     """Nonlinear model predictive control: one law swings the pendulum up and balances it, with no switching.
 
     It samples every `period` s, a multiple of the loop's sample period dt, and holds its torque in between.
@@ -105,9 +105,13 @@ def nmpc(period, substeps, horizon, max_pendulum_error, max_arm_error, max_torqu
         minimize over u_0 .. u_{N-1}:   period sum_{k=0}^{N-1} l(x_k, u_k, u_k - u_{k-1}),    u_{-1} = u_prev,
         l = 2 (1 + cos alpha) / max_pendulum_error^2 + 2 (1 - cos theta) / max_arm_error^2
             + (u / max_torque)^2 + ((u_k - u_{k-1}) / max_torque_change)^2,
-        subject to x_0 = x,  x_{k+1} = F(x_k, u_k),  |u_k| <= MAX_TORQUE,
-    and applies u_0 until its next sample. N = horizon / period. F is `substeps` RK4 steps over one period with u
-    held, of the model with the friction laws friction_arm and friction_pend. Near upright
+        subject to x_0 = x,  x_{k+1} = F(x_k, u_k),  u_min <= u_k <= u_max,
+                   u_k = u_{Nc-1} for k >= Nc,
+                   rate["min"] <= u_k - u_{k-1} <= rate["max"] for k < Nc, with rate["on"] only,
+    and applies u_0 until its next sample. N = horizon / period; Nc = control_horizon / period, or N where
+    control_horizon is None. The limits must hold 0 between them: repeating u_prev then meets both, so they never
+    leave a problem without a solution. F is `substeps` RK4 steps over one period with u held, of the model with the
+    friction laws friction_arm and friction_pend. Near upright
     2 (1 + cos alpha) ~ (alpha - pi)^2 and 2 (1 - cos theta) ~ theta^2, so each term is an error divided by its
     largest acceptable value, squared (Bryson's rule, as tune.py), while staying periodic: a whole turn of either
     angle counts as none, and no wrap is needed. No terminal cost and no terminal constraint. With `length`, F also
@@ -129,6 +133,16 @@ def nmpc(period, substeps, horizon, max_pendulum_error, max_arm_error, max_torqu
     if not (np.isclose(n * period, horizon, rtol=1e-12, atol=0) and np.isclose(hold * dt, period, rtol=1e-12, atol=0)):
         raise ValueError(f"NMPC: horizon = {horizon} s must be a multiple of period = {period} s, and period a "
                          f"multiple of dt = {dt} s")
+    free = n if control_horizon is None else round(control_horizon / period)        # Nc, the torques it chooses
+    if control_horizon is not None and not (1 <= free <= n and np.isclose(free * period, control_horizon, rtol=1e-12,
+                                                                          atol=0)):
+        raise ValueError(f"NMPC: control_horizon = {control_horizon} s must be a multiple of period = {period} s, from "
+                         f"one period to horizon = {horizon} s")
+    if not -c.MAX_TORQUE <= u_min <= 0 <= u_max <= c.MAX_TORQUE:
+        raise ValueError(f"NMPC: u_min = {u_min} N m and u_max = {u_max} N m must hold 0 between them, inside "
+                         f"+-{c.MAX_TORQUE} N m, the cap of every controller")
+    if rate["on"] and not rate["min"] <= 0 <= rate["max"]:
+        raise ValueError(f"NMPC: the rate limits {rate['min']} and {rate['max']} N m must hold 0 between them")
     # F calls one RK4 step `substeps` times rather than unrolling them into one expression: the same arithmetic, but
     # the compiled derivatives stay small (unrolled, the exact Hessian's C code exhausted the compiler's memory).
     f, P = model.dynamics(True, friction_arm, friction_pend, length)
@@ -141,20 +155,24 @@ def nmpc(period, substeps, horizon, max_pendulum_error, max_arm_error, max_torqu
         x_end = rk4(x_end, um, *sm)
     F = ca.Function("F", [xm, um, *sm], [x_end]).map(n)
 
-    # Unknowns: the states x_0 .. x_N, then the torques; parameters: x, u_prev and, with `length`, s.
-    X, U, p = ca.MX.sym("X", 4, n + 1), ca.MX.sym("U", 1, n), ca.MX.sym("p", 5 + length)
+    # Unknowns: the states x_0 .. x_N, then the free torques; parameters: x, u_prev and, with `length`, s.
+    X, chosen, p = ca.MX.sym("X", 4, n + 1), ca.MX.sym("U", 1, free), ca.MX.sym("p", 5 + length)
+    U = chosen if free == n else ca.horzcat(chosen, ca.repmat(chosen[:, -1], 1, n - free))      # u_0 .. u_{N-1}
     s = [ca.repmat(p[5], 1, n)] if length else []
     du = U - ca.horzcat(p[4], U[:, :-1])
     cost = period * ca.sum2(2 * (1 + ca.cos(X[1, :-1])) / max_pendulum_error**2
                             + 2 * (1 - ca.cos(X[0, :-1])) / max_arm_error**2
                             + (U / max_torque)**2 + (du / max_torque_change)**2)
-    nlp = {"x": ca.vertcat(ca.vec(X), ca.vec(U)), "p": p, "f": cost,
-           "g": ca.vertcat(X[:, 0] - p[:4], ca.vec(X[:, 1:] - F(X[:, :-1], U, *s)))}
+    limited = [ca.vec(du[:, :free])] if rate["on"] else []
+    nlp = {"x": ca.vertcat(ca.vec(X), ca.vec(chosen)), "p": p, "f": cost,
+           "g": ca.vertcat(X[:, 0] - p[:4], ca.vec(X[:, 1:] - F(X[:, :-1], U, *s)), *limited)}
     library = _compiled(ca.nlpsol("nlp", "ipopt", nlp))
     cold = ca.nlpsol("cold", "ipopt", library, {"print_time": False, "ipopt": ipopt})
     warm = ca.nlpsol("warm", "ipopt", library, {"print_time": False, "ipopt": ipopt | ipopt_warm})
-    m = 4 * (n + 1)                     # state unknowns; the n torques follow
-    lbx = np.r_[np.full(m, -np.inf), np.full(n, -c.MAX_TORQUE)]
+    m = 4 * (n + 1)                     # state unknowns, and as many equalities; the torques and their rates follow
+    lbx, ubx = np.r_[np.full(m, -np.inf), np.full(free, u_min)], np.r_[np.full(m, np.inf), np.full(free, u_max)]
+    rates = free if rate["on"] else 0
+    lbg, ubg = np.r_[np.zeros(m), np.full(rates, rate["min"])], np.r_[np.zeros(m), np.full(rates, rate["max"])]
 
     start = None                        # what the next solve starts from: unknowns and multipliers
     u_last = 0.0                        # the torque applied the sample before; the motor is off before the start
@@ -172,11 +190,11 @@ def nmpc(period, substeps, horizon, max_pendulum_error, max_arm_error, max_torqu
         if start is None:
             wrap = lambda a: (a + np.pi) % (2 * np.pi) - np.pi
             upright = [x[0] + wrap(-x[0]), x[1] + wrap(np.pi - x[1]), 0.0, 0.0]
-            solver, guess = cold, dict(x0=np.r_[np.linspace(x, upright, n + 1).ravel(), np.zeros(n)])
+            solver, guess = cold, dict(x0=np.r_[np.linspace(x, upright, n + 1).ravel(), np.zeros(free)])
         else:
             solver, guess = warm, start
         began = time.perf_counter()
-        solution = solver(**guess, p=p, lbx=lbx, ubx=-lbx, lbg=0, ubg=0)
+        solution = solver(**guess, p=p, lbx=lbx, ubx=ubx, lbg=lbg, ubg=ubg)
         took, stats = time.perf_counter() - began, solver.stats()
         solves.append((t, took, stats["iter_count"], float(solution["f"])))
         if not stats["success"]:
@@ -186,9 +204,10 @@ def nmpc(period, substeps, horizon, max_pendulum_error, max_arm_error, max_torqu
             return u_last
         w, lam_g, lam_x = (np.asarray(solution[key]).ravel() for key in ("x", "lam_g", "lam_x"))
         states, torques = w[:m].reshape(n + 1, 4), w[m:]
-        continuity = lam_g[4:].reshape(n, 4)    # one row per interval; the new x_0 is the old x_1
+        continuity = lam_g[4:m].reshape(n, 4)   # one row per interval; the new x_0 is the old x_1
+        steps = lam_g[m:]                       # of the rate limits, where they are on
         start = dict(x0=np.r_[states[1:].ravel(), states[-1], torques[1:], torques[-1]],
-                     lam_g0=np.r_[continuity.ravel(), continuity[-1]],
+                     lam_g0=np.r_[continuity.ravel(), continuity[-1], steps[1:], steps[-1:]],
                      lam_x0=np.r_[np.zeros(m), lam_x[m + 1:], lam_x[-1]])
         u_last = float(torques[0])
         return u_last

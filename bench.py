@@ -106,18 +106,30 @@ class Config(Settings):
     swing_leave = _number(_deg(c.SWING_UP["leave"]), "Swing-up", "PID hands back beyond", "deg", "From upright.",
                           low=0, high=180, needs=_SWING)
 
-    nmpc_period = _number(c.NMPC["period"], "NMPC", "NMPC period", "s", "Between solves; a multiple of 1 ms.", above=0,
+    nmpc_period = _number(c.NMPC["period"], "NMPC", "Sample time", "s", "Between solves; a multiple of 1 ms.", above=0,
                           needs=_NMPC)
-    nmpc_substeps = param.Integer(c.NMPC["substeps"], bounds=(1, None), label="NMPC RK4 steps per period",
+    nmpc_substeps = param.Integer(c.NMPC["substeps"], bounds=(1, None), label="Integration steps per sample",
                                   metadata=dict(group="NMPC", needs=_NMPC))
-    nmpc_horizon = _number(c.NMPC["horizon"], "NMPC", "NMPC horizon", "s", "A multiple of the period.", above=0,
-                           needs=_NMPC)
-    nmpc_pendulum_error = _number(_deg(c.NMPC["max_pendulum_error"]), "NMPC", "Pendulum error scale", "deg",
-                                  "The largest acceptable error: the cost divides by its square.", above=0, needs=_NMPC)
-    nmpc_arm_error = _number(_deg(c.NMPC["max_arm_error"]), "NMPC", "Arm error scale", "deg", above=0, needs=_NMPC)
-    nmpc_torque = _number(c.NMPC["max_torque"], "NMPC", "Torque scale", "N m", above=0, needs=_NMPC)
-    nmpc_torque_change = _number(c.NMPC["max_torque_change"], "NMPC", "Torque change scale", "N m", "Per period.",
-                                 above=0, needs=_NMPC)
+    nmpc_horizon = _number(c.NMPC["horizon"], "NMPC", "Prediction horizon", "s", "A multiple of the sample time.",
+                           above=0, needs=_NMPC)
+    nmpc_control_horizon = _number(c.NMPC["control_horizon"], "NMPC", "Control horizon", "s",
+                                   "The torque is held after it; empty: the whole prediction horizon. A new one "
+                                   "compiles the solver again.", above=0, needs=_NMPC)
+    # Each weight is typed as the largest acceptable value of what it weighs, whose inverse square it is.
+    nmpc_pendulum_error = _number(_deg(c.NMPC["max_pendulum_error"]), "NMPC", "Q, α: largest error", "deg", above=0,
+                                  needs=_NMPC)
+    nmpc_arm_error = _number(_deg(c.NMPC["max_arm_error"]), "NMPC", "Q, θ: largest error", "deg", above=0, needs=_NMPC)
+    nmpc_torque = _number(c.NMPC["max_torque"], "NMPC", "R, u: largest torque", "N m", above=0, needs=_NMPC)
+    nmpc_torque_change = _number(c.NMPC["max_torque_change"], "NMPC", "RΔ, Δu: largest change", "N m/sample", above=0,
+                                 needs=_NMPC)
+    nmpc_u_min = _number(c.NMPC["u_min"], "NMPC", "Input min", "N m", low=-c.MAX_TORQUE, high=0, needs=_NMPC)
+    nmpc_u_max = _number(c.NMPC["u_max"], "NMPC", "Input max", "N m", low=0, high=c.MAX_TORQUE, needs=_NMPC)
+    nmpc_rate = _switch(c.NMPC["rate"]["on"], "NMPC", "Limit the input rate", "Switching it compiles the solver again.",
+                        needs=_NMPC)
+    nmpc_rate_min = _number(c.NMPC["rate"]["min"], "NMPC", "Input rate min", "N m/sample", high=0,
+                            needs=_when(nmpc_rate=[True]))
+    nmpc_rate_max = _number(c.NMPC["rate"]["max"], "NMPC", "Input rate max", "N m/sample", low=0,
+                            needs=_when(nmpc_rate=[True]))
 
     ekf_q_arm = _number(c.EKF["Q_c"][0], "EKF", "Arm process noise Q", "(N m)² s", low=0, needs=_EKF)
     ekf_q_pendulum = _number(c.EKF["Q_c"][1], "EKF", "Pendulum process noise Q", "(N m)² s", low=0, needs=_EKF)
@@ -208,7 +220,9 @@ def _controller(cfg):
     return control.nmpc(**c.NMPC | dict(
         period=cfg.nmpc_period, substeps=cfg.nmpc_substeps, horizon=cfg.nmpc_horizon,
         max_pendulum_error=np.deg2rad(cfg.nmpc_pendulum_error), max_arm_error=np.deg2rad(cfg.nmpc_arm_error),
-        max_torque=cfg.nmpc_torque, max_torque_change=cfg.nmpc_torque_change),
+        max_torque=cfg.nmpc_torque, max_torque_change=cfg.nmpc_torque_change, u_min=cfg.nmpc_u_min, u_max=cfg.nmpc_u_max,
+        control_horizon=cfg.nmpc_control_horizon,
+        rate=dict(on=cfg.nmpc_rate, min=cfg.nmpc_rate_min, max=cfg.nmpc_rate_max)),
         dt=c.DT, length=cfg.sees == "EKF" and cfg.ekf_length)
 
 
@@ -375,7 +389,8 @@ class Record(_Record):
             Series("phase", x[:, 1] - upright, "α from upright [deg]", "α̇ [deg/s]",
                    ((ALPHA_RATE, x[:, 3]),), title="Phase portrait", group=_STATES),
             line("torque", "Motor torque u", self.u, TORQUE, _INPUTS, at=held,
-                 refs=bound_refs([-c.MAX_TORQUE, c.MAX_TORQUE], TORQUE)),
+                 refs=bound_refs([self.config.nmpc_u_min, self.config.nmpc_u_max]
+                                 if self.config.controller == "NMPC" else [-c.MAX_TORQUE, c.MAX_TORQUE], TORQUE)),
             *([line("tap", "Tap torque d", self.d, TAP, _DISTURBANCE, at=held)] if tapped else []),
             Series("energy", t, y_label="Energy [J]", x_quantity=TIME, group=_ENERGY, title="Energy balance",
                    traces=(("Energy since the start", self.energy - self.energy[0]), ("Motor work", self.motor_work),
