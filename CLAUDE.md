@@ -41,9 +41,9 @@ model.py     plant: kinematics -> Lagrangian -> equations of motion (CasADi), fr
 control.py   controllers (open_loop, pid, swing_up, nmpc), chosen per experiment; pid_step, the PID formula as a
              CasADi function, shared by the simulation and the tuner; nmpc's solver compiled once and cached in the
              system temp folder (compiles one at a time, under a lock)
-estimator.py continuous-discrete EKF on the encoder angles (its arm friction: identified, config.FRICTION_ID); its update
-             conditions on the count cell (truncated bivariate normal, Owen's T)
-run.py       simulation loop per experiment, encoder, checks (incl. the EKF surprise check), NEES, key numbers;
+estimator.py continuous-discrete EKF on the encoder angles (its arm friction: identified, config.FRICTION_ID); R is the
+             rounding error's variance, Q_c is what is tuned
+run.py       simulation loop per experiment, encoder, checks, NEES and NIS, key numbers;
              saves each run's time series (.npz) and draws the COMPARE overlays from them
 tune.py      PID gain tuning: IPOPT on the closed loop rolled out in CasADi; prints gains to paste
 sysid.py     friction identification, methods chosen by config.SYSID_RUN: steady_state (torque staircase,

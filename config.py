@@ -83,37 +83,36 @@ FRICTION_ID = dict(viscous=9.9945e-04, coulomb=1.1141e-04)
 # (FRICTION_ID; Coulomb smoothed over 0.01 rad/s, the band of the Simscape default breakaway speed 0.1 rad/s
 # [4]), while the truth keeps its Stribeck law, so the filter never has the truth's model; its pendulum friction is
 # still the plant's viscous value. Process noise: white torque noise on the arm's and the pendulum's joints,
-# entering as the motor torque and the tap do, of intensity Q_c per joint, tuned by hand on a sweep (2026-11-07):
-# 1e-8, the lowest value at which both EKF experiments keep the pendulum (5e-9 loses it); with viscous-only
-# friction the filter needed 1e-7. Measurement: a reading says the angles lie in its count cell, and the update
-# conditions on that cell [22-25]; a run fails a check when a reading's cell has probability below min_cell_prob
-# under the filter's belief (a big surprise, where the update's moments also start losing accuracy). The filter
-# starts from the first reading with zero velocities, uncertain by P0_std (the angles: a uniform spread over one
-# count, std resolution / sqrt(12) [19]).
+# entering as the motor torque and the tap do, of intensity Q_c per joint, chosen on a sweep (2026-12-23): 3e-9,
+# the lowest value tried at which the NMPC keeps the pendulum after a 40 mN m tap (1e-9 loses it); larger values
+# shrink the swing after a tap a little and add chatter. Measurement: the angles plus white noise of variance R,
+# the rounding error's resolution^2 / 12 per angle [19, sec. 4.2]. The filter starts from the first reading with
+# zero velocities, uncertain by P0_std (the angles: the same rounding error).
 EKF = dict(friction_arm=dict(viscous=FRICTION_ID["viscous"], coulomb=FRICTION_ID["coulomb"],
                              breakaway=FRICTION_ID["coulomb"], w_breakaway=0.1),   # breakaway = Coulomb: no Stribeck
            friction_pend=dict(FRICTION_PEND, coulomb=0.0, breakaway=0.0),
-           Q_c=[1e-8, 1e-8],                    # (N m)^2 s, arm joint, pendulum joint
+           Q_c=[3e-9, 3e-9],                    # (N m)^2 s, arm joint, pendulum joint
+           R=[ENCODER_RESOLUTION**2 / 12] * 2,  # rad^2, theta, alpha
            P0_std=[ENCODER_RESOLUTION / 12**0.5] * 2 + [1.0, 1.0],   # rad, rad, rad/s, rad/s
-           min_cell_prob=1e-6,
            # An unknown push on the pendulum's joint as a fifth state, fading as a first-order Gauss-Markov process
-           # [34, 28] (estimator.ekf), e.g. dict(tau=0.05, std=0.005) [s, N m]; None: four states only. Tried
-           # 2026-11-08 against taps (FINDINGS.md): no push size worked for both controllers, so off.
+           # [31, 25] (estimator.ekf), e.g. dict(tau=0.05, std=0.005) [s, N m]; None: four states only. Tried
+           # 2026-11-08 against taps with an earlier update (FINDINGS.md): no push size worked for both controllers.
+           # Not retried with the present one: off.
            disturbance=None)
 
 # Nonlinear MPC (control.nmpc, METHODS.md section 10): one law swings up and balances, with no switching. Every
 # `period` it solves the optimal control problem over the next `horizon` s, predicting with the EKF's model
 # (identified arm friction), and holds the first torque until its next sample (the plant and the EKF keep DT).
-# period: 20-40x the closed-loop bandwidth [31], the bandwidth about twice the upright pendulum's unstable pole,
-# 12.9 rad/s [32], gives 6-12 ms; 5 ms, the fast end, worked on a real Furuta pendulum, whose swing-up failed above
-# 9 ms [30]. substeps: RK4 steps per period in the prediction. Against a fine-step reference, 1.5 s predictions
+# period: 20-40x the closed-loop bandwidth [28], the bandwidth about twice the upright pendulum's unstable pole,
+# 12.9 rad/s [29], gives 6-12 ms; 5 ms, the fast end, worked on a real Furuta pendulum, whose swing-up failed above
+# 9 ms [27]. substeps: RK4 steps per period in the prediction. Against a fine-step reference, 1.5 s predictions
 # along the energy swing-up erred by at most 0.045 deg with 3 steps (a quarter of an encoder count), 0.146 deg
 # with 2 (83% of a count: too little margin, as the error is not monotone in the step count near the Coulomb
-# band) (2026-11-08). horizon: published swing-up NMPCs predict about the whole swing-up ([30]: 350 ms ahead for a
+# band) (2026-11-08). horizon: published swing-up NMPCs predict about the whole swing-up ([27]: 350 ms ahead for a
 # 392 ms swing-up); this one swings up in ~0.55 s. Experiments growing from balancing to swing-up (2026-11-08,
 # FINDINGS.md): 0.25 s balanced but left the arm unsettled, 0.5 s settled it and caught the pendulum from every
 # start tried, hanging rest included. Cost: the PID tuner's scales (Bryson's rule [16]), periodic in both angles,
-# plus the torque change per sample; no terminal ingredients [29]. IPOPT [14] to convergence every sample, exact
+# plus the torque change per sample; no terminal ingredients [26]. IPOPT [14] to convergence every sample, exact
 # Hessian. ipopt_warm: the options added from the second solve on, which starts from the previous solution and
 # its multipliers; with a small initial barrier parameter IPOPT stays near that start (measured 2026-11-08: about
 # 3 iterations per sample once the swing-up is under way, 10-65 in its first 0.2 s, against 24-88 without).
@@ -143,9 +142,11 @@ SYSID = dict(torque_min=3e-4, torque_max=3e-2,  # N m: steady speeds from about 
 # the torques and the encoder readings: torque pulses of `pulse` s, each followed by `coast` s at zero, with
 # amplitudes uniform in +-max_torque from a generator seeded by `seed`. The EKF (config.EKF, its arm friction
 # viscous + Coulomb) runs over the record for each (b, tau_C) of a grid spanning the factors b_range x tau_range
-# of FRICTION_ID, with the EKF's Q_c set to Q_c here; its negative log-likelihood is -sum_k log(cell probability_k) [25, sec. 12.1.1, eqs. (12.5)-(12.6)].
+# of FRICTION_ID, with the EKF's Q_c set to Q_c here; its negative log-likelihood sums -log p(y_k | readings before
+# k) [22, sec. 12.1.1, eqs. (12.5)-(12.6)]. Q_c: with the truth inside the filter's model class (truth_arm), 1e-8 puts
+# the minimum on the grid point nearest the truth, 1e-7 puts tau_C 82% too high (2026-12-23).
 LIKELIHOOD = dict(duration=300.0, pulse=0.5, coast=0.5, max_torque=6e-3, seed=1,   # s, s, s, N m
-                  Q_c=1e-7,                                                        # (N m)^2 s per joint, fixed
+                  Q_c=1e-8,                                                        # (N m)^2 s per joint, fixed
                   b_range=(0.5, 1.5), tau_range=(0.0, 2.5), points=7,              # factors of FRICTION_ID; per axis
                   truth_arm=None)   # None: the truth is FRICTION_ARM. DIAGNOSTIC ONLY, never a result: a known-answer
                                     # test with the truth inside the EKF's model class, e.g.

@@ -290,13 +290,10 @@ so the filter never has the truth's model. Unmodelled torques are white noise $w
 ```
 
 so $w$ enters exactly as the motor torque and a tap do, and $Q_c = \mathrm{diag}(q_{arm}, q_{pend})$ has units
-(N m)² s. Its first guess was the Coulomb torque a viscous-only model leaves out, held for one sample,
-$q = (10^{-4}\ \text{N m})^2\thinspace \Delta t$ = 1e-11 per joint: a constant torque $\tau$ over $\Delta t$ gives an impulse of
-variance $(\tau\Delta t)^2$, and white noise of intensity $q$ gives $q\thinspace \Delta t$. Tuned by hand on a sweep, $q$ = 1e-8 per
-joint: the lowest value at which both EKF experiments keep the pendulum (5e-9 loses it). Below it, the filter
-grows too sure of its own predictions, a count change becomes a reading it considers impossible, and it
-diverges. With a viscous-only arm model the filter needed 1e-7; the identified friction lets it trust its model
-ten times more, which halves its velocity errors and the balancing torque's chatter.
+(N m)² s. Its size is a compromise, chosen on a sweep from 1e-11 to 1e-7 with $R$ fixed: a larger $q$ follows a tap
+faster, so the pendulum swings less far, but passes more of the encoder's steps on to the torque as chatter. The
+value used, $q$ = 3e-9 per joint, is the lowest tried at which the NMPC of section 10 keeps the pendulum after a
+40 mN m tap (1e-9 loses it).
 
 **Predict** (continuous-discrete EKF [18, Alg. 10.24]). Between samples the estimate and its covariance follow
 
@@ -307,35 +304,18 @@ ten times more, which halves its velocity errors and the balancing torque's chat
 integrated together by the same RK4 sub-steps as the plant (section 2), with $u$ held. CasADi gives $A$ and $L$
 exactly [2].
 
-**Update: conditioning on the count cell.** A reading is not the angle plus noise; it says only that the true
-angles $z = Hx$, $H = [I\ \ 0]$, lie in the cell $C = [y_\theta \pm \Delta/2] \times [y_\alpha \pm \Delta/2]$. (Treating it as
-$y = Hx + v$ with white $v$ of variance $\Delta^2/12$ fails: while an angle moves slowly its rounding error repeats
-from sample to sample, a deterministic sawtooth [19, App. E], and a filter that takes each repeat as new
-information grows far too confident.) Given the predicted belief $x \sim N(\hat x^-, P^-)$, the angles have the prior
-$z \sim N(H\hat x^-, S)$ with $S = H P^- H^T$. Let $m$ and $V$ be the mean and covariance of that bivariate normal
-truncated to $C$. Since $x$ given $z$ is normal with a mean linear in $z$ and a covariance independent of it
-[25, Lemma A.2], the laws of total expectation and variance give the exact posterior moments [24, Prop. 1]:
+**Update.** A reading is modelled as $y = Hx + v$, $H = [I\ \ 0]$, with $v$ white of covariance $R = (\Delta^2/12)\thinspace I$,
+the variance of a rounding error spread uniformly over one count [19, §4.2]. With the innovation
+$\nu = y - H\hat x^-$ and its covariance $S = H P^- H^T + R$:
 
 ```math
-K = P^- H^T S^{-1}, \qquad \hat x = \hat x^- + K\thinspace(m - H\hat x^-), \qquad P = P^- - K\thinspace(S - V)\thinspace K^T .
+K = P^- H^T S^{-1}, \qquad \hat x = \hat x^- + K\nu, \qquad P = (I - KH)\,P^-(I - KH)^T + K R K^T ,
 ```
 
-$P$ is positive semidefinite by construction: $P^- - K S K^T$ is a Schur complement of the joint covariance of
-$(x, z)$, and $K V K^T$ is a covariance. The belief is then taken as Gaussian again with these moments
-(moment matching, an approximation: see below).
+the covariance in Joseph form [32, ch. 5], symmetric and positive definite by construction.
 
-- **The truncated moments** are in closed form [22, eqs. (10), (11), (16)–(18), (21)]: with standardized limits,
-  everything but the rectangle's probability $\alpha_C$ needs only the univariate normal density and CDF.
-- **The rectangle probability** comes from the bivariate normal CDF by inclusion–exclusion of its four corners,
-  the CDF from Owen's T function [23]:
-  $\Phi_2(h, k; \rho) = \tfrac12\Phi(h) + \tfrac12\Phi(k) - T(h, a_h) - T(k, a_k) - \beta$ with
-  $a_h = (k - \rho h)/(h\sqrt{1-\rho^2})$, $a_k$ likewise, and $\beta = \tfrac12$ when $h$ and $k$ have opposite signs, else 0.
-  SciPy's `owens_t` is deterministic and accurate to about 1e-14; SciPy's own bivariate CDF is not used, as it
-  integrates by randomized quasi-Monte Carlo to a tolerance of 1e-5.
-- **Against cancellation**, two exact identities, not taken from the literature: a coordinate whose interval
-  lies above the prior's mean is mirrored first ($z_k \to -z_k$, flipping the sign of $\rho$), so the four corner
-  CDFs are small; and $\Phi(b) - \Phi(a)$ is evaluated as $\Phi(-a) - \Phi(-b)$ when $a \gt 0$.
-- **Checked** against 2-D quadrature and 40-digit arithmetic: agreement to about 1e-14.
+**Only the ratio of $Q_c$ to $R$ shapes the estimate.** Scaling $Q_c$, $R$ and $P_0$ together scales $P$ and leaves $K$,
+hence $\hat x$, unchanged. $R$ is therefore held at the known rounding variance and only $Q_c$ is tuned.
 
 **Within each 1 ms sample**, in order: read the encoders, update the estimate, run the controller on it, then
 predict to the next sample with the torque it chose. The filter starts from the first reading with zero
@@ -344,31 +324,23 @@ count, and the velocities only roughly known, since it is not told that the rig 
 
 **Is the filter consistent?** Against the true state, the normalised estimation error squared
 $\text{NEES} = (\hat x - x)^T P^{-1} (\hat x - x)$ should follow a $\chi^2$ distribution with 4 degrees of freedom if
-$P$ is right [20, §5.4]. Each run plots it against its two-sided 95% bounds and prints the fraction of samples
-inside: a diagnostic, not a check. Each run also plots $\alpha_C$, the probability the filter gave the cell it
-then read, and **fails a check** if it ever drops below `min_cell_prob` = 1e-6: the reading was a big surprise,
-the filter's belief was wrong, and the truncated moments also start losing accuracy there.
+$P$ is right, and the normalised innovation squared $\text{NIS} = \nu^T S^{-1} \nu$ one with 2 [20, §5.4]. Each run plots
+both against their two-sided 95% bounds and prints the fraction of samples inside: diagnostics, not checks.
 
-**Known limitation: repeated readings are still double counted.** The encoder has no noise, so in exact Bayes a
-second identical reading changes nothing. After each cut, though, the filter re-fits a Gaussian and forgets
-that its belief was already confined to the cell, so the next identical reading trims the Gaussian's tails
-again. On a still pendulum with no process noise, the belief's std after 10, 100 and 1000 identical readings is
-0.58, 0.45 and 0.38 of the exact $\Delta/\sqrt{12}$ (with the white-noise update: 0.32, 0.10, 0.03). Every filter
-whose belief is a single Gaussian shares this; the established exact remedies carry the cell in the belief
-(particle filters, set-membership bounds) or change the measurement (updates at the instants a count edge is
-crossed). The effect grows with the time spent on one reading: under the NMPC of section 10, whose torque is
-smoother than the PID's, the pendulum's reading changes 28 times a second while balancing against the PID's 69,
-and the filter's smallest cell probability falls from 9.1e-5 to 2.9e-6, near the check.
+**Known limitation: the claimed uncertainty is too small.** The rounding error is not white: while an angle moves
+slowly it repeats from sample to sample, a deterministic sawtooth [19, App. E]. The filter counts each repeat as
+new information; on a still pendulum with no process noise its std after $n$ identical readings falls as
+$1/\sqrt n$, while the exact one stays at $\Delta/\sqrt{12}$. While balancing, the pendulum angle's true RMS error is
+about twice what $P$ claims. The controllers use only $\hat x$, so this shows in NEES, NIS and the likelihood of
+section 9, not in the control. A larger $R$ with $Q_c$ scaled alike would correct the claim for the angles at the
+same estimates, but overstate the velocities'.
 
 **Optional: a push state.** `config.EKF["disturbance"] = dict(tau, std)` adds an unknown torque $d$ on the
-pendulum's joint as a fifth state, a first-order Gauss-Markov process $\dot d = -d/\tau + w_d$ [34] of stationary
+pendulum's joint as a fifth state, a first-order Gauss-Markov process $\dot d = -d/\tau + w_d$ [31] of stationary
 standard deviation `std` (so $w_d$ has intensity $2\,\mathrm{std}^2/\tau$): the disturbance augmentation of
-offset-free estimation [28, §1.5, §5.5] with a disturbance that fades rather than a random walk. It is off. Tried
-against taps ($\tau$ = 50 ms, std 1–20 mN m), it let the energy swing-up + PID survive taps up to 20 mN m at 2.3×
-the chatter (std 5 mN m), but with the NMPC every setting made balancing itself break: the filter explains
-quantization steps as pushes, and the double counting above makes the resulting surprises run away. A rare,
-brief push is what a single constant-intensity model cannot express; a two-mode (quiet / pushed) filter is
-the documented next step.
+offset-free estimation [25, §1.5, §5.5] with a disturbance that fades rather than a random walk. It is off. It was
+tried against taps with an earlier update, which conditioned on the reading's count interval instead of using $R$,
+and no setting worked for both controllers; it has not been retried with the update above.
 
 ## 8. Friction identification, step 1: the steady-state friction curve
 
@@ -398,21 +370,21 @@ $\hat\omega = (y_\theta(t_2) - y_\theta(t_1))/(t_2 - t_1)$, in error by at most 
 averaging window's two halves agree within their resolution.
 
 **The fit.** Viscous + Coulomb friction, $\tau_f(\omega) = b\thinspace\omega + \tau_C\thinspace\mathrm{sign}(\omega)$, is linear in
-$\theta = (b, \tau_C)$, so linear least squares gives it in closed form [26, §7.3]:
+$\theta = (b, \tau_C)$, so linear least squares gives it in closed form [23, §7.3]:
 
 ```math
 \hat\theta = (\Phi^T \Phi)^{-1} \Phi^T U, \qquad \Phi = \begin{bmatrix} \hat\omega_i & \mathrm{sign}(\hat\omega_i) \end{bmatrix}_{i=1..N},
 \qquad U = [u_i]_{i=1..N},
 ```
 
-with the standard error estimate $\lambda (\Phi^T\Phi)^{-1}$, $\lambda = |U - \Phi\hat\theta|^2/(N-2)$ [26, App. II]. That estimate
+with the standard error estimate $\lambda (\Phi^T\Phi)^{-1}$, $\lambda = |U - \Phi\hat\theta|^2/(N-2)$ [23, App. II]. That estimate
 assumes white residuals; here they are mostly model error, so the actual error can be larger.
 
 **The model class does not contain the truth.** The simulated truth has the smooth Stribeck law of section 1.
 Above about 0.4 rad/s it equals viscous + Coulomb (its Stribeck term has died out), but below that it rises to
 a breakaway peak that a straight line plus a step cannot follow. Where the experiment puts its points decides
 how that mismatch spreads into $\hat b$ and $\hat\tau_C$. Static least squares is the prediction-error method with a
-predictor that has no dynamics, and maximum likelihood for i.i.d. Gaussian errors [26, §7.2–7.4]; step 2 will
+predictor that has no dynamics, and maximum likelihood for i.i.d. Gaussian errors [23, §7.2–7.4]; step 2 will
 use the transients too.
 
 ## 9. Friction identification, step 2a: the likelihood surface
@@ -420,7 +392,7 @@ use the transients too.
 Step 1 used steady states only. Step 2 uses the transients too, by maximum likelihood through the EKF of
 section 7; step 2a only maps the likelihood, before any optimizer.
 
-**The likelihood.** By the prediction-error decomposition [25, §12.1.1, eqs. (12.5)–(12.6)], the probability of
+**The likelihood.** By the prediction-error decomposition [22, §12.1.1, eqs. (12.5)–(12.6)], the probability of
 the whole record is the product of one-step predictive probabilities:
 
 ```math
@@ -428,22 +400,20 @@ p(y_{1:N} \mid \theta) = \prod_{k} p(y_k \mid y_{1:k-1}, \theta),
 \qquad p(y_k \mid y_{1:k-1}) = \int p(y_k \mid x)\thinspace p(x \mid y_{1:k-1})\thinspace dx .
 ```
 
-The encoder is noise-free, so $p(y_k \mid x) = 1$ if $Hx$ lies in the reading's cell $C_k$ and 0 otherwise, and
-the integral is the probability of $C_k$ under the predicted belief. Under the EKF's Gaussian prediction that is
-exactly the cell probability $\alpha_{C,k}$ of section 7, so
+Under the EKF each factor is Gaussian, the density of the reading under the filter's prediction, so with the
+innovations $\nu_k$ and their covariances $S_k$ of section 7
 
 ```math
--\log p(y_{1:N} \mid \theta) = -\sum_k \log \alpha_{C,k}(\theta) .
+-\log p(y_{1:N} \mid \theta) = \tfrac12 \sum_k \left[ \nu_k^T S_k^{-1} \nu_k + \log\det(2\pi S_k) \right] .
 ```
 
-For cells small against the prediction's spread this tends to the Gaussian-innovation likelihood of
-Kristensen, Madsen and Jørgensen (2004) with $R = S$, plus a constant; ours are not small. The filter's
-Gaussian approximation biases such likelihoods and makes them too sharp [25, §12.3.3].
+This inherits section 7's limitation: the rounding error is treated as white noise. The filter's Gaussian
+approximation also biases such likelihoods and makes them too sharp [22, §12.3.3].
 
 **What is estimated.** $\theta = (b, \tau_C)$: the EKF's arm friction is viscous + Coulomb, i.e. section 1's law with
 breakaway = Coulomb, so that its Stribeck term vanishes; the truth keeps its Stribeck law, outside that class.
-$Q_c$ stays fixed at 1e-7 (`config.LIKELIHOOD`, the EKF's value when step 2a was run): the truth has no process noise, so maximum likelihood would push $Q_c$
-towards 0 until the filter breaks.
+$Q_c$ stays fixed at 1e-8 (`config.LIKELIHOOD`), a value checked on a known answer (below): the truth has no
+process noise, so maximum likelihood would push $Q_c$ towards 0.
 
 **The experiment.** One open-loop record from rest (open loop, so the input is not correlated with the model
 error through feedback): torque pulses of 0.5 s, each followed by 0.5 s at zero, with amplitudes uniform in
@@ -451,15 +421,15 @@ error through feedback): torque pulses of 0.5 s, each followed by 0.5 s at zero,
 
 **The surface.** The EKF runs over the record for each $(b, \tau_C)$ of a 7×7 grid spanning 0.5–1.5 times step 1's
 $b$ and 0–2.5 times its $\tau_C$ (`config.LIKELIHOOD`), the grid points in parallel processes. A point where the
-filter gives a read cell no positive probability is reported as broken. The truth here is deterministic: the
+likelihood stops being finite is reported as broken. The truth here is deterministic: the
 curvature of the surface says how sharp the likelihood is under the assumed $Q_c$, not how far the minimum is
 from the truth.
 
-**Known limitation: through this filter the likelihood is biased.** A known-answer diagnostic (`truth_arm` in
-`config.LIKELIHOOD`, which puts the truth inside the model class on purpose) still puts the minimum at about
-+13% on $b$ and −66% on $\tau_C$ at $Q_c$ = 1e-7, so the bias comes from the filter's Gaussian approximation, not from
-the Stribeck mismatch. At $Q_c$ = 1e-8 the minimum sits within one grid cell of the truth, but the filter then
-breaks for most parameters away from it. Step 1 remains the estimate to trust.
+**Known limitation: the result depends on the assumed $Q_c$.** A known-answer diagnostic (`truth_arm` in
+`config.LIKELIHOOD`, which puts the truth inside the model class on purpose) puts the minimum on the grid point
+nearest the truth at $Q_c$ = 1e-8, but on $\tau_C$ 82% too high at 1e-7 ($b$ still right). With the real, Stribeck truth
+it is again the nearest grid point at 1e-8. The grid is coarse, $\tau_C$ in steps of 46% of its true value, and
+nothing in the record alone says which $Q_c$ to assume, so step 1 remains the estimate to trust.
 
 ## 10. Nonlinear MPC
 
@@ -475,10 +445,10 @@ $u_{-1}$ it applied the sample before,
 
 and applies $u_0$ for the next 5 ms; the plant and the EKF keep their 1 ms step.
 
-- **Sample period.** 20–40× the closed-loop bandwidth [31], the bandwidth about twice the upright pendulum's
-  unstable pole, 12.9 rad/s [32], gives 6–12 ms; 5 ms, the fast end, worked on a real Furuta pendulum whose
-  swing-up failed above 9 ms [30].
-- **Horizon** $N\Delta$ = 0.5 s ($N$ = 100). Published swing-up NMPCs predict about the whole swing-up [30]; this one
+- **Sample period.** 20–40× the closed-loop bandwidth [28], the bandwidth about twice the upright pendulum's
+  unstable pole, 12.9 rad/s [29], gives 6–12 ms; 5 ms, the fast end, worked on a real Furuta pendulum whose
+  swing-up failed above 9 ms [27].
+- **Horizon** $N\Delta$ = 0.5 s ($N$ = 100). Published swing-up NMPCs predict about the whole swing-up [27]; this one
   swings up in about 0.55 s. Growing the task from balancing at 170° to swing-up from rest: 0.25 s balanced but
   left the arm unsettled, 0.5 s settled it and caught the pendulum from 150°, 120°, 90° and hanging rest.
 - **Prediction model.** The equations of motion of section 1 with the EKF's friction (section 7: the arm's as
@@ -490,11 +460,11 @@ and applies $u_0$ for the next 5 ms; the plant and the EKF keep their 1 ms step.
   objective. Near upright $2(1 + \cos\alpha) \approx (\alpha - \pi)^2$ and $2(1 - \cos\theta) \approx \theta^2$, yet the terms are
   periodic: a whole turn of either angle costs nothing, and no angle needs wrapping. $\delta u_{max}$ = 0.025 N m per
   sample (the full range in about 10 ms) penalizes chatter. Velocities are not weighted.
-- **No terminal cost or constraint**: stability then rests on the horizon being long enough [29].
-- **Solver.** Multiple shooting [27]: the predicted states are unknowns too, tied by the dynamics. IPOPT [14]
+- **No terminal cost or constraint**: stability then rests on the horizon being long enough [26].
+- **Solver.** Multiple shooting [24]: the predicted states are unknowns too, tied by the dynamics. IPOPT [14]
   solves each problem to convergence (tolerance 1e-7) with the exact Hessian. CasADi [2] compiles the problem's
   functions to C once (gcc, about 2 min) and caches the library in the system's temporary folder. The first
-  solve starts from states on a straight line to the nearest upright, at rest, torque 0 [33], which picks the
+  solve starts from states on a straight line to the nearest upright, at rest, torque 0 [30], which picks the
   swing direction (at hanging rest the cost is flat by symmetry). Every later solve starts from the previous
   solution shifted by one sample, multipliers included, with a small initial barrier parameter, so IPOPT warm-
   starts near it: about 3 iterations per sample once the swing-up is under way.
@@ -544,35 +514,25 @@ and applies $u_0$ for the next 5 ms; the plant and the EKF keep their 1 ms step.
     2001, §5.4 (consistency of state estimators: NEES and NIS).
 21. Quanser, *QUBE-Servo 2 Product Information Sheet*, 2017, "Device Specifications"; Quanser, *Qube-Servo 3
     User Manual*, v1.1, 2024, §2.2.2 and Table 2.2 (the same encoders).
-22. B. G. Manjunath, S. Wilhelm, "Moments calculation for the doubly truncated multivariate normal density",
-    arXiv:1206.5387v1, 2012, eqs. (10), (11), (16)–(18), (21), after G. M. Tallis, *J. R. Stat. Soc. B* 23(1),
-    1961. Journal version: *J. Behavioral Data Science* 1(1), 17–33, 2021 (its equation numbers not checked).
-23. D. B. Owen, "A table of normal integrals", *Communications in Statistics: Simulation and Computation* 9(4),
-    389–419, 1980, p. 416, formula 3.1, as given in D. Komelj, *American J. Computational Mathematics* 13,
-    476–504, 2023 (arXiv:2312.00011), eqs. (13)–(14); Owen's paper itself not seen. Owen's T as computed by
-    SciPy: M. Patefield, D. Tandy, *J. Statistical Software* 5(5), 2000.
-24. E. J. Msechu, S. I. Roumeliotis, A. Ribeiro, G. B. Giannakis, "Decentralized quantized Kalman filtering with
-    scalable communication cost", *IEEE Trans. Signal Processing* 56(8), 3727–3741, 2008, Proposition 1,
-    eqs. (18)–(21). The approach goes back to R. E. Curry, W. E. Vander Velde, J. E. Potter, *IEEE Trans.
-    Information Theory* 16(2), 152–161, 1970.
-25. S. Särkkä, *Bayesian Filtering and Smoothing*, Cambridge University Press, 2013, Appendix A.1, Lemma A.2,
-    eqs. (A.4)–(A.5) (the conditional distribution of jointly Gaussian variables); §12.1.1, eqs. (12.5)–(12.6)
-    (the prediction-error decomposition of the likelihood); §12.3.3 (bias of Gaussian-filter likelihoods).
-26. L. Ljung, *System Identification: Theory for the User*, 2nd ed., Prentice Hall, 1999: §7.2–7.4 (prediction-error
+22. S. Särkkä, *Bayesian Filtering and Smoothing*, Cambridge University Press, 2013: §12.1.1,
+    eqs. (12.5)–(12.6) (the prediction-error decomposition of the likelihood); §12.3.3 (bias of Gaussian-filter
+    likelihoods).
+23. L. Ljung, *System Identification: Theory for the User*, 2nd ed., Prentice Hall, 1999: §7.2–7.4 (prediction-error
     methods, linear regression and least squares, p. 203; maximum likelihood, p. 212), Appendix II (pp. 543, 551).
-27. H. G. Bock, K. J. Plitt, "A multiple shooting algorithm for direct solution of optimal control problems",
+24. H. G. Bock, K. J. Plitt, "A multiple shooting algorithm for direct solution of optimal control problems",
     *IFAC Proceedings Volumes* 17(2), 1603–1608, 1984.
-28. J. B. Rawlings, D. Q. Mayne, M. M. Diehl, *Model Predictive Control: Theory, Computation, and Design*, 2nd ed.,
+25. J. B. Rawlings, D. Q. Mayne, M. M. Diehl, *Model Predictive Control: Theory, Computation, and Design*, 2nd ed.,
     Nob Hill Publishing, 2017: §1.5 and §5.5 (disturbance models, offset-free estimation).
-29. L. Grüne, "NMPC without terminal constraints", *IFAC Proceedings Volumes* 45(17), 1–13, 2012.
+26. L. Grüne, "NMPC without terminal constraints", *IFAC Proceedings Volumes* 45(17), 1–13, 2012.
     doi:10.3182/20120823-5-NL-3013.00030
-30. H. Homburger, J. Frey, S. Wirtensohn, M. Diehl, J. Reuter, "Millisecond NMPC for swing-up and stabilization of
+27. H. Homburger, J. Frey, S. Wirtensohn, M. Diehl, J. Reuter, "Millisecond NMPC for swing-up and stabilization of
     the Furuta pendulum in real world", *IEEE Transactions on Control Systems Technology*, 2025.
     doi:10.1109/TCST.2025.3616367
-31. G. F. Franklin, J. D. Powell, M. L. Workman, *Digital Control of Dynamic Systems*, 3rd ed., Addison-Wesley, 1998:
+28. G. F. Franklin, J. D. Powell, M. L. Workman, *Digital Control of Dynamic Systems*, 3rd ed., Addison-Wesley, 1998:
     the chapter on sample-rate selection.
-32. G. Stein, "Respect the unstable", *IEEE Control Systems Magazine* 23(4), 12–25, 2003.
-33. J. T. Betts, *Practical Methods for Optimal Control and Estimation Using Nonlinear Programming*, 2nd ed., SIAM,
+29. G. Stein, "Respect the unstable", *IEEE Control Systems Magazine* 23(4), 12–25, 2003.
+30. J. T. Betts, *Practical Methods for Optimal Control and Estimation Using Nonlinear Programming*, 2nd ed., SIAM,
     2010 (initial guesses by interpolation between the boundary conditions).
-34. R. A. Singer, "Estimating optimal tracking filter performance for manned maneuvering targets", *IEEE
+31. R. A. Singer, "Estimating optimal tracking filter performance for manned maneuvering targets", *IEEE
     Transactions on Aerospace and Electronic Systems* AES-6(4), 473–483, 1970.
+32. D. Simon, *Optimal State Estimation*, Wiley, 2006, ch. 5 (the Joseph form of the covariance update).
