@@ -85,10 +85,9 @@ and video, and `run.py` ends by listing the failed runs, with exit status 1. The
 
 - Simulation only; no hardware.
 - The encoders are ideal apart from their resolution: no electrical noise, missed counts or delay.
-- The EKF's angle uncertainty is about 1.6 times too small: its single-Gaussian belief counts a repeated
-  encoder reading as new information (see METHODS.md, section 7). Under the NMPC, whose smoother torque leaves
-  the pendulum longer on one reading, its margin to failure is thin.
-- With the EKF, taps above 5 mN m break the estimate, for every controller: the filter has no model of them.
+- The EKF claims about half of its true angle error: it takes the encoders' rounding error as fresh noise at
+  every reading, while it repeats as long as the count does (see METHODS.md, section 7). The controllers use its
+  estimate, not that claim.
 - The motor is a pure torque source: its electrical dynamics and back-EMF are not modelled.
 - The pendulum joint has viscous friction only; Quanser publishes no Coulomb value for it.
 

@@ -5,7 +5,7 @@ steady_state (step 1, config.SYSID): a staircase of constant motor torques. At a
 pendulum settled, the arm and the pendulum turn as one rigid body at constant speed, so the arm's equation of
 motion reduces to u = friction(omega): each torque level gives one point of the friction curve. The speed comes
 from the arm's encoder alone, as the change in its reading over the averaging window divided by the window's
-length (error at most one count per window). Linear least squares [26, sec. 7.3] fits viscous + Coulomb friction,
+length (error at most one count per window). Linear least squares [23, sec. 7.3] fits viscous + Coulomb friction,
 friction(omega) = b omega + tau_C sign(omega), to the points; the simulated truth has the smooth Stribeck law
 (config.FRICTION_ARM), which that model cannot follow below about 0.4 rad/s. Prints the result for
 config.FRICTION_ID.
@@ -13,8 +13,8 @@ config.FRICTION_ID.
 likelihood_grid (step 2a, config.LIKELIHOOD): the likelihood surface of (b, tau_C) on dynamic data. One open-loop
 experiment of torque pulses records the torques and the encoder readings; the EKF (estimator.py), its arm friction
 viscous + Coulomb with the grid's (b, tau_C), runs over the record, and its negative log-likelihood is the
-prediction-error decomposition [25, sec. 12.1.1, eqs. (12.5)-(12.6)] with the reading "the angles lie in this
-cell" as the measurement: -sum_k log P(cell_k | readings before k) = -sum_k log(cell probability_k).
+prediction-error decomposition [22, sec. 12.1.1, eqs. (12.5)-(12.6)]: -sum_k log p(y_k | readings before k), each
+term the reading's density under the filter's prediction, N(H x, S).
 """
 import os
 import sys
@@ -39,9 +39,9 @@ def staircase(torque_min, torque_max, levels):
 
 
 def least_squares(omega, torque):
-    """Fits torque = b omega + tau_C sign(omega) by linear least squares [26, sec. 7.3]: theta = (Phi^T Phi)^-1
+    """Fits torque = b omega + tau_C sign(omega) by linear least squares [23, sec. 7.3]: theta = (Phi^T Phi)^-1
     Phi^T U, rows of Phi = [omega_i, sign(omega_i)]. Also returns the parameter covariance lambda (Phi^T Phi)^-1,
-    lambda = |U - Phi theta|^2 / (N - 2) [26, App. II], valid only if the residuals are white noise, which a
+    lambda = |U - Phi theta|^2 / (N - 2) [23, App. II], valid only if the residuals are white noise, which a
     deterministic model error is not."""
     Phi = np.column_stack([omega, np.sign(omega)])
     theta = np.linalg.solve(Phi.T @ Phi, Phi.T @ torque)
@@ -105,21 +105,20 @@ def viscous_coulomb(b, tau_c):
 
 
 def negative_log_likelihood(b, tau_c, y, u):
-    """-sum_k log(cell probability_k) of the EKF (config.EKF, but Q_c = config.LIKELIHOOD["Q_c"]) with arm friction
-    viscous_coulomb(b, tau_c), run over the encoder
-    readings y (n, 2) and the torques u (n); the first sample, the filter's start, has no update. Returns
-    (NLL, None), or (inf, k) if at sample k the filter gave the read cell no positive probability: the filter
-    broke there, and the record says nothing beyond it."""
+    """-sum_k log p(y_k | readings before k) of the EKF (config.EKF, but Q_c = config.LIKELIHOOD["Q_c"]) with arm
+    friction viscous_coulomb(b, tau_c), run over the encoder readings y (n, 2) and the torques u (n); the first
+    sample, the filter's start, has no update. Returns (NLL, None), or (inf, k) if at sample k it stopped being
+    finite: the filter broke there, and the record says nothing beyond it."""
     E = c.EKF
-    estimate = estimator.ekf(viscous_coulomb(b, tau_c), E["friction_pend"], [c.LIKELIHOOD["Q_c"]] * 2, E["P0_std"],
-                             c.ENCODER_RESOLUTION, c.DT, c.RK4_SUBSTEPS)
+    estimate = estimator.ekf(viscous_coulomb(b, tau_c), E["friction_pend"], [c.LIKELIHOOD["Q_c"]] * 2, E["R"],
+                             E["P0_std"], c.DT, c.RK4_SUBSTEPS)
     estimate(y[0], 0.0)
     nll = 0.0
     for k in range(1, len(y)):
-        _, _, cell_prob = estimate(y[k], u[k - 1])
-        if not cell_prob > 0:                                         # written so that a NaN fails too
+        *_, log_p = estimate(y[k], u[k - 1])
+        if not np.isfinite(log_p):
             return np.inf, k
-        nll -= np.log(cell_prob)
+        nll -= log_p
     return nll, None
 
 
@@ -167,8 +166,8 @@ def likelihood_grid(folder):
               f"{c.FRICTION_ID['viscous']:.4e}, {c.FRICTION_ID['coulomb']:.4e}; truth: {truth['viscous']:.4e}, "
               f"{truth['coulomb']:.4e}" + (")" if diagnostic else " plus a Stribeck peak)"))
     for b, tau, k in broken:
-        failed_checks.append(f"the EKF broke at b = {b:.3e}, tau_C = {tau:.3e}: at t = {t[k]:.3f} s it gave the read "
-                             "cell no positive probability (its belief was wrong there)")
+        failed_checks.append(f"the EKF broke at b = {b:.3e}, tau_C = {tau:.3e}: its likelihood stopped being finite "
+                             f"at t = {t[k]:.3f} s")
     name = "likelihood_grid_diagnostic.png" if diagnostic else "likelihood_grid.png"
     viz.likelihood_figure(folder / name, b_grid, tau_grid, nll, (c.FRICTION_ID["viscous"], c.FRICTION_ID["coulomb"]),
                           (truth["viscous"], truth["coulomb"]), L, failed_checks, diagnostic)
