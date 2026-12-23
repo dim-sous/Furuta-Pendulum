@@ -8,6 +8,7 @@ State x = [theta, alpha, theta_dot, alpha_dot]:
   theta  arm angle about the upward vertical, counter-clockwise seen from above;
   alpha  pendulum angle about the arm's outward axis (right-hand rule), 0 = hanging down.
 Inputs: u, the motor torque on the arm [N m]; d, a disturbance torque on the pendulum's joint [N m], e.g. a tap.
+Every function takes the plant's values as `plant`, a dict like config.PLANT, which is the default.
 """
 import casadi as ca
 import numpy as np
@@ -40,31 +41,46 @@ def _omega(R):
     return ca.vertcat(S[2, 1], S[0, 2], S[1, 0])
 
 
-# Kinematics. Arm axes: x along the arm, z up. Pendulum axes: the arm axes turned by alpha about the arm's x;
-# the pendulum lies along their -z.
+def rod(mass, length):
+    """A uniform thin rod pivoted at its end: the distance from the pivot to its centre of mass [m], and its moment of
+    inertia about an axis through the centre of mass, across the rod [kg m^2] (along the rod: 0)."""
+    return length / 2, mass * length**2 / 12
+
+
+# Kinematics. Arm axes: x along the arm, z up. Pendulum axes: the arm axes turned by alpha about the arm's x (the
+# pivot axis); the pendulum lies along their -z.
 R_arm = _rot_z(q[0])
 R_pend = R_arm @ _rot_x(q[1])
-pivot = R_arm @ ca.vertcat(c.L_ARM, 0, 0)
-com_arm = R_arm @ ca.vertcat(c.D_ARM, 0, 0)
-tip = pivot + R_pend @ ca.vertcat(0, 0, -c.L_PEND)
 
 
-def _energies(s=1):
+def _energies(plant, s=1):
     """Kinetic energy (translation of each centre of mass plus rotation about it) and potential energy (gravity, zero
-    at the height of the arm), of a pendulum s times as long as config's at the same mass: its centre of mass moves
+    at the height of the arm), of a pendulum s times as long as the plant's at the same mass: its centre of mass moves
     with s, its inertia with s^2."""
-    com_pend = pivot + R_pend @ ca.vertcat(0, 0, -s * c.D_PEND)
+    m_arm, m_pend = plant["m_arm"], plant["m_pend"]
+    (d_arm, j_arm), (d_pend, j_pend) = rod(m_arm, plant["l_arm"]), rod(m_pend, plant["l_pend"])
+    com_arm = R_arm @ ca.vertcat(d_arm, 0, 0)
+    com_pend = R_arm @ ca.vertcat(plant["l_arm"], 0, 0) + R_pend @ ca.vertcat(0, 0, -s * d_pend)
     v_arm, v_pend = _ddt(com_arm), _ddt(com_pend)
     w_arm, w_pend = _omega(R_arm), _omega(R_pend)
-    T = (0.5 * c.J_ROTOR * qd[0]**2
-         + 0.5 * c.M_ARM * ca.dot(v_arm, v_arm) + 0.5 * ca.dot(w_arm, ca.DM(c.J_ARM) * w_arm)
-         + 0.5 * c.M_PEND * ca.dot(v_pend, v_pend) + 0.5 * ca.dot(w_pend, ca.DM(c.J_PEND) * s**2 * w_pend))
-    V = c.G * (c.M_ARM * com_arm[2] + c.M_PEND * com_pend[2])
+    T = (0.5 * plant["j_rotor"] * qd[0]**2
+         + 0.5 * m_arm * ca.dot(v_arm, v_arm) + 0.5 * ca.dot(w_arm, ca.DM([0.0, j_arm, j_arm]) * w_arm)
+         + 0.5 * m_pend * ca.dot(v_pend, v_pend)
+         + 0.5 * ca.dot(w_pend, ca.DM([j_pend, j_pend, 0.0]) * s**2 * w_pend))
+    V = c.G * (m_arm * com_arm[2] + m_pend * com_pend[2])
     return T, V
 
 
-energy = ca.Function("energy", [x], [sum(_energies())])
-points = ca.Function("points", [q], [pivot, tip])
+def energy(plant=c.PLANT):
+    """CasADi function x -> T + V [J]."""
+    return ca.Function("energy", [x], [sum(_energies(plant))])
+
+
+def points(plant=c.PLANT):
+    """CasADi function [theta, alpha] -> the positions [m] of the pendulum's pivot and of its tip; origin on the motor
+    axis at the height of the arm, z up."""
+    pivot = R_arm @ ca.vertcat(plant["l_arm"], 0, 0)
+    return ca.Function("points", [q], [pivot, pivot + R_pend @ ca.vertcat(0, 0, -plant["l_pend"])])
 
 
 def friction(w, viscous, coulomb, breakaway, w_breakaway):
@@ -78,26 +94,28 @@ def friction(w, viscous, coulomb, breakaway, w_breakaway):
             + coulomb * ca.tanh(w / w_coul) + viscous * w)
 
 
-def dynamics(with_friction, friction_arm=c.FRICTION_ARM, friction_pend=c.FRICTION_PEND, length=False):
+def dynamics(with_friction, friction_arm=c.FRICTION_ARM, friction_pend=c.FRICTION_PEND, length=False, plant=c.PLANT):
     """CasADi functions of the plant: xdot = f(x, u, d), and P(x, u, d) = [motor power, friction power loss,
-    disturbance power]. With friction, each joint's friction law takes its parameters from friction_arm and
-    friction_pend (dicts like config.FRICTION_ARM; the plant's own by default, the EKF passes its model's). With
-    `length`, f takes the pendulum's length factor s (_energies) as a fourth input, f(x, u, d, s); without, s = 1.
+    disturbance power]. The arm gets the torque plant["motor"] u. With friction, each joint's friction law takes its
+    parameters from friction_arm and friction_pend (dicts like config.FRICTION_ARM; the plant's own by default, the EKF
+    passes its model's). With `length`, f takes the pendulum's length factor s (_energies) as a fourth input,
+    f(x, u, d, s); without, s = 1.
 
     Lagrange's equations d/dt(dL/dqd) - dL/dq = Q, solved for the accelerations:
     M(q) qdd = Q + dL/dq - (d/dq dL/dqd) qd, with the mass matrix M = d/dqd dL/dqd.
     """
     tau_f = (ca.vertcat(friction(qd[0], **friction_arm), friction(qd[1], **friction_pend))
              if with_friction else ca.DM.zeros(2))
-    Q = ca.vertcat(u, d) - tau_f        # generalised forces
+    tau_m = plant["motor"] * u
+    Q = ca.vertcat(tau_m, d) - tau_f    # generalised forces
     s = ca.SX.sym("s") if length else 1
-    T, V = _energies(s)
+    T, V = _energies(plant, s)
     L = T - V
     dL_dqd = ca.gradient(L, qd)
     M = ca.jacobian(dL_dqd, qd)
     qdd = ca.solve(M, Q + ca.gradient(L, q) - ca.jacobian(dL_dqd, q) @ qd)
     f = ca.Function("f", [x, u, d] + [s] * length, [ca.vertcat(qd, qdd)])
-    P = ca.Function("P", [x, u, d], [ca.vertcat(u * qd[0], ca.dot(tau_f, qd), d * qd[1])])
+    P = ca.Function("P", [x, u, d], [ca.vertcat(tau_m * qd[0], ca.dot(tau_f, qd), d * qd[1])])
     return f, P
 
 

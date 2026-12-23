@@ -1,22 +1,19 @@
-"""All plant parameters and run settings (viz.py keeps only layout and styling constants).
+"""All plant parameters and settings (viz.py keeps only layout and styling constants). What a run may change starts from
+the values here (bench.py, the Lab's form); the rest is the same for every run.
 SI units; angles in radians (deg() converts from degrees). Sources [n] are the References in docs/math.md.
 """
-from numpy import deg2rad as deg, pi, sin
+from numpy import deg2rad as deg, pi
 
 G = 9.81                                # m/s^2 [7]
 
-# Arm: uniform rod pivoted at its end on the motor axis [6]
-M_ARM = 0.095                           # kg
-L_ARM = 0.085                           # m, motor axis to pendulum pivot
-D_ARM = L_ARM / 2                       # m, motor axis to the arm's centre of mass
-J_ARM = (0.0, M_ARM * L_ARM**2 / 12, M_ARM * L_ARM**2 / 12)   # kg m^2, about its centre of mass; x along the arm, z up
-J_ROTOR = 4.0e-6 + 0.6e-6               # kg m^2, motor rotor + module attachment hub, about the motor axis [6]
-
-# Pendulum: uniform thin rod pivoted at its end [6]
-M_PEND = 0.024                          # kg
-L_PEND = 0.129                          # m, pivot to tip
-D_PEND = L_PEND / 2                     # m, pivot to centre of mass
-J_PEND = (M_PEND * L_PEND**2 / 12, M_PEND * L_PEND**2 / 12, 0.0)   # kg m^2, about its centre of mass; x = pivot axis, z along the rod
+# The plant [6]. The arm and the pendulum are uniform rods pivoted at one end (model.rod gives their centres of mass
+# and inertias). The controllers and the EKF always use these values; a run may simulate a plant that differs.
+PLANT = dict(motor=1.0,                 # motor strength: torque on the arm per torque asked for
+             m_arm=0.095,               # kg
+             l_arm=0.085,               # m, motor axis to pendulum pivot
+             j_rotor=4.0e-6 + 0.6e-6,   # kg m^2, motor rotor + module attachment hub, about the motor axis
+             m_pend=0.024,              # kg
+             l_pend=0.129)              # m, pivot to tip
 
 # Friction torque per joint [4]: viscous [N m s/rad], Coulomb and breakaway [N m], breakaway speed [rad/s]
 FRICTION_ARM = dict(viscous=1e-3,       # [7]
@@ -64,11 +61,24 @@ SWING_UP = dict(k=50.0,                         # N m/J, torque per joule of mis
                 enter=deg(20),                  # rad from upright
                 leave=deg(45))                  # rad from upright
 
+# A run: what it starts from, unless told otherwise. x0 = [theta, alpha, theta_dot, alpha_dot]; alpha = 0 hanging down,
+# +-pi upright.
+RUN = dict(controller="swing-up+PID", sees="truth", t_end=10.0, x0=[0.0, 0.0, 0.0, 0.0])   # t_end: s, multiple of DT
+
+# The open-loop torque: none, one pulse, or a sine all through the run.
+TORQUE = dict(shape="none", size=0.02,          # N m
+              start=0.5, length=0.1,            # s, of the pulse
+              frequency=2.06)                   # Hz, of the sine: small swings about hanging down, arm free (linearised)
+
 # Disturbance: a tap on the pendulum, a torque pulse on its joint (not capped: it is not the controller), once the
-# swing-up has balanced the pendulum. One experiment per size, growing, to find the largest tap it recovers from.
-TAP = dict(t=5.0,                               # s, start
-           duration=0.02,                       # s, multiple of DT
-           sizes=[0.0025, 0.005, 0.01, 0.02, 0.04])   # N m
+# swing-up has balanced the pendulum.
+TAP = dict(size=0.0,                            # N m, 0: no tap
+           t=5.0,                               # s, start
+           duration=0.02)                       # s, multiple of DT
+
+# What the key numbers call upright and balanced (bench.py).
+UPRIGHT = deg(2)                        # rad from upright
+BALANCED_FROM = 5.0                     # s: the balancing chatter is measured from here to the end
 
 # Encoders on both joints: 2048 counts per revolution in quadrature [21]. A reading is the angle rounded to whole
 # counts, zero where the model's angles are zero (a calibrated encoder).
@@ -78,7 +88,7 @@ ENCODER_RESOLUTION = 2 * pi / 2048      # rad per count
 # viscous [N m s/rad], Coulomb [N m]. The EKF's arm model uses it.
 FRICTION_ID = dict(viscous=9.9945e-04, coulomb=1.1141e-04)
 
-# State estimation from the two encoder angles, for experiments with state="ekf": a continuous-discrete extended
+# State estimation from the two encoder angles, for runs whose controller sees the EKF: a continuous-discrete extended
 # Kalman filter (estimator.py) [18]. Its arm friction is viscous + Coulomb as identified from encoder data
 # (FRICTION_ID; Coulomb smoothed over 0.01 rad/s, the band of the Simscape default breakaway speed 0.1 rad/s
 # [4]), while the truth keeps its Stribeck law, so the filter never has the truth's model; its pendulum friction is
@@ -95,17 +105,16 @@ EKF = dict(friction_arm=dict(viscous=FRICTION_ID["viscous"], coulomb=FRICTION_ID
            R=[ENCODER_RESOLUTION**2 / 12] * 2,  # rad^2, theta, alpha
            P0_std=[ENCODER_RESOLUTION / 12**0.5] * 2 + [1.0, 1.0],   # rad, rad, rad/s, rad/s
            # An unknown push on the pendulum's joint as a fifth state, fading as a first-order Gauss-Markov process
-           # [31, 25] (estimator.ekf), e.g. dict(tau=0.05, std=0.005) [s, N m]; None: four states only. Tried
-           # 2026-11-08 against taps with an earlier update (FINDINGS.md): no push size worked for both controllers.
-           # Not retried with the present one: off.
-           disturbance=None,
-           # The pendulum's length as a further state, a factor of L_PEND at the same mass, constant and starting at 1
-           # with standard deviation std, not updated within `hold` of upright (estimator.ekf), e.g. dict(std=0.3,
-           # hold=deg(20)); None: the length is taken as known. The NMPC then predicts with the learnt length too; the
-           # PID and the swing-up law do not use it. Tried 2026-12-23 with rods 30% shorter and longer: learnt within
-           # 5% in 25 ms of swing-up, and the NMPC then balances the longer one, which it loses otherwise. Without the
-           # hold the length drifts while balancing (3.5% in 40 s, mostly from the encoders' rounding).
-           length=None)
+           # [31, 25] (estimator.ekf). Tried 2026-11-08 against taps with an earlier update (FINDINGS.md): no push size
+           # worked for both controllers. Not retried with the present one: off.
+           disturbance=dict(on=False, tau=0.05, std=0.005),     # s, N m
+           # The pendulum's length as a further state, a factor of PLANT's at the same mass, constant and starting at 1
+           # with standard deviation std, not updated within `hold` of upright (estimator.ekf); off: the length is taken
+           # as known. The NMPC then predicts with the learnt length too; the PID and the swing-up law do not use it.
+           # Tried 2026-12-23 with rods 30% shorter and longer: learnt within 5% in 25 ms of swing-up, and the NMPC then
+           # balances the longer one, which it loses otherwise. Without the hold the length drifts while balancing
+           # (3.5% in 40 s, mostly from the encoders' rounding).
+           length=dict(on=False, std=0.3, hold=deg(20)))   # -, rad from upright
 
 # Nonlinear MPC (control.nmpc, docs/math.md section 10): one law swings up and balances, with no switching. Every
 # `period` it solves the optimal control problem over the next `horizon` s, predicting with the EKF's model
@@ -161,53 +170,7 @@ LIKELIHOOD = dict(duration=300.0, pulse=0.5, coast=0.5, max_torque=6e-3, seed=1,
 
 SYSID_RUN = ["steady_state"]            # which of sysid.py's methods to run: "steady_state" (2 min), "likelihood_grid" (30 min)
 
-# Experiments: x0 = [theta, alpha, theta_dot, alpha_dot]; alpha = 0 hanging down, +-pi upright.
-# Each experiment names its controller and that controller's settings:
-#   "open_loop": torque(t) [N m];   "pid": gains, a dict like PID_GAINS;
-#   "swing_up": gains (the PID's) and swing_up, a dict like SWING_UP;   "nmpc": nmpc, a dict like NMPC.
-# Optional: disturbance(t) [N m], a torque on the pendulum's joint (zero if absent); state, what the controller
-# sees: "true" (the true state, the default) or "ekf" (the EKF's estimate from the encoders).
-EXPERIMENTS = {
-    "frictionless_release": dict(x0=[0, deg(175), 0, 0], t_end=10.0, friction=False,
-                                 controller="open_loop", torque=lambda t: 0.0),
-    "release_near_upright": dict(x0=[0, deg(175), 0, 0], t_end=15.0, friction=True,
-                                 controller="open_loop", torque=lambda t: 0.0),
-    "release_horizontal": dict(x0=[0, deg(90), 0, 0], t_end=15.0, friction=True,
-                               controller="open_loop", torque=lambda t: 0.0),
-    "torque_pulse": dict(x0=[0, 0, 0, 0], t_end=10.0, friction=True,
-                         controller="open_loop", torque=lambda t: 0.02 if 0.5 <= t < 0.6 else 0.0),
-    "resonant_pumping": dict(x0=[0, 0, 0, 0], t_end=15.0, friction=True,
-                             controller="open_loop",
-                             torque=lambda t: 0.004 * sin(2 * pi * 2.06 * t)),   # 2.06 Hz: small-swing frequency
-    "pid_near_upright": dict(x0=[0, deg(170), 0, 0], t_end=10.0, friction=True, controller="pid", gains=PID_GAINS),
-    "pid_from_rest": dict(x0=[0, 0, 0, 0], t_end=10.0, friction=True, controller="pid", gains=PID_GAINS),
-    "swing_up_from_rest": dict(x0=[0, 0, 0, 0], t_end=10.0, friction=True, controller="swing_up",
-                               gains=PID_GAINS, swing_up=SWING_UP),
-    **{f"swing_up_tap_{1000 * size:g}mNm": dict(
-        x0=[0, 0, 0, 0], t_end=10.0, friction=True, controller="swing_up", gains=PID_GAINS, swing_up=SWING_UP,
-        disturbance=lambda t, size=size: size if TAP["t"] <= t < TAP["t"] + TAP["duration"] else 0.0)
-       for size in TAP["sizes"]},
-    "nmpc_swing_up_from_rest": dict(x0=[0, 0, 0, 0], t_end=10.0, friction=True, controller="nmpc", nmpc=NMPC),
-    **{f"nmpc_tap_{1000 * size:g}mNm": dict(                       # the swing_up_tap experiments, on the NMPC
-        x0=[0, 0, 0, 0], t_end=10.0, friction=True, controller="nmpc", nmpc=NMPC,
-        disturbance=lambda t, size=size: size if TAP["t"] <= t < TAP["t"] + TAP["duration"] else 0.0)
-       for size in TAP["sizes"]},
-}
-EXPERIMENTS |= {f"{name}_ekf": dict(EXPERIMENTS[name], state="ekf")      # twins whose controller sees the EKF
-                for name in ("pid_near_upright", "swing_up_from_rest", "nmpc_swing_up_from_rest",
-                             *(f"{c}_tap_{1000 * size:g}mNm" for c in ("swing_up", "nmpc") for size in TAP["sizes"]))}
-RUN = ["swing_up_from_rest", "nmpc_swing_up_from_rest"] # list(EXPERIMENTS)
-
-# Comparisons: overlays of saved runs (results/compare/<name>.png), drawn by run.py once all of a comparison's runs
-# have been saved. The energy swing-up + PID against the NMPC on the same tasks, with the true state and the EKF.
-COMPARE = {f"{task}{state}": [f"{benchmark}{state}", f"nmpc_{task}{state}"]
-           for task, benchmark in [("swing_up_from_rest", "swing_up_from_rest"),
-                                   *((f"tap_{1000 * s:g}mNm", f"swing_up_tap_{1000 * s:g}mNm") for s in TAP["sizes"])]
-           for state in ("", "_ekf")}
-
 # Output
 RESULTS_DIR = "results"
-VIDEO_PX = 1080                         # square video, pixels per side
-VIDEO_FPS = 30
-TRAIL_S = 1.0                           # s of pendulum-tip trail in the video
-PLOT_WINDOW_S = 5.0                     # s of history in the video's scrolling plots
+SCENE_FPS = 25                          # frames per second of the 3D scene
+TRAIL_S = 1.0                           # s of pendulum-tip trail in the scene

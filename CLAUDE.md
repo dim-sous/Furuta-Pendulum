@@ -17,7 +17,7 @@ incident in `docs/project/failures.md` (tagged `F` and a number), a decision, or
 | What it is, how it works, how to run it | `README.md`; each equation with its source in `docs/math.md` |
 | Every parameter and setting, with its source | `config.py` |
 | Decisions and why | `docs/project/decisions.md` |
-| What was measured | the run's saved series; what it showed, in `FINDINGS.md` |
+| What was measured | the run's record, `results/simulation/<name>.json`; what it showed, in `FINDINGS.md` |
 | What went wrong | `docs/project/failures.md`; a rule cites its incident |
 | Plans | the plan file: the work in progress; gone when merged |
 | The project explained | dim-sous/project-notes, `furuta/explained.html`, made when asked (`/notes:explain`) |
@@ -29,12 +29,13 @@ start that it cannot reach it. A branch ends with `/notes:close-branch`.
 
 ## How we work
 
-- Python through uv only. The gate is `uv run pytest`: the documents and the linter. It does not run
-  the simulation, so a change to the code is proved by runs made before and after it, compared.
+- Python through uv only. The gate is `uv run pytest`: the documents, the linter, and a few short runs
+  through the bench. It does not check the physics or run the NMPC, so a change to the code is proved by runs made
+  before and after it, compared.
 - One branch per gap, landed through a PR with a merge commit; never squash or rebase. No git write
   without the developer's word in that turn.
 - Propose, plan mode, build. The project grows one increment at a time, the developer's pick; Claude
-  writes the code, the developer reviews it. An increment ends with its figures and key numbers.
+  writes the code, the developer reviews it. An increment ends in the Lab: which runs to tick, which charts.
 - Minimal code: the simplest structure that works, flat files in the root, a file created only when
   the work needs it, no abstraction for a feature that does not exist yet.
 - No corners cut on the maths: exact, full-fidelity formulations. Simplifying it is the developer's
@@ -53,6 +54,6 @@ start that it cannot reach it. A branch ends with `/notes:close-branch`.
   A hybrid is named as one ("energy swing-up + PID").
 - The truth stays outside the models: the plant keeps its Stribeck friction, which neither the EKF nor
   the NMPC has. A test with the truth inside the model says so.
-- A failed check stops nothing and hides nothing: it is printed, and written in red on the figure.
+- A failed check stops nothing and hides nothing: the run is saved, says what failed and counts it.
 - A comment is a function's doc with units, a citation, or a decision with its observed consequence.
 - SI units and radians in the code; degrees in figures.

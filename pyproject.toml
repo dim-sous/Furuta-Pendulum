@@ -4,11 +4,29 @@ version = "0.1.0"
 requires-python = ">=3.13"
 dependencies = [
     "casadi>=3.8.2",
-    "imageio-ffmpeg>=0.7.0",
     "matplotlib>=3.11.2",
     "numpy>=2.5.4",
+    "param",
+    "runlab>=1,<2",                        # the bench: runs, charts, the Lab
     "scipy>=1.18.1",
 ]
+
+[project.scripts]
+furuta = "runlab.cli:main"                # run a simulation, draw its charts
+lab = "runlab.lab:main"                   # the Lab: one local page over the runs
+
+[project.entry-points.runlab]
+project = "bench"
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+py-modules = ["bench", "config", "control", "estimator", "model", "run", "sysid", "tune", "viz"]
+
+[tool.uv.sources]
+runlab = { git = "https://github.com/dim-sous/RunLab", branch = "main" }
 
 [dependency-groups]
 dev = [
