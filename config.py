@@ -98,7 +98,14 @@ EKF = dict(friction_arm=dict(viscous=FRICTION_ID["viscous"], coulomb=FRICTION_ID
            # [31, 25] (estimator.ekf), e.g. dict(tau=0.05, std=0.005) [s, N m]; None: four states only. Tried
            # 2026-11-08 against taps with an earlier update (FINDINGS.md): no push size worked for both controllers.
            # Not retried with the present one: off.
-           disturbance=None)
+           disturbance=None,
+           # The pendulum's length as a further state, a factor of L_PEND at the same mass, constant and starting at 1
+           # with standard deviation std, not updated within `hold` of upright (estimator.ekf), e.g. dict(std=0.3,
+           # hold=deg(20)); None: the length is taken as known. The NMPC then predicts with the learnt length too; the
+           # PID and the swing-up law do not use it. Tried 2026-12-23 with rods 30% shorter and longer: learnt within
+           # 5% in 25 ms of swing-up, and the NMPC then balances the longer one, which it loses otherwise. Without the
+           # hold the length drifts while balancing (3.5% in 40 s, mostly from the encoders' rounding).
+           length=None)
 
 # Nonlinear MPC (control.nmpc, METHODS.md section 10): one law swings up and balances, with no switching. Every
 # `period` it solves the optimal control problem over the next `horizon` s, predicting with the EKF's model

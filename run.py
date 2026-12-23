@@ -32,8 +32,8 @@ def simulate(x0, t_end, controller, with_friction, dt, substeps, disturbance=lam
     Returns times t (n+1), states x (n+1, 4), motor torques u (n), the cumulative motor work and friction loss
     (n+1 each), disturbance torques d (n) and the cumulative disturbance work (n+1), the works integrated
     alongside the state for the energy balance (the arm's friction law: friction_arm, the plant's own by default,
-    other laws for diagnostics only); and, with an estimator, a dict of its estimates x_hat (n, 4),
-    covariances P (n, 4, 4) and NIS (n) at each sample, else None.
+    other laws for diagnostics only); and, with an estimator, a dict of its estimates x_hat (n, m), covariances
+    P (n, m, m) and NIS (n) at each sample, else None: m = 4 states, then the filter's extra ones, if any.
     """
     n = round(t_end / dt)
     if not np.isclose(n * dt, t_end, rtol=1e-12, atol=0):
@@ -45,7 +45,7 @@ def simulate(x0, t_end, controller, with_friction, dt, substeps, disturbance=lam
     x[0] = x0
     u, d = np.empty(n), np.empty(n)
     work = np.zeros((n + 1, 3))
-    x_hat, P, nis = np.empty((n, 4)), np.empty((n, 4, 4)), np.empty(n)
+    x_hat, P, nis = [None] * n, [None] * n, np.empty(n)
     for k in range(n):
         if estimate:
             x_hat[k], P[k], nis[k], _ = estimate(encoder(x[k]), u[k - 1] if k else 0.0)
@@ -54,7 +54,7 @@ def simulate(x0, t_end, controller, with_friction, dt, substeps, disturbance=lam
         x_next, dwork = step(x[k], u[k], d[k])
         x[k + 1] = np.asarray(x_next).ravel()
         work[k + 1] = work[k] + np.asarray(dwork).ravel()
-    estimates = dict(x_hat=x_hat, P=P, nis=nis) if estimate else None
+    estimates = dict(x_hat=np.array(x_hat), P=np.array(P), nis=nis) if estimate else None
     return t, x, u, work[:, 0], work[:, 1], d, work[:, 2], estimates
 
 
@@ -80,11 +80,11 @@ def consistency(x, estimates):
     fraction of samples inside them, from the second sample (the first has no update). Diagnostics, never failed
     checks: the rounding error is not the white noise the filter assumes. NEES is NaN where P is not a finite,
     positive-definite covariance (a diverged filter), and such samples count as outside."""
-    error = estimates["x_hat"] - x
-    valid = np.all(np.isfinite(estimates["P"]), axis=(1, 2))
-    valid[valid] = np.all(np.linalg.eigvalsh(estimates["P"][valid]) > 0, axis=1)
+    error, P = estimates["x_hat"][:, :4] - x, estimates["P"][:, :4, :4]
+    valid = np.all(np.isfinite(P), axis=(1, 2))
+    valid[valid] = np.all(np.linalg.eigvalsh(P[valid]) > 0, axis=1)
     nees = np.full(len(error), np.nan)
-    e, P = error[valid], estimates["P"][valid]
+    e, P = error[valid], P[valid]
     nees[valid] = np.einsum("ki,ki->k", e, np.linalg.solve(P, e[..., None])[..., 0])
     nees_bounds, nis_bounds = (chi2.ppf([0.025, 0.975], df=df) for df in (error.shape[1], 2))
     inside = lambda s, bounds: np.mean((bounds[0] <= s[1:]) & (s[1:] <= bounds[1]))
@@ -106,6 +106,7 @@ def main():
     failed_runs = []
     for name in c.RUN:
         e = c.EXPERIMENTS[name]
+        learn_length = e.get("state") == "ekf" and c.EKF["length"] is not None
         if e["controller"] == "open_loop":
             controller = control.open_loop(e["torque"])
             label = "open loop: prescribed torque"
@@ -121,7 +122,7 @@ def main():
                      f"back beyond {np.rad2deg(s['leave']):g}°; |u| ≤ {c.MAX_TORQUE:g} N m")
         elif e["controller"] == "nmpc":
             s = e["nmpc"]
-            controller = control.nmpc(**s, dt=c.DT)
+            controller = control.nmpc(**s, dt=c.DT, length=learn_length)
             label = (f"NMPC every {1e3 * s['period']:g} ms, horizon {s['horizon']:g} s; "
                      f"scales: pendulum {np.rad2deg(s['max_pendulum_error']):g}°, "
                      f"arm {np.rad2deg(s['max_arm_error']):g}°, torque {s['max_torque']:g} N m, "
@@ -132,7 +133,8 @@ def main():
         if state == "ekf":
             settings = c.EKF
             estimate = estimator.ekf(settings["friction_arm"], settings["friction_pend"], settings["Q_c"],
-                                     settings["R"], settings["P0_std"], c.DT, c.RK4_SUBSTEPS, settings["disturbance"])
+                                     settings["R"], settings["P0_std"], c.DT, c.RK4_SUBSTEPS, settings["disturbance"],
+                                     settings["length"])
         elif state == "true":
             estimate = None
         else:
@@ -165,6 +167,9 @@ def main():
             print(f"  EKF: RMS error θ {rms[0]:.3f}°, α {rms[1]:.3f}°, θ̇ {rms[2]:.2f}°/s, α̇ {rms[3]:.2f}°/s; "
                   f"inside the 95% bounds: NEES {estimates['nees_inside']:.0%}, NIS {estimates['nis_inside']:.0%} "
                   "of samples")
+            if learn_length:
+                print(f"  EKF: pendulum length factor {estimates['x_hat'][-1, -1]:.3f} "
+                      f"± {np.sqrt(estimates['P'][-1, -1, -1]):.3f} at the end (std)")
         title = (f"{name.replace('_', ' ')}: θ0 = {np.rad2deg(e['x0'][0]):.0f}°, α0 = {np.rad2deg(e['x0'][1]):.0f}°, "
                  f"friction {'on' if e['friction'] else 'off'}")
         folder = out / e["controller"]                     # one folder per controller
