@@ -34,7 +34,8 @@ def ekf(friction_arm, friction_pend, Q_c, R, P0_std, dt, substeps, disturbance=N
 
     The first call returns the start, x_hat = [y, 0, 0] and P = diag(P0_std)^2 (d: 0, with variance std^2; s: 1,
     with variance length_std^2), without an update (that would count the first reading twice); its nis and log_p are
-    NaN. x_hat and P returned are the whole z and its covariance; the controllers are given the first four states.
+    NaN. x_hat and P returned are the whole z and its covariance; of the extra states the controllers use s only, in
+    the NMPC's model (control.nmpc).
     """
     f, _ = model.dynamics(True, friction_arm, friction_pend, length=length_std is not None)
     push, learn = disturbance is not None, length_std is not None

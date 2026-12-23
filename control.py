@@ -1,5 +1,6 @@
 """Controllers, chosen per experiment in config.EXPERIMENTS. Each returns controller(t, x) -> motor torque [N m],
-called once per sample period."""
+called once per sample period. x holds the four states; estimated by the EKF, they are followed by its extra
+states, if any (estimator.py), which only the NMPC reads."""
 import fcntl
 import hashlib
 import subprocess
@@ -56,7 +57,7 @@ def pid(Kp_pendulum, Ki_pendulum, Kd_pendulum, Kp_arm, Ki_arm, Kd_arm, dt):
 
     def controller(t, x):
         nonlocal integral
-        u, integral, _ = pid_step(x, integral, gains, dt, c.MAX_TORQUE)
+        u, integral, _ = pid_step(x[:4], integral, gains, dt, c.MAX_TORQUE)
         return float(u)
 
     return controller
@@ -94,7 +95,7 @@ def swing_up(gains, k, enter, leave, dt):
 
 
 def nmpc(period, substeps, horizon, max_pendulum_error, max_arm_error, max_torque, max_torque_change, friction_arm,
-         friction_pend, ipopt, ipopt_warm, dt):
+         friction_pend, ipopt, ipopt_warm, dt, length=False):
     """Nonlinear model predictive control: one law swings the pendulum up and balances it, with no switching.
 
     It samples every `period` s, a multiple of the loop's sample period dt, and holds its torque in between.
@@ -107,7 +108,9 @@ def nmpc(period, substeps, horizon, max_pendulum_error, max_arm_error, max_torqu
     held, of the model with the friction laws friction_arm and friction_pend. Near upright
     2 (1 + cos alpha) ~ (alpha - pi)^2 and 2 (1 - cos theta) ~ theta^2, so each term is an error divided by its
     largest acceptable value, squared (Bryson's rule, as tune.py), while staying periodic: a whole turn of either
-    angle counts as none, and no wrap is needed. No terminal cost and no terminal constraint.
+    angle counts as none, and no wrap is needed. No terminal cost and no terminal constraint. With `length`, F also
+    takes the pendulum's length factor s (model.dynamics), which the EKF learns and appends to x as its last state
+    (config.EKF["length_std"]): each solve predicts with the latest s, held over the horizon.
 
     Multiple shooting: the states x_1 .. x_N are unknowns too, tied by the continuity constraints. F is built once
     and mapped over the N intervals, so the problem's graph grows linearly with N. IPOPT solves it to convergence
@@ -125,24 +128,25 @@ def nmpc(period, substeps, horizon, max_pendulum_error, max_arm_error, max_torqu
                          f"multiple of dt = {dt} s")
     # F calls one RK4 step `substeps` times rather than unrolling them into one expression: the same arithmetic, but
     # the compiled derivatives stay small (unrolled, the exact Hessian's C code exhausted the compiler's memory).
-    f, P = model.dynamics(True, friction_arm, friction_pend)
-    step = model.rk4_step(f, P, period / substeps, 1)
-    xs, us = ca.SX.sym("x", 4), ca.SX.sym("u")
-    rk4 = ca.Function("rk4", [xs, us], [step(xs, us, 0)[0]])
-    xm, um = ca.MX.sym("x", 4), ca.MX.sym("u")
+    f, P = model.dynamics(True, friction_arm, friction_pend, length)
+    step = model.rk4_step(f, P, period / substeps, 1, length)
+    xs, us, ss = ca.SX.sym("x", 4), ca.SX.sym("u"), [ca.SX.sym("s")] * length   # [] without `length`
+    rk4 = ca.Function("rk4", [xs, us, *ss], [step(xs, us, 0, *ss)[0]])
+    xm, um, sm = ca.MX.sym("x", 4), ca.MX.sym("u"), [ca.MX.sym("s")] * length
     x_end = xm
     for _ in range(substeps):
-        x_end = rk4(x_end, um)
-    F = ca.Function("F", [xm, um], [x_end]).map(n)
+        x_end = rk4(x_end, um, *sm)
+    F = ca.Function("F", [xm, um, *sm], [x_end]).map(n)
 
-    # Unknowns: the states x_0 .. x_N, then the torques; parameters: x and u_prev.
-    X, U, p = ca.MX.sym("X", 4, n + 1), ca.MX.sym("U", 1, n), ca.MX.sym("p", 5)
+    # Unknowns: the states x_0 .. x_N, then the torques; parameters: x, u_prev and, with `length`, s.
+    X, U, p = ca.MX.sym("X", 4, n + 1), ca.MX.sym("U", 1, n), ca.MX.sym("p", 5 + length)
+    s = [ca.repmat(p[5], 1, n)] if length else []
     du = U - ca.horzcat(p[4], U[:, :-1])
     cost = period * ca.sum2(2 * (1 + ca.cos(X[1, :-1])) / max_pendulum_error**2
                             + 2 * (1 - ca.cos(X[0, :-1])) / max_arm_error**2
                             + (U / max_torque)**2 + (du / max_torque_change)**2)
     nlp = {"x": ca.vertcat(ca.vec(X), ca.vec(U)), "p": p, "f": cost,
-           "g": ca.vertcat(X[:, 0] - p[:4], ca.vec(X[:, 1:] - F(X[:, :-1], U)))}
+           "g": ca.vertcat(X[:, 0] - p[:4], ca.vec(X[:, 1:] - F(X[:, :-1], U, *s)))}
     library = _compiled(ca.nlpsol("nlp", "ipopt", nlp))
     cold = ca.nlpsol("cold", "ipopt", library, {"print_time": False, "ipopt": ipopt})
     warm = ca.nlpsol("warm", "ipopt", library, {"print_time": False, "ipopt": ipopt | ipopt_warm})
@@ -159,13 +163,15 @@ def nmpc(period, substeps, horizon, max_pendulum_error, max_arm_error, max_torqu
         calls += 1
         if (calls - 1) % hold or failures:  # between the NMPC's samples, or after a failed solve: hold
             return u_last
+        p = np.r_[x[:4], u_last, x[-1:] if length else []]
+        x = x[:4]
         if start is None:
             wrap = lambda a: (a + np.pi) % (2 * np.pi) - np.pi
             upright = [x[0] + wrap(-x[0]), x[1] + wrap(np.pi - x[1]), 0.0, 0.0]
             solver, guess = cold, dict(x0=np.r_[np.linspace(x, upright, n + 1).ravel(), np.zeros(n)])
         else:
             solver, guess = warm, start
-        solution = solver(**guess, p=np.r_[x, u_last], lbx=lbx, ubx=-lbx, lbg=0, ubg=0)
+        solution = solver(**guess, p=p, lbx=lbx, ubx=-lbx, lbg=0, ubg=0)
         if not solver.stats()["success"]:
             failures.append(f"the NMPC's solve at t = {t:.3f} s did not converge (IPOPT: "
                             f"{solver.stats()['return_status']}); the controller gives NaN from there")

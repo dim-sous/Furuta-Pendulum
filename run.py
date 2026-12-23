@@ -33,8 +33,7 @@ def simulate(x0, t_end, controller, with_friction, dt, substeps, disturbance=lam
     (n+1 each), disturbance torques d (n) and the cumulative disturbance work (n+1), the works integrated
     alongside the state for the energy balance (the arm's friction law: friction_arm, the plant's own by default,
     other laws for diagnostics only); and, with an estimator, a dict of its estimates x_hat (n, m), covariances
-    P (n, m, m) and NIS (n) at each sample, else None: m = 4 states, then the filter's extra ones, if any, which
-    the controller does not see.
+    P (n, m, m) and NIS (n) at each sample, else None: m = 4 states, then the filter's extra ones, if any.
     """
     n = round(t_end / dt)
     if not np.isclose(n * dt, t_end, rtol=1e-12, atol=0):
@@ -50,7 +49,7 @@ def simulate(x0, t_end, controller, with_friction, dt, substeps, disturbance=lam
     for k in range(n):
         if estimate:
             x_hat[k], P[k], nis[k], _ = estimate(encoder(x[k]), u[k - 1] if k else 0.0)
-        u[k] = controller(t[k], x_hat[k][:4] if estimate else x[k])
+        u[k] = controller(t[k], x_hat[k] if estimate else x[k])
         d[k] = disturbance(t[k])
         x_next, dwork = step(x[k], u[k], d[k])
         x[k + 1] = np.asarray(x_next).ravel()
@@ -107,6 +106,7 @@ def main():
     failed_runs = []
     for name in c.RUN:
         e = c.EXPERIMENTS[name]
+        learn_length = e.get("state") == "ekf" and c.EKF["length_std"] is not None
         if e["controller"] == "open_loop":
             controller = control.open_loop(e["torque"])
             label = "open loop: prescribed torque"
@@ -122,7 +122,7 @@ def main():
                      f"back beyond {np.rad2deg(s['leave']):g}°; |u| ≤ {c.MAX_TORQUE:g} N m")
         elif e["controller"] == "nmpc":
             s = e["nmpc"]
-            controller = control.nmpc(**s, dt=c.DT)
+            controller = control.nmpc(**s, dt=c.DT, length=learn_length)
             label = (f"NMPC every {1e3 * s['period']:g} ms, horizon {s['horizon']:g} s; "
                      f"scales: pendulum {np.rad2deg(s['max_pendulum_error']):g}°, "
                      f"arm {np.rad2deg(s['max_arm_error']):g}°, torque {s['max_torque']:g} N m, "
@@ -167,7 +167,7 @@ def main():
             print(f"  EKF: RMS error θ {rms[0]:.3f}°, α {rms[1]:.3f}°, θ̇ {rms[2]:.2f}°/s, α̇ {rms[3]:.2f}°/s; "
                   f"inside the 95% bounds: NEES {estimates['nees_inside']:.0%}, NIS {estimates['nis_inside']:.0%} "
                   "of samples")
-            if c.EKF["length_std"] is not None:
+            if learn_length:
                 print(f"  EKF: pendulum length factor {estimates['x_hat'][-1, -1]:.3f} "
                       f"± {np.sqrt(estimates['P'][-1, -1, -1]):.3f} at the end (std)")
         title = (f"{name.replace('_', ' ')}: θ0 = {np.rad2deg(e['x0'][0]):.0f}°, α0 = {np.rad2deg(e['x0'][1]):.0f}°, "

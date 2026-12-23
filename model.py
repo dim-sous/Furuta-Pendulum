@@ -101,15 +101,17 @@ def dynamics(with_friction, friction_arm=c.FRICTION_ARM, friction_pend=c.FRICTIO
     return f, P
 
 
-def rk4_step(f, P, dt, substeps):
+def rk4_step(f, P, dt, substeps, length=False):
     """Builds step(x, u, d) -> (x after dt, [motor work, friction loss, disturbance work] over dt): `substeps`
     classical Runge-Kutta 4 steps of length dt / substeps, with u and d held constant over the whole of dt.
 
     Integrating the three powers alongside the state makes E(t) - E(0) = motor work + disturbance work -
-    friction loss hold to RK4 accuracy.
+    friction loss hold to RK4 accuracy. With `length`, for an f(x, u, d, s) of dynamics, step takes s last too.
     """
+    s = [ca.SX.sym("s")] * length
+
     def ode(z):
-        return ca.vertcat(f(z[:4], u, d), P(z[:4], u, d))
+        return ca.vertcat(f(z[:4], u, d, *s), P(z[:4], u, d))
 
     h = dt / substeps
     z = ca.vertcat(x, 0, 0, 0)
@@ -119,4 +121,4 @@ def rk4_step(f, P, dt, substeps):
         k3 = ode(z + h / 2 * k2)
         k4 = ode(z + h * k3)
         z = z + h / 6 * (k1 + 2 * k2 + 2 * k3 + k4)
-    return ca.Function("step", [x, u, d], [z[:4], z[4:]])
+    return ca.Function("step", [x, u, d, *s], [z[:4], z[4:]])
