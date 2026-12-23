@@ -1151,8 +1151,8 @@ wheels = [
 
 [[package]]
 name = "runlab"
-version = "1.29.0"
-source = { git = "https://github.com/dim-sous/RunLab?branch=main#ecded4def54b8c02fcdf015f0098e5a4b95cfb94" }
+version = "1.30.0"
+source = { git = "https://github.com/dim-sous/RunLab?branch=main#7bc24bed7f9e6917cffabadcc0569e9e6ceab741" }
 dependencies = [
     { name = "matplotlib" },
     { name = "numpy" },

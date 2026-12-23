@@ -8,6 +8,18 @@ the top of `CLAUDE.md`) is an entry here.
 The entries before 2026-12-23 were gathered that day from the earlier `CLAUDE.md`, the log and
 Claude's notes, with the dates written there.
 
+## 2026-12-23 — The Lab names things by their role in the control loop
+
+- **Decision:** charts and numbers are grouped as Outputs, States, Inputs, Disturbance, Energy, Estimation
+  and Solver (numbers also as Checks), as in the developer's DeePC project, and carry the standard terms of
+  control ("Settling time (±2°)" for "Within 2° of upright for good"). The form uses the same terms. The
+  tap has a chart of its own, under Disturbance. The NMPC's settings keep their names until its
+  constraints are added.
+- **Stated by:** the developer, of the names before: they "feel off"; the new ones approved from a list.
+- **Why:** the groups before mixed physics, a check and code modules, and the numbers were sentences.
+- **Where:** `bench.py`. The keys a run is saved under are unchanged, so old runs still load; beside others, one
+  can keep a number's old words until it is made again.
+
 ## 2026-12-23 — The project moves onto RunLab
 
 - **Decision:** the simulation is a piece of the developer's bench library, RunLab. Its Lab replaces
