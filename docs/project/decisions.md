@@ -8,14 +8,24 @@ the top of `CLAUDE.md`) is an entry here.
 The entries before 2026-12-23 were gathered that day from the earlier `CLAUDE.md`, the log and
 Claude's notes, with the dates written there.
 
+## 2026-12-23 — The NMPC's weights are typed as weights
+
+- **Decision:** the form and `config.NMPC` hold the cost's weights themselves (Q_α, Q_θ, R, RΔ), no longer the
+  largest acceptable value each was made from. A weight of 0 switches its term off. The defaults are the same
+  weights as before, to six digits. The PID's tuner keeps its largest acceptable values.
+- **Stated by:** the developer, of the fields before: "it is not clear what these are", "where are the weights
+  of the norms in the objective function?"; chosen from options.
+- **Where:** `control.py`, `nmpc`; `config.py`, `NMPC`; `bench.py`; `docs/math.md`, section 10. A run saved
+  before still loads; started again from the form, it takes the default weights.
+
 ## 2026-12-23 — The NMPC gets the classical settings, in three steps
 
 - **Decision:** the NMPC takes the settings of a classical MPC: first a control horizon and lower and upper
   limits on the input and on its rate; then limits on the outputs, hard and soft; then a terminal cost and
   constraint. Every new constraint starts switched off, so a run changes only when one is used. Horizons
   are in seconds, rates in N m per sample; a weight is typed as the largest acceptable value of what it
-  weighs, under the weight's name (Q, R, RΔ). The input's limits stay inside the torque cap that every
-  controller shares.
+  weighs, under the weight's name (Q, R, RΔ) (changed by the entry above). The input's limits stay inside
+  the torque cap that every controller shares.
 - **Stated by:** the developer, who found the MPC "to lack classical configurations and names"; the units,
   the way weights are typed and the three steps chosen by them from options.
 - **Where:** `control.py`, `nmpc`; `config.py`, `NMPC`; `bench.py`; `docs/math.md`, section 10.

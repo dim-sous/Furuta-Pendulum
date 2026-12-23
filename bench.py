@@ -115,13 +115,14 @@ class Config(Settings):
     nmpc_control_horizon = _number(c.NMPC["control_horizon"], "NMPC", "Control horizon", "s",
                                    "The torque is held after it; empty: the whole prediction horizon. A new one "
                                    "compiles the solver again.", above=0, needs=_NMPC)
-    # Each weight is typed as the largest acceptable value of what it weighs, whose inverse square it is.
-    nmpc_pendulum_error = _number(_deg(c.NMPC["max_pendulum_error"]), "NMPC", "Q, α: largest error", "deg", above=0,
-                                  needs=_NMPC)
-    nmpc_arm_error = _number(_deg(c.NMPC["max_arm_error"]), "NMPC", "Q, θ: largest error", "deg", above=0, needs=_NMPC)
-    nmpc_torque = _number(c.NMPC["max_torque"], "NMPC", "R, u: largest torque", "N m", above=0, needs=_NMPC)
-    nmpc_torque_change = _number(c.NMPC["max_torque_change"], "NMPC", "RΔ, Δu: largest change", "N m/sample", above=0,
-                                 needs=_NMPC)
+    nmpc_q_pendulum = _number(c.NMPC["q_pendulum"], "NMPC", "Weight Q_α, pendulum angle", "1/rad²",
+                              "Times 2(1 + cos α): near upright, the squared error. A new weight compiles the solver "
+                              "again.", low=0, needs=_NMPC)
+    nmpc_q_arm = _number(c.NMPC["q_arm"], "NMPC", "Weight Q_θ, arm angle", "1/rad²",
+                         "Times 2(1 − cos θ): near 0, the squared angle.", low=0, needs=_NMPC)
+    nmpc_r = _number(c.NMPC["r"], "NMPC", "Weight R, torque", "1/(N m)²", "Times u².", low=0, needs=_NMPC)
+    nmpc_r_change = _number(c.NMPC["r_change"], "NMPC", "Weight RΔ, torque change", "1/(N m)²",
+                            "Times the squared change of u from the sample before.", low=0, needs=_NMPC)
     nmpc_u_min = _number(c.NMPC["u_min"], "NMPC", "Input min", "N m", low=-c.MAX_TORQUE, high=0, needs=_NMPC)
     nmpc_u_max = _number(c.NMPC["u_max"], "NMPC", "Input max", "N m", low=0, high=c.MAX_TORQUE, needs=_NMPC)
     nmpc_rate = _switch(c.NMPC["rate"]["on"], "NMPC", "Limit the input rate", "Switching it compiles the solver again.",
@@ -219,9 +220,8 @@ def _controller(cfg):
         return control.swing_up(gains, cfg.swing_k, np.deg2rad(cfg.swing_enter), np.deg2rad(cfg.swing_leave), c.DT)
     return control.nmpc(**c.NMPC | dict(
         period=cfg.nmpc_period, substeps=cfg.nmpc_substeps, horizon=cfg.nmpc_horizon,
-        max_pendulum_error=np.deg2rad(cfg.nmpc_pendulum_error), max_arm_error=np.deg2rad(cfg.nmpc_arm_error),
-        max_torque=cfg.nmpc_torque, max_torque_change=cfg.nmpc_torque_change, u_min=cfg.nmpc_u_min, u_max=cfg.nmpc_u_max,
-        control_horizon=cfg.nmpc_control_horizon,
+        control_horizon=cfg.nmpc_control_horizon, q_pendulum=cfg.nmpc_q_pendulum, q_arm=cfg.nmpc_q_arm, r=cfg.nmpc_r,
+        r_change=cfg.nmpc_r_change, u_min=cfg.nmpc_u_min, u_max=cfg.nmpc_u_max,
         rate=dict(on=cfg.nmpc_rate, min=cfg.nmpc_rate_min, max=cfg.nmpc_rate_max)),
         dt=c.DT, length=cfg.sees == "EKF" and cfg.ekf_length)
 
