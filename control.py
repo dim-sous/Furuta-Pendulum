@@ -96,15 +96,14 @@ def swing_up(gains, k, enter, leave, dt):
     return controller
 
 
-def nmpc(period, substeps, horizon, control_horizon, max_pendulum_error, max_arm_error, max_torque, max_torque_change,
-         u_min, u_max, rate, friction_arm, friction_pend, ipopt, ipopt_warm, dt, length=False):
+def nmpc(period, substeps, horizon, control_horizon, q_pendulum, q_arm, r, r_change, u_min, u_max, rate, friction_arm,
+         friction_pend, ipopt, ipopt_warm, dt, length=False):
     """Nonlinear model predictive control: one law swings the pendulum up and balances it, with no switching.
 
     It samples every `period` s, a multiple of the loop's sample period dt, and holds its torque in between.
     Each of its samples it solves, from the state x it sees and the torque u_prev it applied the sample before,
         minimize over u_0 .. u_{N-1}:   period sum_{k=0}^{N-1} l(x_k, u_k, u_k - u_{k-1}),    u_{-1} = u_prev,
-        l = 2 (1 + cos alpha) / max_pendulum_error^2 + 2 (1 - cos theta) / max_arm_error^2
-            + (u / max_torque)^2 + ((u_k - u_{k-1}) / max_torque_change)^2,
+        l = q_pendulum 2 (1 + cos alpha) + q_arm 2 (1 - cos theta) + r u^2 + r_change (u_k - u_{k-1})^2,
         subject to x_0 = x,  x_{k+1} = F(x_k, u_k),  u_min <= u_k <= u_max,
                    u_k = u_{Nc-1} for k >= Nc,
                    rate["min"] <= u_k - u_{k-1} <= rate["max"] for k < Nc, with rate["on"] only,
@@ -112,9 +111,9 @@ def nmpc(period, substeps, horizon, control_horizon, max_pendulum_error, max_arm
     control_horizon is None. The limits must hold 0 between them: repeating u_prev then meets both, so they never
     leave a problem without a solution. F is `substeps` RK4 steps over one period with u held, of the model with the
     friction laws friction_arm and friction_pend. Near upright
-    2 (1 + cos alpha) ~ (alpha - pi)^2 and 2 (1 - cos theta) ~ theta^2, so each term is an error divided by its
-    largest acceptable value, squared (Bryson's rule, as tune.py), while staying periodic: a whole turn of either
-    angle counts as none, and no wrap is needed. No terminal cost and no terminal constraint. With `length`, F also
+    2 (1 + cos alpha) ~ (alpha - pi)^2 and 2 (1 - cos theta) ~ theta^2, so q_pendulum and q_arm [1/rad^2] weigh squared
+    errors, while the terms stay periodic: a whole turn of either angle counts as none, and no wrap is needed. r and
+    r_change are in 1/(N m)^2. No terminal cost and no terminal constraint. With `length`, F also
     takes the pendulum's length factor s (model.dynamics), which the EKF learns and appends to x as its last state
     (estimator.ekf): each solve predicts with the latest s, held over the horizon.
 
@@ -160,9 +159,8 @@ def nmpc(period, substeps, horizon, control_horizon, max_pendulum_error, max_arm
     U = chosen if free == n else ca.horzcat(chosen, ca.repmat(chosen[:, -1], 1, n - free))      # u_0 .. u_{N-1}
     s = [ca.repmat(p[5], 1, n)] if length else []
     du = U - ca.horzcat(p[4], U[:, :-1])
-    cost = period * ca.sum2(2 * (1 + ca.cos(X[1, :-1])) / max_pendulum_error**2
-                            + 2 * (1 - ca.cos(X[0, :-1])) / max_arm_error**2
-                            + (U / max_torque)**2 + (du / max_torque_change)**2)
+    cost = period * ca.sum2(q_pendulum * 2 * (1 + ca.cos(X[1, :-1])) + q_arm * 2 * (1 - ca.cos(X[0, :-1]))
+                            + r * U**2 + r_change * du**2)
     limited = [ca.vec(du[:, :free])] if rate["on"] else []
     nlp = {"x": ca.vertcat(ca.vec(X), ca.vec(chosen)), "p": p, "f": cost,
            "g": ca.vertcat(X[:, 0] - p[:4], ca.vec(X[:, 1:] - F(X[:, :-1], U, *s)), *limited)}

@@ -492,8 +492,9 @@ and applies $u_0$ for the next 5 ms; the plant and the EKF keep their 1 ms step.
 - **Input limits.** By default the ±0.05 N m that every controller shares, which they may tighten and never exceed.
 - **Input rate limits**, per sample, the first one from the torque applied the sample before. Off by default. Both kinds
   of limits hold 0 between them, so repeating $u_{-1}$ meets both: they never leave a problem without a solution.
-- **Cost.** Each weight is the inverse square of the largest acceptable value of what it weighs (Bryson's rule [16]):
-  $q_\alpha = 1/e_{max}^2$, $q_\theta = 1/\theta_{max}^2$, $r = 1/\bar u^2$, $r_\Delta = 1/\overline{\delta u}^2$, with the PID
+- **Cost.** The weights are settings: $q_\alpha$ = 131.312 and $q_\theta$ = 3.64756 rad⁻², $r$ = 400 and $r_\Delta$ = 1600
+  (N m)⁻². Each is the inverse square of the largest acceptable value of what it weighs (Bryson's rule [16]), to six
+  digits: $q_\alpha = 1/e_{max}^2$, $q_\theta = 1/\theta_{max}^2$, $r = 1/\bar u^2$, $r_\Delta = 1/\overline{\delta u}^2$, with the PID
   tuner's values of section 4, $e_{max}$ = 5°, $\theta_{max}$ = 30°, $\bar u$ = 0.05 N m, so both controllers chase the same
   objective. Near upright $2(1 + \cos\alpha) \approx (\alpha - \pi)^2$ and $2(1 - \cos\theta) \approx \theta^2$, yet the terms are
   periodic: a whole turn of either angle costs nothing, and no angle needs wrapping. $\overline{\delta u}$ = 0.025 N m per
