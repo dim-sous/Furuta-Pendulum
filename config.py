@@ -128,17 +128,23 @@ EKF = dict(friction_arm=dict(viscous=FRICTION_ID["viscous"], coulomb=FRICTION_ID
 # 392 ms swing-up); this one swings up in ~0.55 s. Experiments growing from balancing to swing-up (2026-11-08,
 # FINDINGS.md): 0.25 s balanced but left the arm unsettled, 0.5 s settled it and caught the pendulum from every
 # start tried, hanging rest included. Cost: the PID tuner's scales (Bryson's rule [16]), periodic in both angles,
-# plus the torque change per sample; no terminal ingredients [26]. IPOPT [14] to convergence every sample, exact
+# plus the torque change per sample; no terminal ingredients [26]. control_horizon: only the torques before it are
+# free, the later ones repeat the last of them [34]; None: the whole horizon. u_min, u_max: the input's limits, inside
+# the cap every controller shares. rate: limits on the torque's change per sample, off; their values are the change the
+# cost calls acceptable, only a place to start from. IPOPT [14] to convergence every sample, exact
 # Hessian. ipopt_warm: the options added from the second solve on, which starts from the previous solution and
 # its multipliers; with a small initial barrier parameter IPOPT stays near that start (measured 2026-11-08: about
 # 3 iterations per sample once the swing-up is under way, 10-65 in its first 0.2 s, against 24-88 without).
 NMPC = dict(period=0.005,                                   # s, multiple of DT
             substeps=3,                                     # RK4 steps per period
             horizon=0.5,                                    # s, multiple of period
+            control_horizon=None,                           # s, multiple of period, at most the horizon
             max_pendulum_error=TUNE["max_pendulum_error"],  # rad
             max_arm_error=TUNE["max_arm_error"],            # rad
             max_torque=TUNE["max_torque"],                  # N m
             max_torque_change=0.025,                        # N m per sample (5 ms): the full range in about 10 ms
+            u_min=-MAX_TORQUE, u_max=MAX_TORQUE,            # N m
+            rate=dict(on=False, min=-0.025, max=0.025),     # N m per sample
             friction_arm=EKF["friction_arm"], friction_pend=EKF["friction_pend"],
             ipopt=dict(tol=1e-7, max_iter=3000, print_level=0, sb="yes"),
             ipopt_warm=dict(warm_start_init_point="yes", mu_init=1e-8, warm_start_bound_push=1e-9,

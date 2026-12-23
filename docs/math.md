@@ -462,9 +462,17 @@ One law swings the pendulum up from hanging rest and balances it, with no switch
 $u_{-1}$ it applied the sample before,
 
 ```math
-\min_{u_0, \dots, u_{N-1}} \;\Delta \sum_{k=0}^{N-1} \left[ \frac{2(1 + \cos\alpha_k)}{e_{max}^2} + \frac{2(1 - \cos\theta_k)}{\theta_{max}^2}
-+ \left(\frac{u_k}{u_{max}}\right)^2 + \left(\frac{u_k - u_{k-1}}{\delta u_{max}}\right)^2 \right]
-\quad \text{s.t.}\quad x_0 = x,\;\; x_{k+1} = F(x_k, u_k),\;\; |u_k| \le u_{max},
+\min_{u_0, \dots, u_{N-1}} \;\Delta \sum_{k=0}^{N-1} \left[ q_\alpha\, 2(1 + \cos\alpha_k) + q_\theta\, 2(1 - \cos\theta_k)
++ r\, u_k^2 + r_\Delta (u_k - u_{k-1})^2 \right]
+```
+
+```math
+\begin{aligned}
+\text{s.t.}\quad & x_0 = x,\qquad x_{k+1} = F(x_k, u_k), \\
+& u_{min} \le u_k \le u_{max}, \\
+& u_k = u_{N_c-1} \;\;\text{for } k \ge N_c, \\
+& \Delta u_{min} \le u_k - u_{k-1} \le \Delta u_{max} \;\;\text{for } k < N_c \quad\text{(off by default)},
+\end{aligned}
 ```
 
 and applies $u_0$ for the next 5 ms; the plant and the EKF keep their 1 ms step.
@@ -479,10 +487,16 @@ and applies $u_0$ for the next 5 ms; the plant and the EKF keep their 1 ms step.
   identified in section 8), never the truth's Stribeck law. $F$ is 3 RK4 steps of 5/3 ms with $u$ held: against a
   fine-step reference, 1.5 s predictions along the energy swing-up erred by at most 0.045° (a quarter of an
   encoder count), 2 steps by 0.146°.
-- **Cost.** Each term is a quantity over its largest acceptable value, squared (Bryson's rule [16]), with the PID
-  tuner's scales of section 4: $e_{max}$ = 5°, $\theta_{max}$ = 30°, $u_{max}$ = 0.05 N m, so both controllers chase the same
+- **Control horizon** $N_c \le N$: only the first $N_c$ torques are free, the rest repeat the last of them [34], and
+  the change penalty stops there. The default is the whole prediction horizon, $N_c = N$.
+- **Input limits.** By default the ±0.05 N m that every controller shares, which they may tighten and never exceed.
+- **Input rate limits**, per sample, the first one from the torque applied the sample before. Off by default. Both kinds
+  of limits hold 0 between them, so repeating $u_{-1}$ meets both: they never leave a problem without a solution.
+- **Cost.** Each weight is the inverse square of the largest acceptable value of what it weighs (Bryson's rule [16]):
+  $q_\alpha = 1/e_{max}^2$, $q_\theta = 1/\theta_{max}^2$, $r = 1/\bar u^2$, $r_\Delta = 1/\overline{\delta u}^2$, with the PID
+  tuner's values of section 4, $e_{max}$ = 5°, $\theta_{max}$ = 30°, $\bar u$ = 0.05 N m, so both controllers chase the same
   objective. Near upright $2(1 + \cos\alpha) \approx (\alpha - \pi)^2$ and $2(1 - \cos\theta) \approx \theta^2$, yet the terms are
-  periodic: a whole turn of either angle costs nothing, and no angle needs wrapping. $\delta u_{max}$ = 0.025 N m per
+  periodic: a whole turn of either angle costs nothing, and no angle needs wrapping. $\overline{\delta u}$ = 0.025 N m per
   sample (the full range in about 10 ms) penalizes chatter. Velocities are not weighted.
 - **No terminal cost or constraint**: stability then rests on the horizon being long enough [26].
 - **Solver.** Multiple shooting [24]: the predicted states are unknowns too, tied by the dynamics. IPOPT [14]
@@ -565,3 +579,6 @@ and applies $u_0$ for the next 5 ms; the plant and the EKF keep their 1 ms step.
     Astronautical Sciences* 60(3–4), 672–685, 2013. doi:10.1007/s40295-015-0068-7. Equation numbers as in the authors'
     copy. The filter is S. F. Schmidt's, "Application of state-space methods to navigation problems", *Advances in
     Control Systems* 3, 293–340, 1966, as cited there.
+34. MathWorks, *Model Predictive Control Toolbox*, "Choose Sample Time and Horizons" and the `mpc` reference (the control
+    horizon: the number of moves optimized, 1 to the prediction horizon, the input held after them). Read as quoted by
+    a web search, not on the page.

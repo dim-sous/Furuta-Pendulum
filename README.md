@@ -57,9 +57,10 @@ uv run furuta settings simulation
 uv run furuta run simulation --set controller=NMPC --set tap_size=0.005 --name nmpc-tap
 ```
 
-The NMPC compiles its solver with `gcc` on first use (about 2 min and 2 GB of memory, cached in the system's temporary
-folder); a 10 s NMPC run then takes 1–2.5 min and 400 MB. The Lab runs as many at once as the computer has cores, which
-several NMPC runs can fill the memory with. To run them, start it with a limit, here 6 runs at a time and 4.5 GB in all:
+The NMPC compiles its solver with `gcc` on first use, and again for any new setting of its own but the values of its
+limits (about 2 min and 2 GB of memory, cached in the system's temporary folder); a 10 s NMPC run then takes 1–2.5 min
+and 400 MB. The Lab runs as many at once as the computer has cores, which several NMPC runs can fill the memory with. To
+run them, start it with a limit, here 6 runs at a time and 4.5 GB in all:
 
 ```
 PYTHON_CPU_COUNT=6 systemd-run --user --scope -p MemoryMax=4500M -p MemorySwapMax=0 uv run lab
