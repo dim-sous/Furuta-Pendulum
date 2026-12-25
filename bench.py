@@ -37,10 +37,12 @@ def _deg(rad):
     return float(np.round(np.rad2deg(rad), 9))
 
 
-def _number(default, group, label, unit="", doc="", low=None, above=None, high=None, needs=None, folded=False):
-    """A number on the form: at least `low` or more than `above`, at most `high`; it applies while `needs` holds."""
-    return param.Number(default, bounds=(above if low is None else low, high), inclusive_bounds=(above is None, True),
-                        label=label, doc=doc, metadata=dict(group=group, unit=unit, needs=needs, folded=folded))
+def _number(default, group, label, unit="", doc="", low=None, above=None, high=None, needs=None, folded=False,
+            optional=False):
+    """A number on the form: at least `low` or more than `above`, at most `high`; it applies while `needs` holds. An
+    `optional` one may be left empty, None."""
+    return param.Number(default, allow_None=optional, bounds=(above if low is None else low, high),
+                        inclusive_bounds=(above is None, True), label=label, doc=doc, metadata=dict(group=group, unit=unit, needs=needs, folded=folded))
 
 
 def _switch(default, group, label, doc="", needs=None, folded=False):
@@ -63,6 +65,13 @@ _PID, _SWING = _when(controller=["PID", "swing-up+PID"]), _when(controller=["swi
 _NMPC, _EKF = _when(controller=["NMPC"]), _when(sees=["EKF"])
 _RUBS = _when(friction=[True])
 _FEEDBACK = _when(controller=["PID", "swing-up+PID", "NMPC"])
+
+
+def _angle_limit(joint, side, label):
+    limit = c.NMPC[joint][side]
+    return _number(None if limit is None else _deg(limit), "NMPC", label, "deg",
+                   "Empty: no limit. Turns count: upright is 180, -180, 540 ..." if joint == "pendulum" else
+                   "Empty: no limit. Turns count.", needs=_NMPC, optional=True)
 
 
 class Config(Settings):
@@ -120,7 +129,7 @@ class Config(Settings):
                            above=0, needs=_NMPC)
     nmpc_control_horizon = _number(c.NMPC["control_horizon"], "NMPC", "Control horizon", "s",
                                    "The torque is held after it; empty: the whole prediction horizon. A new one "
-                                   "compiles the solver again.", above=0, needs=_NMPC)
+                                   "compiles the solver again.", above=0, needs=_NMPC, optional=True)
     nmpc_q_pendulum = _number(c.NMPC["q_pendulum"], "NMPC", "Weight Q_α, pendulum angle", "1/rad²",
                               "Times 2(1 + cos α): near upright, the squared error. A new weight compiles the solver "
                               "again.", low=0, needs=_NMPC)
@@ -143,6 +152,17 @@ class Config(Settings):
                             needs=_when(nmpc_rate=[True]))
     nmpc_rate_max = _number(c.NMPC["rate"]["max"], "NMPC", "Input rate max", "N m/sample", low=0,
                             needs=_when(nmpc_rate=[True]))
+
+    nmpc_theta_min = _angle_limit("arm", "min", "Arm angle min")
+    nmpc_theta_max = _angle_limit("arm", "max", "Arm angle max")
+    nmpc_alpha_min = _angle_limit("pendulum", "min", "Pendulum angle min")
+    nmpc_alpha_max = _angle_limit("pendulum", "max", "Pendulum angle max")
+    nmpc_soft = _switch(c.NMPC["soft"]["on"], "NMPC", "Soften the angle limits",
+                        "They may be passed, at a price. Switching it compiles the solver again.", needs=_NMPC)
+    nmpc_soft_linear = _number(c.NMPC["soft"]["linear"], "NMPC", "Weight ρ1, limit passed", "1/rad",
+                               "Times the angle past a limit.", low=0, needs=_when(nmpc_soft=[True]))
+    nmpc_soft_quadratic = _number(c.NMPC["soft"]["quadratic"], "NMPC", "Weight ρ2, limit passed squared", "1/rad²",
+                                  "Times its square.", low=0, needs=_when(nmpc_soft=[True]))
 
     ekf_q_arm = _number(c.EKF["Q_c"][0], "EKF", "Arm process noise Q", "(N m)² s", low=0, needs=_EKF)
     ekf_q_pendulum = _number(c.EKF["Q_c"][1], "EKF", "Pendulum process noise Q", "(N m)² s", low=0, needs=_EKF)
@@ -228,6 +248,13 @@ def _torque(cfg):
     return lambda t: 0.0
 
 
+def _output_limits(cfg):
+    """The NMPC's limits [rad] on the two angles, None for none."""
+    rad = lambda limit: None if limit is None else np.deg2rad(limit)
+    return dict(arm=dict(min=rad(cfg.nmpc_theta_min), max=rad(cfg.nmpc_theta_max)),
+                pendulum=dict(min=rad(cfg.nmpc_alpha_min), max=rad(cfg.nmpc_alpha_max)))
+
+
 def _controller(cfg):
     gains = {name: getattr(cfg, name) for name in control.GAINS}
     if cfg.controller == "open-loop":
@@ -242,7 +269,9 @@ def _controller(cfg):
         control_horizon=cfg.nmpc_control_horizon, q_pendulum=cfg.nmpc_q_pendulum, q_arm=cfg.nmpc_q_arm,
         q_pendulum_rate=cfg.nmpc_q_pendulum_rate, q_arm_rate=cfg.nmpc_q_arm_rate, r=cfg.nmpc_r,
         r_change=cfg.nmpc_r_change, u_min=cfg.nmpc_u_min, u_max=cfg.nmpc_u_max,
-        rate=dict(on=cfg.nmpc_rate, min=cfg.nmpc_rate_min, max=cfg.nmpc_rate_max), preview=cfg.nmpc_preview),
+        rate=dict(on=cfg.nmpc_rate, min=cfg.nmpc_rate_min, max=cfg.nmpc_rate_max), **_output_limits(cfg),
+        soft=dict(on=cfg.nmpc_soft, linear=cfg.nmpc_soft_linear, quadratic=cfg.nmpc_soft_quadratic),
+        preview=cfg.nmpc_preview),
         dt=c.DT, length=cfg.sees == "EKF" and cfg.ekf_length, reference=_reference(cfg))
 
 
@@ -282,6 +311,11 @@ def run(cfg):
                 failed_checks=failed_checks)
     numbers = dict(failed_checks=len(failed_checks), residual=residual, motor_work=motor_work[-1],
                    friction_loss=friction_loss[-1], **_balance_numbers(cfg, t, x, u, d, finite.all()))
+    if cfg.controller == "NMPC":
+        limits = np.array([list(joint.values()) for joint in _output_limits(cfg).values()], dtype=float)   # None: nan
+        if np.isfinite(limits).any():
+            passed = np.fmax(limits[:, 0] - x[:, :2], x[:, :2] - limits[:, 1])
+            numbers |= dict(limit_passed=np.rad2deg(max(0, np.nanmax(passed))))
     if estimates:
         estimates = loop.consistency(x[:len(u)], estimates)
         kept |= dict(x_hat=estimates["x_hat"][:, :4], nees=estimates["nees"], nis=estimates["nis"],
@@ -407,28 +441,35 @@ class Record(_Record):
             turns = 360 * np.round((x[-1, 0] - target[-1]) / 360)   # drawn on the turn of the arm where the run ends
             reference = [("Arm reference", target + turns)]
 
+        limits = dict(arm=(), pendulum=())
+        if self.config.controller == "NMPC":
+            sides = {joint: np.rad2deg(np.array(list(limit.values()), dtype=float))     # None: nan
+                     for joint, limit in _output_limits(self.config).items()}
+            limits = dict(arm=bound_refs(sides["arm"], THETA), pendulum=bound_refs(sides["pendulum"], ALPHA))
+
         def line(name, title, y, quantity, group, at=t, also=(), **more):
             return Series(name=name, title=title, x=at, x_quantity=TIME, quantity=quantity,
                           traces=((quantity, y), *also), group=group, **more)
 
         charts = [
-            line("arm-angle", "Arm angle θ", x[:, 0], THETA, _OUTPUTS, also=reference),
-            line("pendulum-angle", "Pendulum angle α", x[:, 1], ALPHA, _OUTPUTS),
+            line("arm-angle", "Arm angle θ", x[:, 0], THETA, _OUTPUTS, also=reference, refs=limits["arm"]),
+            line("pendulum-angle", "Pendulum angle α", x[:, 1], ALPHA, _OUTPUTS, refs=limits["pendulum"]),
             Series("from-upright", t, y_label="Upright error [deg]", x_quantity=TIME, group=_OUTPUTS,
                    title="Upright error", traces=(("Upright error", _from_upright(self.x[:, 1])),)),
             line("arm-rate", "Arm rate", x[:, 2], THETA_RATE, _STATES),
             line("pendulum-rate", "Pendulum rate", x[:, 3], ALPHA_RATE, _STATES),
             Series("phase", x[:, 1] - upright, "α from upright [deg]", "α̇ [deg/s]",
                    ((ALPHA_RATE, x[:, 3]),), title="Phase portrait", group=_STATES),
-            line("torque", "Motor torque u", self.u, TORQUE, _INPUTS, at=held,
-                 refs=bound_refs([self.config.nmpc_u_min, self.config.nmpc_u_max]
-                                 if self.config.controller == "NMPC" else [-c.MAX_TORQUE, c.MAX_TORQUE], TORQUE)),
+            *([line("torque", "Motor torque u", self.u, TORQUE, _INPUTS, at=held,
+                    refs=bound_refs([self.config.nmpc_u_min, self.config.nmpc_u_max]
+                                    if self.config.controller == "NMPC" else [-c.MAX_TORQUE, c.MAX_TORQUE], TORQUE))]
+              if len(held) else []),                    # a run that blew up in its first sample holds nothing
             *([line("tap", "Tap torque d", self.d, TAP, _DISTURBANCE, at=held)] if tapped else []),
             Series("energy", t, y_label="Energy [J]", x_quantity=TIME, group=_ENERGY, title="Energy balance",
                    traces=(("Energy since the start", self.energy - self.energy[0]), ("Motor work", self.motor_work),
                            *([("Tap work", self.tap_work)] if tapped else []), ("Friction loss", self.friction_loss))),
             line("motor-work", "Motor work", self.motor_work, Quantity("motor-work", "Motor work", "", "J"), _ENERGY)]
-        if self.x_hat is not None:
+        if self.x_hat is not None and len(held):
             error = np.rad2deg(self.x_hat - self.x[:-1])
             charts += [
                 Series("angle-errors", held, y_label="Angle estimation error [deg]", x_quantity=TIME, group=_ESTIMATION,
@@ -440,7 +481,7 @@ class Record(_Record):
                 charts.append(line(name, title, values[1:], Quantity(name, title), _ESTIMATION, at=held[1:], y_log=True,
                                    refs=tuple((f"{side} 95% bound of {title} [-]", float(value))
                                               for side, value in zip(("Lower", "Upper"), bounds, strict=True))))
-        if self.length is not None:
+        if self.length is not None and len(held):
             charts.append(line("learnt-length", "Length factor", self.length, LENGTH, _ESTIMATION, at=held,
                                refs=(("True length factor [-]",
                                       self.config.l_pend / c.PLANT["l_pend"]),),
@@ -468,6 +509,7 @@ class Record(_Record):
             Number("upright_for_good", "Settling time (±2°)", "s", headline=True, group=_OUTPUTS),
             Number("first_upright", "Time to upright", "s", group=_OUTPUTS),
             Number("arm_swing", "Peak arm angle", "deg", headline=True, group=_OUTPUTS),
+            Number("limit_passed", "Peak limit violation", "deg", group=_OUTPUTS),
             Number("chatter", "RMS torque (balancing)", "N m", headline=True, group=_INPUTS),
             Number("tap_swing", "Peak deviation", "deg", headline=True, group=_DISTURBANCE),
             Number("tap_recovery", "Recovery time (±2°)", "s", headline=True, group=_DISTURBANCE),

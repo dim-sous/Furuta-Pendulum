@@ -98,7 +98,7 @@ def swing_up(gains, k, enter, leave, dt, reference=lambda t: 0.0):
 
 
 def nmpc(period, substeps, horizon, control_horizon, q_pendulum, q_arm, q_pendulum_rate, q_arm_rate, r, r_change, u_min,
-         u_max, rate, friction_arm, friction_pend, preview, ipopt, ipopt_warm, dt, length=False,
+         u_max, rate, arm, pendulum, soft, friction_arm, friction_pend, preview, ipopt, ipopt_warm, dt, length=False,
          reference=lambda t: 0.0):
     """Nonlinear model predictive control: one law swings the pendulum up and balances it, with no switching.
 
@@ -110,7 +110,12 @@ def nmpc(period, substeps, horizon, control_horizon, q_pendulum, q_arm, q_pendul
         subject to x_0 = x,  x_{k+1} = F(x_k, u_k),  u_min <= u_k <= u_max,
                    u_k = u_{Nc-1} for k >= Nc,
                    rate["min"] <= u_k - u_{k-1} <= rate["max"] for k < Nc, with rate["on"] only,
-    and applies u_0 until its next sample. N = horizon / period; Nc = control_horizon / period, or N where
+                   arm["min"] <= theta_k <= arm["max"],  pendulum["min"] <= alpha_k <= pendulum["max"] for k >= 1,
+    and applies u_0 until its next sample. A limit of None is none; the angles count their turns from the start. These
+    output limits can leave a problem without a solution. With soft["on"] each may be passed by a slack e_k >= 0, one
+    per limited output and k, at the cost period sum_{k=1}^{N} (soft["linear"] e_k + soft["quadratic"] e_k^2) [25, sec.
+    1.2]: a linear weight above the hard limits' largest Lagrange multiplier per period gives the hard limits' solution
+    wherever there is one [15, Theorem 17.3]. N = horizon / period; Nc = control_horizon / period, or N where
     control_horizon is None. The limits must hold 0 between them: repeating u_prev then meets both, so they never
     leave a problem without a solution. F is `substeps` RK4 steps over one period with u held, of the model with the
     friction laws friction_arm and friction_pend. Near upright
@@ -125,8 +130,9 @@ def nmpc(period, substeps, horizon, control_horizon, q_pendulum, q_arm, q_pendul
     Multiple shooting: the states x_1 .. x_N are unknowns too, tied by the continuity constraints. F is built once
     and mapped over the N intervals, so the problem's graph grows linearly with N. IPOPT solves it to convergence
     with the exact Hessian, its functions compiled to C (_compiled). The first solve (options `ipopt`) starts from
-    the states on a straight line from x to the nearest upright at rest, the arm at its reference, torque 0: it picks
-    the swing direction, as at hanging rest the cost is flat by symmetry. Each later solve starts from the previous solution shifted by one
+    the states on a straight line from x to the nearest upright at rest, the arm at its reference, both inside their
+    limits where a turn more or less allows it, torque 0: it picks the swing direction, as at
+    hanging rest the cost is flat by symmetry. Each later solve starts from the previous solution shifted by one
     sample, its multipliers included, and IPOPT warm-starts from them (options `ipopt` and `ipopt_warm`: a small
     initial barrier parameter, so it does not first move away from the previous solution). A solve that does not
     converge is recorded in controller.failures, with its time and IPOPT's status, and from then on the controller
@@ -159,24 +165,41 @@ def nmpc(period, substeps, horizon, control_horizon, q_pendulum, q_arm, q_pendul
         x_end = rk4(x_end, um, *sm)
     F = ca.Function("F", [xm, um, *sm], [x_end]).map(n)
 
-    # Unknowns: the states x_0 .. x_N, then the free torques; parameters: x, u_prev, theta_ref,0 .. theta_ref,N and,
-    # with `length`, s.
-    X, chosen, p = ca.MX.sym("X", 4, n + 1), ca.MX.sym("U", 1, free), ca.MX.sym("p", 5 + n + 1 + length)
+    # Unknowns: the states x_0 .. x_N, the free torques and any slacks; parameters: x, u_prev, theta_ref,0 ..
+    # theta_ref,N, with `length` s, and the two weights of any slacks.
+    bounds = np.array([[arm["min"], arm["max"]], [pendulum["min"], pendulum["max"]]], dtype=float)      # None: nan
+    lowest, highest = np.where(np.isnan(bounds), [-np.inf, np.inf], bounds).T       # of theta and alpha
+    if not np.all(lowest < highest):
+        raise ValueError(f"NMPC: an output's lower limit must be below its upper one, not {bounds.tolist()} rad")
+    loose = [i for i in range(2) if soft["on"] and np.any(np.isfinite(bounds[i]))]  # the outputs with slacks
+    price = [soft["linear"], soft["quadratic"]] if loose else []
+    X, chosen = ca.MX.sym("X", 4, n + 1), ca.MX.sym("U", 1, free)
+    p = ca.MX.sym("p", 5 + n + 1 + length + len(price))
     U = chosen if free == n else ca.horzcat(chosen, ca.repmat(chosen[:, -1], 1, n - free))      # u_0 .. u_{N-1}
     refs, s = p[5:n + 6].T, [ca.repmat(p[n + 6], 1, n)] if length else []
     du = U - ca.horzcat(p[4], U[:, :-1])
     cost = period * ca.sum2(q_pendulum * 2 * (1 + ca.cos(X[1, :-1])) + q_arm * 2 * (1 - ca.cos(X[0, :-1] - refs[:-1]))
                             + q_pendulum_rate * X[3, :-1]**2 + q_arm_rate * X[2, :-1]**2 + r * U**2 + r_change * du**2)
     limited = [ca.vec(du[:, :free])] if rate["on"] else []
-    nlp = {"x": ca.vertcat(ca.vec(X), ca.vec(chosen)), "p": p, "f": cost,
+    slack = ca.MX.sym("e", len(loose), n)                                           # e_1 .. e_N of each
+    if loose:
+        cost += period * ca.sum1(ca.sum2(p[-2] * slack + p[-1] * slack**2))
+        limited.append(ca.vec(ca.vertcat(X[loose, 1:] + slack, X[loose, 1:] - slack)))
+    nlp = {"x": ca.vertcat(ca.vec(X), ca.vec(chosen), *([ca.vec(slack)] if loose else [])), "p": p, "f": cost,
            "g": ca.vertcat(X[:, 0] - p[:4], ca.vec(X[:, 1:] - F(X[:, :-1], U, *s)), *limited)}
     library = _compiled(ca.nlpsol("nlp", "ipopt", nlp))
     cold = ca.nlpsol("cold", "ipopt", library, {"print_time": False, "ipopt": ipopt})
     warm = ca.nlpsol("warm", "ipopt", library, {"print_time": False, "ipopt": ipopt | ipopt_warm})
     m = 4 * (n + 1)                     # state unknowns, and as many equalities; the torques and their rates follow
-    lbx, ubx = np.r_[np.full(m, -np.inf), np.full(free, u_min)], np.r_[np.full(m, np.inf), np.full(free, u_max)]
-    rates = free if rate["on"] else 0
-    lbg, ubg = np.r_[np.zeros(m), np.full(rates, rate["min"])], np.r_[np.zeros(m), np.full(rates, rate["max"])]
+    low, high = np.full((n + 1, 4), -np.inf), np.full((n + 1, 4), np.inf)
+    if not loose:                       # hard limits bound the states themselves; x_0 is given, so it has none
+        low[1:, :2], high[1:, :2] = lowest, highest
+    slacks, rates = len(loose) * n, free if rate["on"] else 0
+    lbx = np.r_[low.ravel(), np.full(free, u_min), np.zeros(slacks)]
+    ubx = np.r_[high.ravel(), np.full(free, u_max), np.full(slacks, np.inf)]
+    none = np.full(len(loose), np.inf)
+    lbg = np.r_[np.zeros(m), np.full(rates, rate["min"]), np.tile(np.r_[lowest[loose], -none], n)]
+    ubg = np.r_[np.zeros(m), np.full(rates, rate["max"]), np.tile(np.r_[none, highest[loose]], n)]
 
     start = None                        # what the next solve starts from: unknowns and multipliers
     u_last = 0.0                        # the torque applied the sample before; the motor is off before the start
@@ -190,12 +213,13 @@ def nmpc(period, substeps, horizon, control_horizon, q_pendulum, q_arm, q_pendul
         if (calls - 1) % hold or failures:  # between the NMPC's samples, or after a failed solve: hold
             return u_last
         refs = [reference(t + k * period * preview) for k in range(n + 1)]
-        p = np.r_[x[:4], u_last, refs, x[-1:] if length else []]
+        p = np.r_[x[:4], u_last, refs, x[-1:] if length else [], price]
         x = x[:4]
         if start is None:
-            wrap = lambda a: (a + np.pi) % (2 * np.pi) - np.pi
-            upright = [x[0] + wrap(refs[-1] - x[0]), x[1] + wrap(np.pi - x[1]), 0.0, 0.0]
-            solver, guess = cold, dict(x0=np.r_[np.linspace(x, upright, n + 1).ravel(), np.zeros(free)])
+            aims = [_aim(*of) for of in zip(x[:2], (refs[-1], np.pi), lowest, highest, strict=True)]
+            line = np.linspace(x, [*aims, 0.0, 0.0], n + 1)
+            passed = np.maximum(0, np.maximum(lowest - line[1:, :2], line[1:, :2] - highest))[:, loose]
+            solver, guess = cold, dict(x0=np.r_[line.ravel(), np.zeros(free), passed.ravel()])
         else:
             solver, guess = warm, start
         began = time.perf_counter()
@@ -208,17 +232,32 @@ def nmpc(period, substeps, horizon, control_horizon, q_pendulum, q_arm, q_pendul
             u_last = np.nan
             return u_last
         w, lam_g, lam_x = (np.asarray(solution[key]).ravel() for key in ("x", "lam_g", "lam_x"))
-        states, torques = w[:m].reshape(n + 1, 4), w[m:]
-        continuity = lam_g[4:m].reshape(n, 4)   # one row per interval; the new x_0 is the old x_1
-        steps = lam_g[m:]                       # of the rate limits, where they are on
-        start = dict(x0=np.r_[states[1:].ravel(), states[-1], torques[1:], torques[-1]],
-                     lam_g0=np.r_[continuity.ravel(), continuity[-1], steps[1:], steps[-1:]],
-                     lam_x0=np.r_[np.zeros(m), lam_x[m + 1:], lam_x[-1]])
-        u_last = float(torques[0])
+        start = dict(x0=_shifted(w, (4, m), (1, free), (len(loose), slacks)),      # the new x_0 is the old x_1
+                     lam_g0=_shifted(lam_g, (4, m), (1, rates), (2 * len(loose), 2 * slacks)),
+                     lam_x0=_shifted(lam_x, (4, m), (1, free), (len(loose), slacks)))
+        u_last = float(w[m])
         return u_last
 
     controller.failures, controller.solves = failures, solves
     return controller
+
+
+def _aim(angle, target, lowest, highest):
+    """`target`, give or take whole turns: the one nearest to `angle` inside the limits, or the nearest if none is."""
+    nearest = angle + ((target - angle + np.pi) % (2 * np.pi) - np.pi)
+    turns = sorted((nearest + 2 * np.pi * k for k in (0, -1, 1, -2, 2)), key=lambda a: abs(a - angle))
+    return next((a for a in turns if lowest <= a <= highest), nearest)
+
+
+def _shifted(values, *blocks):
+    """`values` moved on by one sample: each block (values per sample, size) in turn, its last sample repeated."""
+    moved, begin = [], 0
+    for width, size in blocks:
+        if size:
+            rows = values[begin:begin + size].reshape(-1, width)
+            moved += [rows[1:].ravel(), rows[-1]]
+        begin += size
+    return np.concatenate(moved)
 
 
 def _compiled(solver):

@@ -138,10 +138,14 @@ EKF = dict(friction_arm=dict(viscous=FRICTION_ID["viscous"], coulomb=FRICTION_ID
 # ingredients [26]. control_horizon: only the torques before it are free, the later ones repeat the last of them [34];
 # None: the whole horizon. u_min, u_max: the input's limits, inside the cap every controller shares. rate: limits on the
 # torque's change per sample, off; their values are the change r_change is made from, only a place to start from. IPOPT
-# [14] to convergence every sample, exact Hessian. preview: predict with the reference's future values, not with the
-# present one held over the horizon; off, as the PID cannot look ahead either. ipopt_warm: the options added from the
-# second solve on, which starts from the previous solution and its multipliers; with a small initial barrier parameter IPOPT stays near that start (measured 2026-11-08: about
-# 3 iterations per sample once the swing-up is under way, 10-65 in its first 0.2 s, against 24-88 without).
+# [14] to convergence every sample, exact Hessian. arm, pendulum: the limits of the two angles, None for none.
+# soft: whether they may be passed, and the weights on the angle past them and on its square; linear is above the hard
+# limits' largest Lagrange multiplier per period in swing-ups with the arm within +-80, 60, 45 and 30 deg: 4.3e3, 7.4e3,
+# 9.6e4 and 2.4e4 1/rad (2026-12-25, FINDINGS.md), so the penalty is exact there [15]. preview: predict with the
+# reference's future values, not with the present one held over the horizon; off, as the PID cannot look ahead either.
+# ipopt_warm: the options added from the second solve on, which starts from the previous solution and its multipliers;
+# with a small initial barrier parameter IPOPT stays near that start (measured 2026-11-08: about 3 iterations per sample
+# once the swing-up is under way, 10-65 in its first 0.2 s, against 24-88 without).
 NMPC = dict(period=0.005,                                   # s, multiple of DT
             substeps=3,                                     # RK4 steps per period
             horizon=0.5,                                    # s, multiple of period
@@ -153,6 +157,9 @@ NMPC = dict(period=0.005,                                   # s, multiple of DT
             r_change=1600.0,                                # 1/(N m)^2: 1 / (0.025 N m)^2, the full range in ~10 ms
             u_min=-MAX_TORQUE, u_max=MAX_TORQUE,            # N m
             rate=dict(on=False, min=-0.025, max=0.025),     # N m per sample
+            arm=dict(min=None, max=None), pendulum=dict(min=None, max=None),    # rad
+            soft=dict(on=False, linear=1e5,                 # 1/rad
+                      quadratic=3282.81),                   # 1/rad^2: 1 / (1 deg)^2
             friction_arm=EKF["friction_arm"], friction_pend=EKF["friction_pend"],
             preview=False,
             ipopt=dict(tol=1e-7, max_iter=3000, print_level=0, sb="yes"),

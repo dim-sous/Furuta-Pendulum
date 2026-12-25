@@ -472,7 +472,8 @@ $u_{-1}$ it applied the sample before,
 \text{s.t.}\quad & x_0 = x,\qquad x_{k+1} = F(x_k, u_k), \\
 & u_{min} \le u_k \le u_{max}, \\
 & u_k = u_{N_c-1} \;\;\text{for } k \ge N_c, \\
-& \Delta u_{min} \le u_k - u_{k-1} \le \Delta u_{max} \;\;\text{for } k < N_c \quad\text{(off by default)},
+& \Delta u_{min} \le u_k - u_{k-1} \le \Delta u_{max} \;\;\text{for } k < N_c \quad\text{(off by default)}, \\
+& y_{min} \le y_k \le y_{max} \;\;\text{for } 1 \le k \le N, \quad y = (\theta, \alpha) \quad\text{(off by default)},
 \end{aligned}
 ```
 
@@ -493,6 +494,16 @@ and applies $u_0$ for the next 5 ms; the plant and the EKF keep their 1 ms step.
 - **Input limits.** By default the ±0.05 N m that every controller shares, which they may tighten and never exceed.
 - **Input rate limits**, per sample, the first one from the torque applied the sample before. Off by default. Both kinds
   of limits hold 0 between them, so repeating $u_{-1}$ meets both: they never leave a problem without a solution.
+- **Output limits**, a lower and an upper one on each angle, off by default. The angles count their turns from the
+  start. $x_0$ is given, so it has none. They hold for the prediction, at the shooting nodes.
+  - *Hard,* they can leave a problem without a solution, and the run ends there: a plan that brakes at full torque to
+    touch the limit has nothing left for the least error of the model or the estimate.
+  - *Soft,* each limited output may pass its limits by a slack $\varepsilon_k \ge 0$ [25, §1.2],
+    $y_{min} - \varepsilon_k \le y_k \le y_{max} + \varepsilon_k$, at the added cost
+    $\Delta \sum_{k=1}^{N} (\rho_1 \varepsilon_k + \rho_2 \varepsilon_k^2)$. The linear term is an exact penalty: with $\rho_1$
+    above the largest Lagrange multiplier of the hard limits divided by $\Delta$, the hard limits' solution is also a
+    solution here, wherever there is one [15, Theorem 17.3]. That multiplier depends on the limits; the default
+    $\rho_1$ is above those measured with the arm within ±80°, ±60°, ±45° and ±30°. $\rho_2$ is 1/(1°)², by Bryson's rule.
 - **Cost.** The weights are settings: $q_\alpha$ = 131.312 and $q_\theta$ = 3.64756 rad⁻², $r$ = 400 and $r_\Delta$ = 1600
   (N m)⁻². Each is the inverse square of the largest acceptable value of what it weighs (Bryson's rule [16]), to six
   digits: $q_\alpha = 1/e_{max}^2$, $q_\theta = 1/\theta_{max}^2$, $r = 1/\bar u^2$, $r_\Delta = 1/\overline{\delta u}^2$, with the PID
@@ -510,8 +521,8 @@ and applies $u_0$ for the next 5 ms; the plant and the EKF keep their 1 ms step.
 - **Solver.** Multiple shooting [24]: the predicted states are unknowns too, tied by the dynamics. IPOPT [14]
   solves each problem to convergence (tolerance 1e-7) with the exact Hessian. CasADi [2] compiles the problem's
   functions to C once (gcc, about 2 min) and caches the library in the system's temporary folder. The first
-  solve starts from states on a straight line to the nearest upright, at rest, torque 0 [30], which picks the
-  swing direction (at hanging rest the cost is flat by symmetry). Every later solve starts from the previous
+  solve starts from states on a straight line to the nearest upright within the limits, at rest, torque 0 [30], which
+  picks the swing direction (at hanging rest the cost is flat by symmetry). Every later solve starts from the previous
   solution shifted by one sample, multipliers included, with a small initial barrier parameter, so IPOPT warm-
   starts near it: about 3 iterations per sample once the swing-up is under way.
 - **Failures.** A solve that does not converge is reported as a failed check with IPOPT's status; from then on
@@ -548,7 +559,8 @@ and applies $u_0$ for the next 5 ms; the plant and the EKF keep their 1 ms step.
     *0_libraries/python/pal/products/qube.py* (class `QubeServo2`, default 500 Hz).
 14. A. Wächter, L. T. Biegler, "On the implementation of an interior-point filter line-search algorithm for
     large-scale nonlinear programming", *Mathematical Programming* 106(1), 25–57, 2006.
-15. J. Nocedal, S. J. Wright, *Numerical Optimization*, 2nd ed., Springer, 2006, §7.2.
+15. J. Nocedal, S. J. Wright, *Numerical Optimization*, 2nd ed., Springer, 2006, §7.2; §17.2, Theorem 17.3,
+    eq. (17.23) (the exact penalty).
 16. A. E. Bryson, Y.-C. Ho, *Applied Optimal Control*, Hemisphere, 1975 (the rule of choosing quadratic-cost
     weights as 1/(largest acceptable value)²; page not verified).
 17. K. J. Åström, K. Furuta, "Swinging up a pendulum by energy control", *Automatica* 36(2), 287–295, 2000.
