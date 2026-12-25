@@ -463,7 +463,7 @@ $u_{-1}$ it applied the sample before,
 
 ```math
 \min_{u_0, \dots, u_{N-1}} \;\Delta \sum_{k=0}^{N-1} \left[ q_\alpha\, 2(1 + \cos\alpha_k) + q_\theta\, 2(1 - \cos\theta_k)
-+ r\, u_k^2 + r_\Delta (u_k - u_{k-1})^2 \right]
++ q_{\dot\alpha}\, \dot\alpha_k^2 + q_{\dot\theta}\, \dot\theta_k^2 + r\, u_k^2 + r_\Delta (u_k - u_{k-1})^2 \right]
 ```
 
 ```math
@@ -498,7 +498,9 @@ and applies $u_0$ for the next 5 ms; the plant and the EKF keep their 1 ms step.
   tuner's values of section 4, $e_{max}$ = 5°, $\theta_{max}$ = 30°, $\bar u$ = 0.05 N m, so both controllers chase the same
   objective. Near upright $2(1 + \cos\alpha) \approx (\alpha - \pi)^2$ and $2(1 - \cos\theta) \approx \theta^2$, yet the terms are
   periodic: a whole turn of either angle costs nothing, and no angle needs wrapping. $\overline{\delta u}$ = 0.025 N m per
-  sample (the full range in about 10 ms) penalizes chatter. Velocities are not weighted.
+  sample (the full range in about 10 ms) penalizes chatter. The weights on the squared rates, $q_{\dot\alpha}$ and
+  $q_{\dot\theta}$ [s²/rad²], are 0 by default, which leaves their terms out, as in the PID tuner's cost; [27] weighs
+  each rate 1/500 of the pendulum's angle.
 - **No terminal cost or constraint**: stability then rests on the horizon being long enough [26].
 - **Solver.** Multiple shooting [24]: the predicted states are unknowns too, tied by the dynamics. IPOPT [14]
   solves each problem to convergence (tolerance 1e-7) with the exact Hessian. CasADi [2] compiles the problem's

@@ -129,11 +129,12 @@ EKF = dict(friction_arm=dict(viscous=FRICTION_ID["viscous"], coulomb=FRICTION_ID
 # FINDINGS.md): 0.25 s balanced but left the arm unsettled, 0.5 s settled it and caught the pendulum from every
 # start tried, hanging rest included. q_pendulum, q_arm, r, r_change: the cost's weights on the squared pendulum and
 # arm errors, the squared torque and its squared change per sample, each 1 / (largest acceptable value)^2 (Bryson's
-# rule [16]) to six digits; the first three are the PID tuner's (TUNE). No terminal ingredients [26]. control_horizon: only the torques before it are
-# free, the later ones repeat the last of them [34]; None: the whole horizon. u_min, u_max: the input's limits, inside
-# the cap every controller shares. rate: limits on the torque's change per sample, off; their values are the change
-# r_change is made from, only a place to start from. IPOPT [14] to convergence every sample, exact
-# Hessian. ipopt_warm: the options added from the second solve on, which starts from the previous solution and
+# rule [16]) to six digits; the first three are the PID tuner's (TUNE). q_pendulum_rate, q_arm_rate: the weights on the
+# squared rates, 0 as in the PID tuner's cost; [27] weighs each rate 1/500 of the pendulum's angle. No terminal
+# ingredients [26]. control_horizon: only the torques before it are free, the later ones repeat the last of them [34];
+# None: the whole horizon. u_min, u_max: the input's limits, inside the cap every controller shares. rate: limits on the
+# torque's change per sample, off; their values are the change r_change is made from, only a place to start from. IPOPT
+# [14] to convergence every sample, exact Hessian. ipopt_warm: the options added from the second solve on, which starts from the previous solution and
 # its multipliers; with a small initial barrier parameter IPOPT stays near that start (measured 2026-11-08: about
 # 3 iterations per sample once the swing-up is under way, 10-65 in its first 0.2 s, against 24-88 without).
 NMPC = dict(period=0.005,                                   # s, multiple of DT
@@ -142,6 +143,7 @@ NMPC = dict(period=0.005,                                   # s, multiple of DT
             control_horizon=None,                           # s, multiple of period, at most the horizon
             q_pendulum=131.312,                             # 1/rad^2: 1 / (5 deg)^2
             q_arm=3.64756,                                  # 1/rad^2: 1 / (30 deg)^2
+            q_pendulum_rate=0.0, q_arm_rate=0.0,            # s^2/rad^2, 0: no term
             r=400.0,                                        # 1/(N m)^2: 1 / (0.05 N m)^2
             r_change=1600.0,                                # 1/(N m)^2: 1 / (0.025 N m)^2, the full range in ~10 ms
             u_min=-MAX_TORQUE, u_max=MAX_TORQUE,            # N m
