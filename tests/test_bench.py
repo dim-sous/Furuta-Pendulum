@@ -67,6 +67,14 @@ def test_a_run_that_blows_up_at_once_is_kept_and_drawn(tmp_path):
     assert record.series()
 
 
+def test_the_scene_keeps_one_scale():
+    """Issue #25: scaled again at every frame, the pendulum grew as it went up, out of the picture."""
+    scene = _run(controller="PID", alpha0=180, duration=0.1, l_pend=0.3).figures()[0].figure["layout"]["scene"]
+    assert scene["aspectmode"] == "manual"
+    per_metre = [scene["aspectratio"][axis] / np.ptp(scene[f"{axis}axis"]["range"]) for axis in "xyz"]
+    assert per_metre == pytest.approx([per_metre[0]] * 3)
+
+
 def test_an_angle_limit_of_the_nmpc_can_be_left_empty():
     limited = with_overrides(bench.Config(), [("controller", "NMPC"), ("nmpc_theta_max", "60")])
     assert with_overrides(limited, [("nmpc_theta_max", "none")]).nmpc_theta_max is None
