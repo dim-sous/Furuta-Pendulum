@@ -10,6 +10,7 @@ from pathlib import Path
 
 import casadi as ca
 import numpy as np
+from scipy.linalg import solve_discrete_are
 
 import config as c
 import model
@@ -98,8 +99,8 @@ def swing_up(gains, k, enter, leave, dt, reference=lambda t: 0.0):
 
 
 def nmpc(period, substeps, horizon, control_horizon, q_pendulum, q_arm, q_pendulum_rate, q_arm_rate, r, r_change, u_min,
-         u_max, rate, arm, pendulum, soft, friction_arm, friction_pend, preview, ipopt, ipopt_warm, dt, length=False,
-         reference=lambda t: 0.0):
+         u_max, rate, arm, pendulum, soft, terminal, friction_arm, friction_pend, preview, ipopt, ipopt_warm, dt,
+         length=False, reference=lambda t: 0.0):
     """Nonlinear model predictive control: one law swings the pendulum up and balances it, with no switching.
 
     It samples every `period` s, a multiple of the loop's sample period dt, and holds its torque in between.
@@ -115,8 +116,10 @@ def nmpc(period, substeps, horizon, control_horizon, q_pendulum, q_arm, q_pendul
     output limits can leave a problem without a solution. With soft["on"] each may be passed by a slack e_k >= 0, one
     per limited output and k, at the cost period sum_{k=1}^{N} (soft["linear"] e_k + soft["quadratic"] e_k^2) [25, sec.
     1.2]: a linear weight above the hard limits' largest Lagrange multiplier per period gives the hard limits' solution
-    wherever there is one [15, Theorem 17.3]. N = horizon / period; Nc = control_horizon / period, or N where
-    control_horizon is None. The limits must hold 0 between them: repeating u_prev then meets both, so they never
+    wherever there is one [15, Theorem 17.3]. terminal["weight"] > 0 adds that many times V_f(x_N, u_{N-1}) to the cost,
+    V_f the LQR's cost to go at the upright; terminal["constraint"] asks for V_f(x_N, u_{N-1}) <= c (_terminal). The
+    constraint too can leave a problem without a solution. N = horizon / period; Nc = control_horizon / period, or N
+    where control_horizon is None. The limits must hold 0 between them: repeating u_prev then meets both, so they never
     leave a problem without a solution. F is `substeps` RK4 steps over one period with u held, of the model with the
     friction laws friction_arm and friction_pend. Near upright
     2 (1 + cos alpha) ~ (alpha - pi)^2 and 2 (1 - cos(theta - theta_ref)) ~ (theta - theta_ref)^2, so q_pendulum and
@@ -153,28 +156,24 @@ def nmpc(period, substeps, horizon, control_horizon, q_pendulum, q_arm, q_pendul
                          f"+-{c.MAX_TORQUE} N m, the cap of every controller")
     if rate["on"] and not rate["min"] <= 0 <= rate["max"]:
         raise ValueError(f"NMPC: the rate limits {rate['min']} and {rate['max']} N m must hold 0 between them")
-    # F calls one RK4 step `substeps` times rather than unrolling them into one expression: the same arithmetic, but
-    # the compiled derivatives stay small (unrolled, the exact Hessian's C code exhausted the compiler's memory).
-    f, P = model.dynamics(True, friction_arm, friction_pend, length)
-    step = model.rk4_step(f, P, period / substeps, 1, length)
-    xs, us, ss = ca.SX.sym("x", 4), ca.SX.sym("u"), [ca.SX.sym("s")] * length   # [] without `length`
-    rk4 = ca.Function("rk4", [xs, us, *ss], [step(xs, us, 0, *ss)[0]])
-    xm, um, sm = ca.MX.sym("x", 4), ca.MX.sym("u"), [ca.MX.sym("s")] * length
-    x_end = xm
-    for _ in range(substeps):
-        x_end = rk4(x_end, um, *sm)
-    F = ca.Function("F", [xm, um, *sm], [x_end]).map(n)
+    F = _over_a_period(period, substeps, friction_arm, friction_pend, length).map(n)
 
     # Unknowns: the states x_0 .. x_N, the free torques and any slacks; parameters: x, u_prev, theta_ref,0 ..
-    # theta_ref,N, with `length` s, and the two weights of any slacks.
+    # theta_ref,N, with `length` s, with a terminal cost or constraint its weight and P, and the two weights of any
+    # slacks.
     bounds = np.array([[arm["min"], arm["max"]], [pendulum["min"], pendulum["max"]]], dtype=float)      # None: nan
     lowest, highest = np.where(np.isnan(bounds), [-np.inf, np.inf], bounds).T       # of theta and alpha
     if not np.all(lowest < highest):
         raise ValueError(f"NMPC: an output's lower limit must be below its upper one, not {bounds.tolist()} rad")
     loose = [i for i in range(2) if soft["on"] and np.any(np.isfinite(bounds[i]))]  # the outputs with slacks
     price = [soft["linear"], soft["quadratic"]] if loose else []
+    ending, level = [], np.inf
+    if terminal["weight"] or terminal["constraint"]:
+        P, level = _terminal(period, substeps, friction_arm, friction_pend, (q_arm, q_pendulum, q_arm_rate,
+                             q_pendulum_rate), r, r_change, u_min, u_max, rate, terminal["constraint"])
+        ending = [terminal["weight"], *P.ravel()]
     X, chosen = ca.MX.sym("X", 4, n + 1), ca.MX.sym("U", 1, free)
-    p = ca.MX.sym("p", 5 + n + 1 + length + len(price))
+    p = ca.MX.sym("p", 5 + n + 1 + length + len(ending) + len(price))
     U = chosen if free == n else ca.horzcat(chosen, ca.repmat(chosen[:, -1], 1, n - free))      # u_0 .. u_{N-1}
     refs, s = p[5:n + 6].T, [ca.repmat(p[n + 6], 1, n)] if length else []
     du = U - ca.horzcat(p[4], U[:, :-1])
@@ -185,6 +184,11 @@ def nmpc(period, substeps, horizon, control_horizon, q_pendulum, q_arm, q_pendul
     if loose:
         cost += period * ca.sum1(ca.sum2(p[-2] * slack + p[-1] * slack**2))
         limited.append(ca.vec(ca.vertcat(X[loose, 1:] + slack, X[loose, 1:] - slack)))
+    if ending:
+        beta, P = p[n + 6 + length], ca.reshape(p[n + 7 + length:n + 32 + length], 5, 5)
+        V_f = _cost_to_go(P, X[:, -1], U[:, -1], refs[:, -1])
+        cost += beta * V_f
+        limited += [V_f] * terminal["constraint"]
     nlp = {"x": ca.vertcat(ca.vec(X), ca.vec(chosen), *([ca.vec(slack)] if loose else [])), "p": p, "f": cost,
            "g": ca.vertcat(X[:, 0] - p[:4], ca.vec(X[:, 1:] - F(X[:, :-1], U, *s)), *limited)}
     library = _compiled(ca.nlpsol("nlp", "ipopt", nlp))
@@ -198,8 +202,11 @@ def nmpc(period, substeps, horizon, control_horizon, q_pendulum, q_arm, q_pendul
     lbx = np.r_[low.ravel(), np.full(free, u_min), np.zeros(slacks)]
     ubx = np.r_[high.ravel(), np.full(free, u_max), np.full(slacks, np.inf)]
     none = np.full(len(loose), np.inf)
-    lbg = np.r_[np.zeros(m), np.full(rates, rate["min"]), np.tile(np.r_[lowest[loose], -none], n)]
-    ubg = np.r_[np.zeros(m), np.full(rates, rate["max"]), np.tile(np.r_[none, highest[loose]], n)]
+    ends = int(terminal["constraint"])
+    lbg = np.r_[np.zeros(m), np.full(rates, rate["min"]), np.tile(np.r_[lowest[loose], -none], n),
+                np.full(ends, -np.inf)]
+    ubg = np.r_[np.zeros(m), np.full(rates, rate["max"]), np.tile(np.r_[none, highest[loose]], n),
+                np.full(ends, level)]
 
     start = None                        # what the next solve starts from: unknowns and multipliers
     u_last = 0.0                        # the torque applied the sample before; the motor is off before the start
@@ -213,7 +220,7 @@ def nmpc(period, substeps, horizon, control_horizon, q_pendulum, q_arm, q_pendul
         if (calls - 1) % hold or failures:  # between the NMPC's samples, or after a failed solve: hold
             return u_last
         refs = [reference(t + k * period * preview) for k in range(n + 1)]
-        p = np.r_[x[:4], u_last, refs, x[-1:] if length else [], price]
+        p = np.r_[x[:4], u_last, refs, x[-1:] if length else [], ending, price]
         x = x[:4]
         if start is None:
             aims = [_aim(*of) for of in zip(x[:2], (refs[-1], np.pi), lowest, highest, strict=True)]
@@ -233,13 +240,77 @@ def nmpc(period, substeps, horizon, control_horizon, q_pendulum, q_arm, q_pendul
             return u_last
         w, lam_g, lam_x = (np.asarray(solution[key]).ravel() for key in ("x", "lam_g", "lam_x"))
         start = dict(x0=_shifted(w, (4, m), (1, free), (len(loose), slacks)),      # the new x_0 is the old x_1
-                     lam_g0=_shifted(lam_g, (4, m), (1, rates), (2 * len(loose), 2 * slacks)),
+                     lam_g0=_shifted(lam_g, (4, m), (1, rates), (2 * len(loose), 2 * slacks), (1, ends)),
                      lam_x0=_shifted(lam_x, (4, m), (1, free), (len(loose), slacks)))
         u_last = float(w[m])
         return u_last
 
     controller.failures, controller.solves = failures, solves
     return controller
+
+
+def _over_a_period(period, substeps, friction_arm, friction_pend, length=False):
+    """CasADi function F(x, u) -> x one period later, u held: `substeps` RK4 steps of the model with these friction
+    laws. With `length`, F(x, u, s).
+
+    It calls one RK4 step `substeps` times rather than unrolling them into one expression: the same arithmetic, but
+    the compiled derivatives stay small (unrolled, the exact Hessian's C code exhausted the compiler's memory).
+    """
+    f, P = model.dynamics(True, friction_arm, friction_pend, length)
+    step = model.rk4_step(f, P, period / substeps, 1, length)
+    xs, us, ss = ca.SX.sym("x", 4), ca.SX.sym("u"), [ca.SX.sym("s")] * length   # [] without `length`
+    rk4 = ca.Function("rk4", [xs, us, *ss], [step(xs, us, 0, *ss)[0]])
+    xm, um, sm = ca.MX.sym("x", 4), ca.MX.sym("u"), [ca.MX.sym("s")] * length
+    x_end = xm
+    for _ in range(substeps):
+        x_end = rk4(x_end, um, *sm)
+    return ca.Function("F", [xm, um, *sm], [x_end])
+
+
+def _terminal(period, substeps, friction_arm, friction_pend, weights, r, r_change, u_min, u_max, rate, constraint):
+    """P of the terminal cost and, with `constraint`, the level c of the terminal set {V_f <= c} [25, sec. 2.5.5].
+
+    The LQR at the upright, on z = (theta - theta_ref, alpha - pi, theta_dot, alpha_dot, u_prev), as the NMPC's cost
+    weighs the torque's change:
+        z+ = A z + B u,  cost sum_k (z' Q z + 2 z' S u + R u^2), the NMPC's stage cost to second order,
+    A and B the derivatives of F, with the friction laws' viscous parts only: the smoothed Coulomb torque has its steep
+    slope only within about 0.01 rad/s. z' P z is its cost to go and u = -K z its law. theta - theta_ref or u_prev with
+    a weight of 0 enters neither the model nor the cost: it is left out of z, and P is 0 there. c is the largest level
+    on which that law meets the torque's limits, and with rate["on"] its change's: |a z| <= b on {z' P z <= c} if and
+    only if c <= b^2 / (a P^-1 a').
+    """
+    viscous = [law | dict(coulomb=0.0, breakaway=0.0) for law in (friction_arm, friction_pend)]
+    F = _over_a_period(period, substeps, *viscous)
+    x, u = ca.MX.sym("x", 4), ca.MX.sym("u")
+    slopes = ca.Function("slopes", [x, u], [ca.jacobian(F(x, u), x), ca.jacobian(F(x, u), u)])
+    A, B = (np.asarray(slope) for slope in slopes([0.0, np.pi, 0.0, 0.0], 0.0))
+    A, B = np.block([[A, np.zeros((4, 1))], [np.zeros((1, 5))]]), np.vstack([B, 1.0])
+    last = np.eye(5)[4:]                                        # picks u_prev
+    Q, S, R = period * np.diag([*weights, r_change]), -period * r_change * last.T, period * np.array([[r + r_change]])
+    seen = [i for i, weight in enumerate((weights[0], 1, 1, 1, r_change)) if weight]
+    P, part = np.zeros((5, 5)), np.ix_(seen, seen)
+    P[part] = solve_discrete_are(A[part], B[seen], Q[part], R, s=S[seen])
+    if not constraint:
+        return P, np.inf
+    K = np.linalg.solve(R + B.T @ P @ B, B.T @ P @ A + S.T)
+    limits = [(K, min(-u_min, u_max))] + [(K + last, min(-rate["min"], rate["max"]))] * rate["on"]
+    if not all(b > 0 for _, b in limits):
+        raise ValueError("NMPC: the terminal constraint needs limits of the torque, and of its rate where they are on, "
+                         f"on both sides of 0, not u_min = {u_min}, u_max = {u_max} N m, rate = {rate}")
+    if rate["on"] and not r_change:
+        raise ValueError("NMPC: the terminal constraint with rate limits needs r_change > 0: without it V_f does not "
+                         "bound the torque applied before, so no level of it keeps the rate limits")
+    root = np.linalg.cholesky(P[part])                          # a P^-1 a' = |root^-1 a'|^2
+    return P, min((b / np.linalg.norm(np.linalg.solve(root, a[0, seen])))**2 for a, b in limits)
+
+
+def _cost_to_go(P, x, u_prev, theta_ref):
+    """V_f = s' P s + P_11 (1 - cos(theta - theta_ref))^2 + P_22 (1 + cos(alpha))^2, with s = (sin(theta - theta_ref),
+    -sin(alpha), theta_dot, alpha_dot, u_prev): z' P z (_terminal) to second order, periodic in both angles, and
+    without the sines' second zero half a turn away (docs/math.md, section 10)."""
+    off = x[0] - theta_ref
+    s = ca.vertcat(ca.sin(off), -ca.sin(x[1]), x[2], x[3], u_prev)
+    return ca.bilin(P, s, s) + P[0, 0] * (1 - ca.cos(off))**2 + P[1, 1] * (1 + ca.cos(x[1]))**2
 
 
 def _aim(angle, target, lowest, highest):

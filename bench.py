@@ -164,6 +164,13 @@ class Config(Settings):
     nmpc_soft_quadratic = _number(c.NMPC["soft"]["quadratic"], "NMPC", "Weight ρ2, limit passed squared", "1/rad²",
                                   "Times its square.", low=0, needs=_when(nmpc_soft=[True]))
 
+    nmpc_terminal_weight = _number(c.NMPC["terminal"]["weight"], "NMPC", "Weight β, terminal cost", "",
+                                   "Times the LQR's cost to go from the last predicted state; 0: none. Switching "
+                                   "it on or off compiles the solver again.", low=0, needs=_NMPC)
+    nmpc_terminal_set = _switch(c.NMPC["terminal"]["constraint"], "NMPC", "Terminal constraint",
+                                "The last predicted state must lie where the LQR law meets the torque's limits. "
+                                "Switching it compiles the solver again.", needs=_NMPC)
+
     ekf_q_arm = _number(c.EKF["Q_c"][0], "EKF", "Arm process noise Q", "(N m)² s", low=0, needs=_EKF)
     ekf_q_pendulum = _number(c.EKF["Q_c"][1], "EKF", "Pendulum process noise Q", "(N m)² s", low=0, needs=_EKF)
     ekf_r_arm = _number(c.EKF["R"][0], "EKF", "Arm measurement noise R", "rad²", above=0, needs=_EKF)
@@ -271,6 +278,7 @@ def _controller(cfg):
         r_change=cfg.nmpc_r_change, u_min=cfg.nmpc_u_min, u_max=cfg.nmpc_u_max,
         rate=dict(on=cfg.nmpc_rate, min=cfg.nmpc_rate_min, max=cfg.nmpc_rate_max), **_output_limits(cfg),
         soft=dict(on=cfg.nmpc_soft, linear=cfg.nmpc_soft_linear, quadratic=cfg.nmpc_soft_quadratic),
+        terminal=dict(weight=cfg.nmpc_terminal_weight, constraint=cfg.nmpc_terminal_set),
         preview=cfg.nmpc_preview),
         dt=c.DT, length=cfg.sees == "EKF" and cfg.ekf_length, reference=_reference(cfg))
 

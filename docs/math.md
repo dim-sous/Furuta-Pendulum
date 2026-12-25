@@ -340,7 +340,7 @@ same estimates, but overstate the velocities'.
 
 **Optional: a push state.** Switched on, `config.EKF["disturbance"]` (`tau`, `std`) adds an unknown torque $d$ on the
 pendulum's joint as a fifth state, a first-order Gauss-Markov process $\dot d = -d/\tau + w_d$ [31] of stationary
-standard deviation `std` (so $w_d$ has intensity $2\,\mathrm{std}^2/\tau$): the disturbance augmentation of
+standard deviation `std` (so $w_d$ has intensity $2\thinspace \mathrm{std}^2/\tau$): the disturbance augmentation of
 offset-free estimation [25, §1.5, §5.5] with a disturbance that fades rather than a random walk. It is off. It was
 tried against taps with an earlier update, which conditioned on the reading's count interval instead of using $R$,
 and no setting worked for both controllers; it has not been retried with the update above.
@@ -465,6 +465,7 @@ $u_{-1}$ it applied the sample before,
 ```math
 \min_{u_0, \dots, u_{N-1}} \;\Delta \sum_{k=0}^{N-1} \left[ q_\alpha\, 2(1 + \cos\alpha_k) + q_\theta\, 2(1 - \cos(\theta_k - \theta_{ref,k}))
 + q_{\dot\alpha}\, \dot\alpha_k^2 + q_{\dot\theta}\, \dot\theta_k^2 + r\, u_k^2 + r_\Delta (u_k - u_{k-1})^2 \right]
++ \beta\, V_f(x_N, u_{N-1})
 ```
 
 ```math
@@ -473,7 +474,8 @@ $u_{-1}$ it applied the sample before,
 & u_{min} \le u_k \le u_{max}, \\
 & u_k = u_{N_c-1} \;\;\text{for } k \ge N_c, \\
 & \Delta u_{min} \le u_k - u_{k-1} \le \Delta u_{max} \;\;\text{for } k < N_c \quad\text{(off by default)}, \\
-& y_{min} \le y_k \le y_{max} \;\;\text{for } 1 \le k \le N, \quad y = (\theta, \alpha) \quad\text{(off by default)},
+& y_{min} \le y_k \le y_{max} \;\;\text{for } 1 \le k \le N, \quad y = (\theta, \alpha) \quad\text{(off by default)}, \\
+& V_f(x_N, u_{N-1}) \le c \quad\text{(off by default)},
 \end{aligned}
 ```
 
@@ -517,7 +519,45 @@ and applies $u_0$ for the next 5 ms; the plant and the EKF keep their 1 ms step.
   its future values, $\theta_{ref}(t + k\Delta)$. The preview is off by default, since the PID cannot look ahead either.
   The form stops at ±179°: half a turn from the reference the term's slope is 0, as the pendulum's is hanging, so at
   rest there the arm does not move.
-- **No terminal cost or constraint**: stability then rests on the horizon being long enough [26].
+- **Terminal cost and constraint**, both off by default ($\beta$ = 0): stability then rests on the horizon being long
+  enough [26].
+  - *The LQR at the upright.* With $z = (\theta - \theta_{ref},\ \alpha - \pi,\ \dot\theta,\ \dot\alpha,\ u_{prev})$, the model
+    linearized there is $z^+ = A z + B u$; the torque applied before is a state, since the cost weighs its change. To
+    second order the stage cost is $z^T Q z + 2 z^T S u + R u^2$, with
+    $Q = \Delta\thinspace \mathrm{diag}(q_\theta, q_\alpha, q_{\dot\theta}, q_{\dot\alpha}, r_\Delta)$,
+    $S = -\Delta\thinspace r_\Delta e_5$ and $R = \Delta (r + r_\Delta)$. The discrete algebraic Riccati equation
+
+    ```math
+    P = Q + A^T P A - (A^T P B + S)(R + B^T P B)^{-1}(B^T P A + S^T)
+    ```
+
+    gives the cost from $z$ to the end of time, $z^T P z$, and the law $u = -K z$,
+    $K = (R + B^T P B)^{-1}(B^T P A + S^T)$. $A$ and $B$ are the derivatives of $F$ with the viscous friction alone: the
+    smoothed Coulomb torque is steep only within about 0.01 rad/s of rest. With a learnt pendulum length they stay those
+    of the nominal one. With $q_\theta$ = 0 or $r_\Delta$ = 0 the arm's angle, or $u_{prev}$, enters neither the model nor the
+    cost: it is left out of $z$, and $P$ is 0 there.
+  - *Terminal cost.* With $s = (\sin(\theta - \theta_{ref}),\ -\sin\alpha,\ \dot\theta,\ \dot\alpha,\ u_{prev})$,
+
+    ```math
+    V_f = s^T P s + P_{11} (1 - \cos(\theta - \theta_{ref}))^2 + P_{22} (1 + \cos\alpha)^2 .
+    ```
+
+    Our own form, not a published one; [27] uses the plain quadratic. It equals $z^T P z$ to second order. It is
+    periodic, as the stage cost is, so a whole turn counts as none. The two added terms, of fourth order, remove the zeros
+    that the sines alone would have half a turn away: $\sin^2\phi + (1 - \cos\phi)^2 = 2(1 - \cos\phi)$ is the stage cost's
+    own term.
+  - *Terminal constraint* [25, §2.5.5], [35]. On the set $V_f \le c$ the law $u = -K s$ must meet the torque's limits, and
+    the limits of its change where they are on. As $s^T P s \le V_f$, and the largest $a s$ on $s^T P s \le c$ is
+    $\sqrt{c\thinspace a P^{-1} a^T}$, the largest such level is $c = \min_i\thinspace b_i^2 / (a_i P^{-1} a_i^T)$ over the limits
+    $|a_i s| \le b_i$: $a = K$ with $b = \min(-u_{min}, u_{max})$, and $a = K + e_5^T$ with
+    $b = \min(-\Delta u_{min}, \Delta u_{max})$. So every such limit must leave room on both sides of 0. The limits on the
+    angles do not enter $c$. The constraint can leave a problem
+    without a solution: the horizon must be long enough to reach the set.
+  - *What it guarantees.* The theory asks that on the set the law lower the terminal cost by at least the stage cost,
+    $\beta V_f(z^+) - \beta V_f(z) \le -\ell(z, u)$. For the linear model and $\beta$ = 1 the two are equal, so the nonlinear
+    model's higher orders decide, and a factor above 1 leaves room for them [25, eqs. (2.22)–(2.24)]. That was tested at
+    points of the set, not proved (`FINDINGS.md`, 2026-12-25). With $\beta$ large enough, the constraint holds without
+    being asked for [25, §2.6].
 - **Solver.** Multiple shooting [24]: the predicted states are unknowns too, tied by the dynamics. IPOPT [14]
   solves each problem to convergence (tolerance 1e-7) with the exact Hessian. CasADi [2] compiles the problem's
   functions to C once (gcc, about 2 min) and caches the library in the system's temporary folder. The first
@@ -580,7 +620,8 @@ and applies $u_0$ for the next 5 ms; the plant and the EKF keep their 1 ms step.
 24. H. G. Bock, K. J. Plitt, "A multiple shooting algorithm for direct solution of optimal control problems",
     *IFAC Proceedings Volumes* 17(2), 1603–1608, 1984.
 25. J. B. Rawlings, D. Q. Mayne, M. M. Diehl, *Model Predictive Control: Theory, Computation, and Design*, 2nd ed.,
-    Nob Hill Publishing, 2017: §1.5 and §5.5 (disturbance models, offset-free estimation).
+    Nob Hill Publishing, 2017: §1.2 (soft constraints), §1.5 and §5.5 (disturbance models, offset-free estimation),
+    §2.5.5 and §2.6 (terminal cost and set).
 26. L. Grüne, "NMPC without terminal constraints", *IFAC Proceedings Volumes* 45(17), 1–13, 2012.
     doi:10.3182/20120823-5-NL-3013.00030
 27. H. Homburger, J. Frey, S. Wirtensohn, M. Diehl, J. Reuter, "Millisecond NMPC for swing-up and stabilization of
@@ -602,3 +643,5 @@ and applies $u_0$ for the next 5 ms; the plant and the EKF keep their 1 ms step.
 34. MathWorks, *Model Predictive Control Toolbox*, "Choose Sample Time and Horizons" and the `mpc` reference (the control
     horizon: the number of moves optimized, 1 to the prediction horizon, the input held after them). Read as quoted by
     a web search, not on the page.
+35. H. Chen, F. Allgöwer, "A quasi-infinite horizon nonlinear model predictive control scheme with guaranteed
+    stability", *Automatica* 34(10), 1205–1217, 1998. doi:10.1016/S0005-1098(98)00073-9
