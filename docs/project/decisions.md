@@ -8,6 +8,14 @@ the top of `CLAUDE.md`) is an entry here.
 The entries before 2026-12-23 were gathered that day from the earlier `CLAUDE.md`, the log and
 Claude's notes, with the dates written there.
 
+## 2026-12-26 — GitHub runs the gate
+
+- **Decision:** GitHub runs `uv run pytest` on every pull request to `main` and every push to it, after RunLab's own
+  workflow. It does not run the NMPC, whose first run compiles for 2 minutes and takes 2 GB, so a green check says
+  nothing about it.
+- **Stated by:** the developer, picking issue #22 from options.
+- **Where:** `.github/workflows/checks.yml`.
+
 ## 2026-12-26 — The 3D scene has solid bodies and one fixed scale
 
 - **Decision:** the scene draws the arm, the pendulum and the motor post as solid bodies on a floor, at one scale for all
