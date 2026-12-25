@@ -8,6 +8,14 @@ the top of `CLAUDE.md`) is an entry here.
 The entries before 2026-12-23 were gathered that day from the earlier `CLAUDE.md`, the log and
 Claude's notes, with the dates written there.
 
+## 2026-12-26 — The 3D scene has solid bodies and one fixed scale
+
+- **Decision:** the scene draws the arm, the pendulum and the motor post as solid bodies on a floor, at one scale for all
+  its frames. It stays a plotly figure. The post, the floor and the thickness of the bodies are only drawn: they are no
+  dimension of the plant.
+- **Stated by:** the developer, choosing from options, over fixing the scale and keeping the thin lines (issue #25).
+- **Where:** `viz.py`, `scene`.
+
 ## 2026-12-25 — The NMPC's terminal cost is on by default, β = 1
 
 - **Decision:** the default NMPC adds the LQR's cost to go from the last predicted state, with weight 1; the terminal

@@ -141,40 +141,81 @@ g.on('plotly_buttonclicked', function (click) {
 });""".replace("FPS", str(c.SCENE_FPS))
 
 
+def _xyz(points):
+    return dict(zip("xyz", np.round(points, 5).T.tolist()))
+
+
+def _cylinder(a, b, radius, across, sides=16):
+    """The corners of a solid cylinder from point a to point b: those round a, those round b, then a and b. `across` is
+    any vector at right angles to its axis; the corners start from it, so that they do not jump from frame to frame."""
+    axis, u = (b - a) / np.linalg.norm(b - a), across / np.linalg.norm(across)
+    turn = 2 * np.pi * np.arange(sides) / sides
+    rim = radius * (np.outer(np.cos(turn), u) + np.outer(np.sin(turn), np.cross(axis, u)))
+    return _xyz(np.vstack([a + rim, b + rim, a, b]))
+
+
+def _solid(corners, color, **look):
+    """The plotly mesh of a _cylinder: two triangles per side, and one per side on each end, all facing outwards."""
+    n = len(corners["x"]) // 2 - 1
+    k = np.arange(n)
+    m = (k + 1) % n
+    a, b = np.full(n, 2 * n), np.full(n, 2 * n + 1)
+    faces = np.hstack([(k, m, k + n), (m, m + n, k + n), (m, k, a), (k + n, m + n, b)])
+    return corners | dict(zip("ijk", faces.tolist())) | dict(
+        type="mesh3d", color=color, flatshading=True, hoverinfo="skip",
+        lighting=dict(ambient=0.62, diffuse=0.55, specular=0.08), lightposition=dict(x=200, y=-400, z=600)) | look
+
+
 def scene(t, x, plant):
-    """The run in 3D: the motor post, the circle the arm sweeps, the arm, the pendulum and the last c.TRAIL_S seconds of
-    its tip's path. A plotly figure, as a dict, with one frame every 1 / c.SCENE_FPS s, which PLAY plays."""
+    """The run in 3D: the motor post on its floor, the circle the arm sweeps, the arm, the pendulum and the last
+    c.TRAIL_S seconds of its tip's path. The lengths of the arm and the pendulum are the plant's; the post, the floor and
+    the thickness of the bodies are only drawn. A plotly figure, as a dict, with one frame every 1 / c.SCENE_FPS s, which
+    PLAY plays."""
     dt = c.DT
     shown = np.round(np.arange(int(round(t[-1] * c.SCENE_FPS, 9)) + 1) / (c.SCENE_FPS * dt)).astype(int)
-    pivot, tip = (np.round(np.asarray(a).T, 5) for a in model.points(plant).map(len(t))(x[:, :2].T))
+    pivot, tip = (np.asarray(a).T for a in model.points(plant).map(len(t))(x[:, :2].T))
     stride = max(1, round(0.01 / dt))                               # a point of the trail every 10 ms
+    l_arm, l_pend = plant["l_arm"], plant["l_pend"]
+    reach, floor = float(np.hypot(l_arm, l_pend)), -1.25 * l_pend
+    thick, centre, up = 0.03 * reach, np.zeros(3), np.array([0.0, 0.0, 1.0])
 
-    def lines(k):
+    def bodies(k):
+        """The arm, the pendulum (at right angles to the arm) and the tip's path, at sample k."""
         trail = tip[max(0, k - round(c.TRAIL_S / dt)):k + 1][::-stride][::-1]
-        return [dict(zip("xyz", np.transpose(points).tolist()), type="scatter3d")
-                for points in (np.array([[0, 0, 0], pivot[k]]), np.array([pivot[k], tip[k]]), trail)]
+        return [_cylinder(centre, pivot[k], thick, up) | dict(type="mesh3d"),
+                _cylinder(pivot[k], tip[k], thick, pivot[k]) | dict(type="mesh3d"),
+                _xyz(trail) | dict(type="scatter3d")]
 
-    reach, floor = float(np.hypot(plant["l_arm"], plant["l_pend"])), -1.25 * plant["l_pend"]
     ring = np.linspace(0, 2 * np.pi, 73)
-    still = [dict(type="scatter3d", x=[0, 0], y=[0, 0], z=[floor, 0], line=dict(color=LIGHT["muted"], width=12)),
-             dict(type="scatter3d", x=(plant["l_arm"] * np.cos(ring)).tolist(),
-                  y=(plant["l_arm"] * np.sin(ring)).tolist(), z=[0.0] * len(ring),
-                  line=dict(color=LIGHT["axis"], width=2))]
-    looks = [dict(name="Arm", line=dict(color=LIGHT["arm"], width=10)),
-             dict(name="Pendulum", line=dict(color=LIGHT["pend"], width=10)),
-             dict(name="Path of the tip", line=dict(color=LIGHT["pend"], width=2))]
-    moving = [line | look | dict(mode="lines", showlegend=True) for line, look in zip(lines(0), looks)]
-    frames = [dict(name=f"{t[k]:.2f}", data=lines(k), traces=[2, 3, 4]) for k in shown]
+    circle = l_arm * np.column_stack([np.cos(ring), np.sin(ring), 0 * ring])
+    across, neck = np.array([1.0, 0.0, 0.0]), -2.5 * thick * up     # the post ends below the arm, its shaft goes on
+    still = [_solid(_cylinder((floor - thick / 4) * up, floor * up, 0.8 * reach, across, sides=72), LIGHT["grid"]),
+             _solid(_cylinder(floor * up, neck, l_arm / 4, across, sides=32), LIGHT["axis"]),
+             _solid(_cylinder(neck, 1.5 * thick * up, l_arm / 10, across), LIGHT["muted"]),
+             _xyz(circle) | dict(type="scatter3d", mode="lines", line=dict(color=LIGHT["axis"], width=2),
+                                 showlegend=False, hoverinfo="skip")]
+    arm, pendulum, trail = bodies(0)
+    moving = [_solid(arm, LIGHT["arm"], name="Arm", showlegend=True),
+              _solid(pendulum, LIGHT["pend"], name="Pendulum", showlegend=True),
+              trail | dict(mode="lines", name="Path of the tip", line=dict(color=LIGHT["pend"], width=2))]
+    frames = [dict(name=f"{t[k]:.2f}", data=bodies(k), traces=[4, 5, 6]) for k in shown]
     jump = dict(frame=dict(duration=0, redraw=True), transition=dict(duration=0), mode="immediate")
-    axis = dict(visible=False)
+    # One scale for all axes and all frames: plotly's own "data" fits it again to what each frame draws, and the
+    # pendulum grew as it went up (issue #25).
+    side = [-reach - thick, reach + thick]
+    ranges = dict(x=side, y=side, z=[floor - thick, l_pend + thick])
+    axes = {f"{name}axis": dict(visible=False, range=ends) for name, ends in ranges.items()}
+    spans = {name: high - low for name, (low, high) in ranges.items()}
+    ratio = {name: span / max(spans.values()) for name, span in spans.items()}
     return dict(
-        data=[line | dict(mode="lines", showlegend=False, hoverinfo="skip") for line in still] + moving, frames=frames,
+        data=still + moving, frames=frames,
         layout=dict(
             height=520, margin=dict(l=0, r=0, t=0, b=0), legend=dict(x=0.02, y=0.98), uirevision="scene",
-            scene=dict(xaxis=axis | dict(range=[-reach, reach]), yaxis=axis | dict(range=[-reach, reach]),
-                       zaxis=axis | dict(range=[floor, plant["l_pend"]]), aspectmode="data",
-                       camera=dict(eye=dict(x=0.9, y=-1.5, z=0.6))),
+            scene=axes | dict(aspectmode="manual", aspectratio=ratio,
+                              camera=dict(eye=dict(x=0.78, y=-1.3, z=0.5), center=dict(x=0, y=0, z=-0.07))),
             updatemenus=[dict(type="buttons", direction="left", x=0.02, y=0.02, xanchor="left", yanchor="bottom",
                               buttons=[dict(label=label, method="skip") for label in ("Play", "Pause")])],
-            sliders=[dict(active=0, x=0.2, len=0.78, y=0.08, currentvalue=dict(prefix="t = ", suffix=" s"),
+            sliders=[dict(active=0, x=0.2, len=0.78, y=0.08, ticklen=0, minorticklen=0,
+                          font=dict(color="rgba(0,0,0,0)"),
+                          currentvalue=dict(prefix="t = ", suffix=" s", xanchor="right", font=dict(color=LIGHT["ink"])),
                           steps=[dict(label=f["name"], method="animate", args=[[f["name"]], jump]) for f in frames])]))
