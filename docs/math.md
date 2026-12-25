@@ -529,8 +529,9 @@ and applies $u_0$ for the next 5 ms; the plant and the EKF keep their 1 ms step.
   its future values, $\theta_{ref}(t + k\Delta)$. The preview is off by default, since the PID cannot look ahead either.
   The form stops at ±179°: half a turn from the reference the term's slope is 0, as the pendulum's is hanging, so at
   rest there the arm does not move.
-- **Terminal cost and constraint**, both off by default ($\beta$ = 0): stability then rests on the horizon being long
-  enough [26].
+- **Terminal cost and constraint.** By default $\beta$ = 1, the LQR's own cost to go, and no constraint: against
+  $\beta$ = 0 it settles a step of the arm sooner, with less overshoot (`FINDINGS.md`, 2026-12-25). With $\beta$ = 0
+  stability rests on the horizon alone being long enough [26].
   - *The LQR at the upright.* With $z = (\theta - \theta_{ref},\ \alpha - \pi,\ \dot\theta,\ \dot\alpha,\ u_{prev})$, the model
     linearized there is $z^+ = A z + B u$; the torque applied before is a state, since the cost weighs its change. To
     second order the stage cost is $z^T Q z + 2 z^T S u + R u^2$, with

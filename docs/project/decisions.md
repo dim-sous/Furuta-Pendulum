@@ -8,6 +8,15 @@ the top of `CLAUDE.md`) is an entry here.
 The entries before 2026-12-23 were gathered that day from the earlier `CLAUDE.md`, the log and
 Claude's notes, with the dates written there.
 
+## 2026-12-25 — The NMPC's terminal cost is on by default, β = 1
+
+- **Decision:** the default NMPC adds the LQR's cost to go from the last predicted state, with weight 1; the terminal
+  constraint stays off. It settles a step of the arm sooner and with less overshoot, for a little more lean after a tap
+  and a little more torque noise (`FINDINGS.md`, 2026-12-25). NMPC runs saved before this have β = 0; started again from
+  the form, they take β = 1.
+- **Stated by:** the developer, choosing from options after seeing the runs of the arm step and of the taps.
+- **Where:** `config.py`, `NMPC`, `terminal`; `docs/math.md`, section 10.
+
 ## 2026-12-25 — The NMPC can predict with the estimated disturbance; it stays off
 
 - **Decision:** where the EKF estimates the disturbance, the NMPC can predict with it, fading as the filter expects, by a
