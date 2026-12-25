@@ -8,6 +8,17 @@ the top of `CLAUDE.md`) is an entry here.
 The entries before 2026-12-23 were gathered that day from the earlier `CLAUDE.md`, the log and
 Claude's notes, with the dates written there.
 
+## 2026-12-25 — A terminal cost and a terminal constraint for the NMPC
+
+- **Decision:** the NMPC can add β times the LQR's cost to go from the last predicted state, and can ask that state to
+  lie in the set V_f ≤ c, with c computed from the torque's limits. Both are off by default, and β stays 0 until the
+  five settings are merged, since each branch is checked against the default run; whether β = 1 becomes the default is
+  decided after that. This reopens the entry of 2026-11-07, "One NMPC, alone, from hanging to balanced", which had
+  chosen the stage cost alone.
+- **Stated by:** the developer, choosing from options: the set rather than a fixed end point, its level computed; and,
+  after seeing the runs, β = 0 for now.
+- **Where:** `control.py`, `nmpc` and `_terminal`; `config.py`, `NMPC`; `bench.py`; `docs/math.md`, section 10.
+
 ## 2026-12-25 — Limits on the NMPC's outputs, hard or soft
 
 - **Decision:** the NMPC takes a lower and an upper limit on each angle, none by default. They are hard, or, with one
