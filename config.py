@@ -34,7 +34,7 @@ ENERGY_TOL = 1e-6                       # J, largest allowed |E(t) - E(0) - moto
 # under the same rule.
 MAX_TORQUE = 0.05                       # N m
 
-# PID on the pendulum angle plus PID on the arm angle (target 0), summed; gains set by hand or by tune.py.
+# PID on the pendulum angle plus PID on the arm angle (target REFERENCE), summed; gains set by hand or by tune.py.
 # Kp [N m/rad], Ki [N m/(rad s)], Kd [N m s/rad]; the *_arm gains have the same units.
 PID_GAINS = dict(Kp_pendulum=0.673346, Ki_pendulum=5.97908e-10, Kd_pendulum=0.0450316, Kp_arm=-0.0738805, Ki_arm=-0.000453746, Kd_arm=-0.0302108)
 
@@ -64,6 +64,10 @@ SWING_UP = dict(k=50.0,                         # N m/J, torque per joule of mis
 # A run: what it starts from, unless told otherwise. x0 = [theta, alpha, theta_dot, alpha_dot]; alpha = 0 hanging down,
 # +-pi upright.
 RUN = dict(controller="swing-up+PID", sees="truth", t_end=10.0, x0=[0.0, 0.0, 0.0, 0.0])   # t_end: s, multiple of DT
+
+# The arm angle to hold, for every controller with feedback: 0 until t, then theta, a step.
+REFERENCE = dict(theta=0.0,                     # rad
+                 t=0.0)                         # s, multiple of DT
 
 # The open-loop torque: none, one pulse, or a sine all through the run.
 TORQUE = dict(shape="none", size=0.02,          # N m
@@ -134,8 +138,9 @@ EKF = dict(friction_arm=dict(viscous=FRICTION_ID["viscous"], coulomb=FRICTION_ID
 # ingredients [26]. control_horizon: only the torques before it are free, the later ones repeat the last of them [34];
 # None: the whole horizon. u_min, u_max: the input's limits, inside the cap every controller shares. rate: limits on the
 # torque's change per sample, off; their values are the change r_change is made from, only a place to start from. IPOPT
-# [14] to convergence every sample, exact Hessian. ipopt_warm: the options added from the second solve on, which starts from the previous solution and
-# its multipliers; with a small initial barrier parameter IPOPT stays near that start (measured 2026-11-08: about
+# [14] to convergence every sample, exact Hessian. preview: predict with the reference's future values, not with the
+# present one held over the horizon; off, as the PID cannot look ahead either. ipopt_warm: the options added from the
+# second solve on, which starts from the previous solution and its multipliers; with a small initial barrier parameter IPOPT stays near that start (measured 2026-11-08: about
 # 3 iterations per sample once the swing-up is under way, 10-65 in its first 0.2 s, against 24-88 without).
 NMPC = dict(period=0.005,                                   # s, multiple of DT
             substeps=3,                                     # RK4 steps per period
@@ -149,6 +154,7 @@ NMPC = dict(period=0.005,                                   # s, multiple of DT
             u_min=-MAX_TORQUE, u_max=MAX_TORQUE,            # N m
             rate=dict(on=False, min=-0.025, max=0.025),     # N m per sample
             friction_arm=EKF["friction_arm"], friction_pend=EKF["friction_pend"],
+            preview=False,
             ipopt=dict(tol=1e-7, max_iter=3000, print_level=0, sb="yes"),
             ipopt_warm=dict(warm_start_init_point="yes", mu_init=1e-8, warm_start_bound_push=1e-9,
                             warm_start_bound_frac=1e-9, warm_start_slack_bound_push=1e-9,

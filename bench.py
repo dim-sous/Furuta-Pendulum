@@ -62,6 +62,7 @@ _SHAPED = _when(torque_shape=["pulse", "sine"])
 _PID, _SWING = _when(controller=["PID", "swing-up+PID"]), _when(controller=["swing-up+PID"])
 _NMPC, _EKF = _when(controller=["NMPC"]), _when(sees=["EKF"])
 _RUBS = _when(friction=[True])
+_FEEDBACK = _when(controller=["PID", "swing-up+PID", "NMPC"])
 
 
 class Config(Settings):
@@ -78,6 +79,11 @@ class Config(Settings):
                      "0 hanging down, 180 upright.")
     theta_rate0 = _number(_deg(c.RUN["x0"][2]), "Initial state", "Initial arm rate", "deg/s")
     alpha_rate0 = _number(_deg(c.RUN["x0"][3]), "Initial state", "Initial pendulum rate", "deg/s")
+
+    theta_ref = _number(_deg(c.REFERENCE["theta"]), "Reference", "Arm reference", "deg",
+                        "The arm angle to hold from the step time on; 0 before it. Half a turn is left out: both ways "
+                        "round are then equally long, and the NMPC does not move.", low=-179, high=179, needs=_FEEDBACK)
+    theta_ref_time = _number(c.REFERENCE["t"], "Reference", "Step time", "s", low=0, needs=_FEEDBACK)
 
     torque_shape = _choice(c.TORQUE["shape"], "Open-loop input", "Torque shape", {
         "none": "no torque: the motor spins freely", "pulse": "constant from its start, for its length",
@@ -127,6 +133,8 @@ class Config(Settings):
     nmpc_r = _number(c.NMPC["r"], "NMPC", "Weight R, torque", "1/(N m)²", "Times u².", low=0, needs=_NMPC)
     nmpc_r_change = _number(c.NMPC["r_change"], "NMPC", "Weight RΔ, torque change", "1/(N m)²",
                             "Times the squared change of u from the sample before.", low=0, needs=_NMPC)
+    nmpc_preview = _switch(c.NMPC["preview"], "NMPC", "Preview the reference",
+                           "Predict with its future values; off: with the present one.", needs=_NMPC)
     nmpc_u_min = _number(c.NMPC["u_min"], "NMPC", "Input min", "N m", low=-c.MAX_TORQUE, high=0, needs=_NMPC)
     nmpc_u_max = _number(c.NMPC["u_max"], "NMPC", "Input max", "N m", low=0, high=c.MAX_TORQUE, needs=_NMPC)
     nmpc_rate = _switch(c.NMPC["rate"]["on"], "NMPC", "Limit the input rate", "Switching it compiles the solver again.",
@@ -205,6 +213,12 @@ def _pulse(size, start, length):
     return lambda t: size if first <= round(t / c.DT) < first + count else 0.0
 
 
+def _reference(cfg):
+    """The arm angle to hold [rad] as a function of time: a step from 0."""
+    step, theta = _samples(cfg.theta_ref_time), np.deg2rad(cfg.theta_ref)
+    return lambda t: theta if round(t / c.DT) >= step else 0.0
+
+
 def _torque(cfg):
     """The open-loop torque [N m] as a function of time."""
     if cfg.torque_shape == "pulse":
@@ -219,16 +233,17 @@ def _controller(cfg):
     if cfg.controller == "open-loop":
         return control.open_loop(_torque(cfg))
     if cfg.controller == "PID":
-        return control.pid(**gains, dt=c.DT)
+        return control.pid(**gains, dt=c.DT, reference=_reference(cfg))
     if cfg.controller == "swing-up+PID":
-        return control.swing_up(gains, cfg.swing_k, np.deg2rad(cfg.swing_enter), np.deg2rad(cfg.swing_leave), c.DT)
+        return control.swing_up(gains, cfg.swing_k, np.deg2rad(cfg.swing_enter), np.deg2rad(cfg.swing_leave), c.DT,
+                                _reference(cfg))
     return control.nmpc(**c.NMPC | dict(
         period=cfg.nmpc_period, substeps=cfg.nmpc_substeps, horizon=cfg.nmpc_horizon,
         control_horizon=cfg.nmpc_control_horizon, q_pendulum=cfg.nmpc_q_pendulum, q_arm=cfg.nmpc_q_arm,
         q_pendulum_rate=cfg.nmpc_q_pendulum_rate, q_arm_rate=cfg.nmpc_q_arm_rate, r=cfg.nmpc_r,
         r_change=cfg.nmpc_r_change, u_min=cfg.nmpc_u_min, u_max=cfg.nmpc_u_max,
-        rate=dict(on=cfg.nmpc_rate, min=cfg.nmpc_rate_min, max=cfg.nmpc_rate_max)),
-        dt=c.DT, length=cfg.sees == "EKF" and cfg.ekf_length)
+        rate=dict(on=cfg.nmpc_rate, min=cfg.nmpc_rate_min, max=cfg.nmpc_rate_max), preview=cfg.nmpc_preview),
+        dt=c.DT, length=cfg.sees == "EKF" and cfg.ekf_length, reference=_reference(cfg))
 
 
 def _estimator(cfg):
@@ -294,36 +309,42 @@ def _from_upright(alpha):
 
 def _balance_numbers(cfg, t, x, u, d, finished):
     """How the pendulum gets up and stays up, "upright" being within c.UPRIGHT:
-    - first upright, and upright for good: from when it stays so to the end, or to the tap if there is one;
+    - first upright, and upright for good: from when it stays so to the end, or to the tap or the step of the arm's
+      reference if there is one, whichever comes first;
     - the furthest the arm turns from its start;
-    - balancing chatter, only without a tap and once upright for good: the RMS motor torque from c.BALANCED_FROM on;
+    - balancing chatter, only without a tap or a step and once upright for good: the RMS motor torque from
+      c.BALANCED_FROM on;
     - after a tap on the balanced pendulum: how far it swings out, the time from the start of the tap until it is upright
-      for good (0 if it never leaves), and how far the arm swings from where it was.
+      for good (0 if it never leaves), and how far the arm swings from where it was; up to a step that follows the tap.
     A number that a run does not reach is left out. A run that blew up (not `finished`) has only the time it was first
     upright and the arm's furthest: it was upright for good at no time, wherever it ended."""
     away, arm, limit = _from_upright(x[:, 1]), np.rad2deg(x[:, 0]), _deg(c.UPRIGHT)
     numbers = dict(arm_swing=np.max(np.abs(arm - arm[0])))
     tapped = bool(np.any(d))
     k = np.flatnonzero(d)[0] if tapped else len(t)                  # the tap's first sample
+    step = _samples(cfg.theta_ref_time) if cfg.theta_ref and cfg.controller != "open-loop" else 0
+    step = min(step or len(t), len(t))                              # the step's; a reference from the start on is none
+    first = min(k, step)
 
     def settled(part):
         """The first sample of `part` from which it stays upright, or None."""
         out = np.flatnonzero(part > limit)
-        first = out[-1] + 1 if len(out) else 0
-        return first if first < len(part) else None
+        since = out[-1] + 1 if len(out) else 0
+        return since if since < len(part) else None
 
-    if np.any(away[:k] <= limit):
-        numbers["first_upright"] = t[np.argmax(away[:k] <= limit)]
-    up = settled(away[:k]) if finished else None
+    if np.any(away[:first] <= limit):
+        numbers["first_upright"] = t[np.argmax(away[:first] <= limit)]
+    up = settled(away[:first]) if finished else None
     if up is None:
         return numbers
     numbers["upright_for_good"] = t[up]
     if not tapped:
-        if cfg.controller != "open-loop" and t[up] <= c.BALANCED_FROM < t[-1]:
+        if cfg.controller != "open-loop" and step == len(t) and t[up] <= c.BALANCED_FROM < t[-1]:
             numbers["chatter"] = np.sqrt(np.mean(u[t[:-1] >= c.BALANCED_FROM]**2))
         return numbers
-    numbers |= dict(tap_swing=np.max(away[k:]), tap_arm_swing=np.max(np.abs(arm[k:] - arm[k])))
-    back = settled(away[k:])
+    after = slice(k, step if step > k else len(t))
+    numbers |= dict(tap_swing=np.max(away[after]), tap_arm_swing=np.max(np.abs(arm[after] - arm[k])))
+    back = settled(away[after])
     if back is not None:
         numbers["tap_recovery"] = t[k + back] - t[k]
     return numbers
@@ -380,12 +401,18 @@ class Record(_Record):
         tapped = bool(np.any(self.d))
         upright = 180 + 360 * np.round((x[-1, 1] - 180) / 360)      # the upright nearest to where the run ends
 
-        def line(name, title, y, quantity, group, at=t, **more):
+        reference = []
+        if self.config.theta_ref and self.config.controller != "open-loop":
+            target = np.rad2deg([_reference(self.config)(s) for s in t])
+            turns = 360 * np.round((x[-1, 0] - target[-1]) / 360)   # drawn on the turn of the arm where the run ends
+            reference = [("Arm reference", target + turns)]
+
+        def line(name, title, y, quantity, group, at=t, also=(), **more):
             return Series(name=name, title=title, x=at, x_quantity=TIME, quantity=quantity,
-                          traces=((quantity, y),), group=group, **more)
+                          traces=((quantity, y), *also), group=group, **more)
 
         charts = [
-            line("arm-angle", "Arm angle θ", x[:, 0], THETA, _OUTPUTS),
+            line("arm-angle", "Arm angle θ", x[:, 0], THETA, _OUTPUTS, also=reference),
             line("pendulum-angle", "Pendulum angle α", x[:, 1], ALPHA, _OUTPUTS),
             Series("from-upright", t, y_label="Upright error [deg]", x_quantity=TIME, group=_OUTPUTS,
                    title="Upright error", traces=(("Upright error", _from_upright(self.x[:, 1])),)),
