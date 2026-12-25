@@ -11,10 +11,11 @@ Claude's notes, with the dates written there.
 ## 2026-12-26 — GitHub runs the gate
 
 - **Decision:** GitHub runs `uv run pytest` on every pull request to `main` and every push to it, after RunLab's own
-  workflow. It does not run the NMPC, whose first run compiles for 2 minutes and takes 2 GB, so a green check says
-  nothing about it.
-- **Stated by:** the developer, picking issue #22 from options.
-- **Where:** `.github/workflows/checks.yml`.
+  workflow. `main` takes a change only through a pull request whose check has passed. The check does not run the NMPC,
+  whose first run compiles for 2 minutes and takes 2 GB, so a green one says nothing about it.
+- **Stated by:** the developer, picking issue #22 from options, and blocking over only showing the mark.
+- **Where:** `.github/workflows/checks.yml`; the blocking is a setting of the repository on GitHub, the protection of the
+  branch `main`.
 
 ## 2026-12-26 — The 3D scene has solid bodies and one fixed scale
 
