@@ -8,6 +8,15 @@ the top of `CLAUDE.md`) is an entry here.
 The entries before 2026-12-23 were gathered that day from the earlier `CLAUDE.md`, the log and
 Claude's notes, with the dates written there.
 
+## 2026-12-25 — The NMPC can predict with the estimated disturbance; it stays off
+
+- **Decision:** where the EKF estimates the disturbance, the NMPC can predict with it, fading as the filter expects, by a
+  switch of its own. It is merged switched off: in the runs made it brought more torque noise and no clear gain after a
+  tap (`FINDINGS.md`, 2026-12-25). It is kept for a better estimator of the disturbance.
+- **Stated by:** the developer, choosing from options: the fading form and the separate switch; and, after seeing the
+  runs, "Merge it, off" over dropping the code.
+- **Where:** `control.py`, `nmpc`; `config.py`, `NMPC`; `bench.py`; `docs/math.md`, sections 7 and 10.
+
 ## 2026-12-25 — A terminal cost and a terminal constraint for the NMPC
 
 - **Decision:** the NMPC can add β times the LQR's cost to go from the last predicted state, and can ask that state to

@@ -341,9 +341,10 @@ same estimates, but overstate the velocities'.
 **Optional: a push state.** Switched on, `config.EKF["disturbance"]` (`tau`, `std`) adds an unknown torque $d$ on the
 pendulum's joint as a fifth state, a first-order Gauss-Markov process $\dot d = -d/\tau + w_d$ [31] of stationary
 standard deviation `std` (so $w_d$ has intensity $2\thinspace \mathrm{std}^2/\tau$): the disturbance augmentation of
-offset-free estimation [25, §1.5, §5.5] with a disturbance that fades rather than a random walk. It is off. It was
-tried against taps with an earlier update, which conditioned on the reading's count interval instead of using $R$,
-and no setting worked for both controllers; it has not been retried with the update above.
+offset-free estimation [25, §1.5, §5.5] with a disturbance that fades rather than a random walk. It is off. With an
+earlier update, which conditioned on the reading's count interval instead of using $R$, no setting worked for both
+controllers. With the update above the NMPC keeps the pendulum, at the price of noisier rates and torque: the filter also
+finds pushes where there are none (`FINDINGS.md`, 2026-12-25). The NMPC can use the estimate (section 10).
 
 **Optional: the pendulum's length.** Switched on, `config.EKF["length"]` (`std`, `hold`) adds a factor $s$ on the pendulum's
 length as the last state. The length is $s L_p$ at the same mass, so in section 1 $d_p$ becomes $s\thinspace d_p$, and
@@ -491,6 +492,15 @@ and applies $u_0$ for the next 5 ms; the plant and the EKF keep their 1 ms step.
   identified in section 8), never the truth's Stribeck law. $F$ is 3 RK4 steps of 5/3 ms with $u$ held: against a
   fine-step reference, 1.5 s predictions along the energy swing-up erred by at most 0.045° (a quarter of an
   encoder count), 2 steps by 0.146°.
+- **Disturbance in the prediction**, off by default, and only where the EKF estimates it (section 7). The torque on the
+  pendulum's joint is then predicted as the filter expects it, $d(t + s) = \hat d\thinspace e^{-s/\tau}$ with the filter's
+  $\tau$, held over each RK4 step at its value halfway through. Against the exact exponential that errs by about
+  $h^2/(24 \tau^2)$ = 5e-5 of its effect, with $h$ = 5/3 ms and $\tau$ = 50 ms. Using the estimate in the controller's model is
+  the usual form of offset-free MPC [25, §1.5]; there the disturbance is constant and also moves the target, here it
+  fades within the horizon and the target stays. Off, the prediction has no disturbance, even if the filter estimates one.
+  A new estimate every sample moves the problem away from the solution it is warm-started from: some solves of the
+  swing-up then take hundreds of iterations, and the plan can move to a worse local minimum (`FINDINGS.md`,
+  2026-12-25).
 - **Control horizon** $N_c \le N$: only the first $N_c$ torques are free, the rest repeat the last of them [34], and
   the change penalty stops there. The default is the whole prediction horizon, $N_c = N$.
 - **Input limits.** By default the ±0.05 N m that every controller shares, which they may tighten and never exceed.

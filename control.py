@@ -99,8 +99,8 @@ def swing_up(gains, k, enter, leave, dt, reference=lambda t: 0.0):
 
 
 def nmpc(period, substeps, horizon, control_horizon, q_pendulum, q_arm, q_pendulum_rate, q_arm_rate, r, r_change, u_min,
-         u_max, rate, arm, pendulum, soft, terminal, friction_arm, friction_pend, preview, ipopt, ipopt_warm, dt,
-         length=False, reference=lambda t: 0.0):
+         u_max, rate, arm, pendulum, soft, terminal, disturbance, friction_arm, friction_pend, preview, ipopt,
+         ipopt_warm, dt, length=False, push_tau=None, reference=lambda t: 0.0):
     """Nonlinear model predictive control: one law swings the pendulum up and balances it, with no switching.
 
     It samples every `period` s, a multiple of the loop's sample period dt, and holds its torque in between.
@@ -125,10 +125,14 @@ def nmpc(period, substeps, horizon, control_horizon, q_pendulum, q_arm, q_pendul
     2 (1 + cos alpha) ~ (alpha - pi)^2 and 2 (1 - cos(theta - theta_ref)) ~ (theta - theta_ref)^2, so q_pendulum and
     q_arm [1/rad^2] weigh squared errors, while the terms stay periodic: a whole turn of either angle counts as none,
     and no wrap is needed. theta_ref,k is reference(t), the present one, all over the horizon, or with `preview`
-    reference(t + k period). The weights on the rates are in s^2/rad^2, r and r_change in 1/(N m)^2; a weight of 0 leaves its term out. No terminal
-    cost and no terminal constraint. With `length`, F also takes the pendulum's length factor s (model.dynamics), which
-    the EKF learns and appends to x as its last state (estimator.ekf): each solve predicts with the latest s, held over
-    the horizon.
+    reference(t + k period). The weights on the rates are in s^2/rad^2, r and r_change in 1/(N m)^2; a weight of 0
+    leaves its term out.
+
+    With `length`, F also takes the pendulum's length factor s (model.dynamics), which the EKF learns and appends to x
+    as its last state (estimator.ekf): each solve predicts with the latest s, held over the horizon. With `disturbance`,
+    F also takes the torque on the pendulum's joint, whose estimate d the EKF appends to x as its fifth state: each solve
+    predicts it to fade as the EKF does, d exp(-t / push_tau) at t s after the sample, held over each RK4 step at its
+    value halfway through. Without it the prediction has no disturbance, estimated or not.
 
     Multiple shooting: the states x_1 .. x_N are unknowns too, tied by the continuity constraints. F is built once
     and mapped over the N intervals, so the problem's graph grows linearly with N. IPOPT solves it to convergence
@@ -156,11 +160,11 @@ def nmpc(period, substeps, horizon, control_horizon, q_pendulum, q_arm, q_pendul
                          f"+-{c.MAX_TORQUE} N m, the cap of every controller")
     if rate["on"] and not rate["min"] <= 0 <= rate["max"]:
         raise ValueError(f"NMPC: the rate limits {rate['min']} and {rate['max']} N m must hold 0 between them")
-    F = _over_a_period(period, substeps, friction_arm, friction_pend, length).map(n)
+    F = _over_a_period(period, substeps, friction_arm, friction_pend, length, disturbance).map(n)
 
     # Unknowns: the states x_0 .. x_N, the free torques and any slacks; parameters: x, u_prev, theta_ref,0 ..
-    # theta_ref,N, with `length` s, with a terminal cost or constraint its weight and P, and the two weights of any
-    # slacks.
+    # theta_ref,N, with `length` s, with a terminal cost or constraint its weight and P, with `disturbance` its value
+    # in each RK4 step, and the two weights of any slacks.
     bounds = np.array([[arm["min"], arm["max"]], [pendulum["min"], pendulum["max"]]], dtype=float)      # None: nan
     lowest, highest = np.where(np.isnan(bounds), [-np.inf, np.inf], bounds).T       # of theta and alpha
     if not np.all(lowest < highest):
@@ -173,9 +177,12 @@ def nmpc(period, substeps, horizon, control_horizon, q_pendulum, q_arm, q_pendul
                              q_pendulum_rate), r, r_change, u_min, u_max, rate, terminal["constraint"])
         ending = [terminal["weight"], *P.ravel()]
     X, chosen = ca.MX.sym("X", 4, n + 1), ca.MX.sym("U", 1, free)
-    p = ca.MX.sym("p", 5 + n + 1 + length + len(ending) + len(price))
+    pushed = substeps * n * disturbance
+    p = ca.MX.sym("p", 5 + n + 1 + length + len(ending) + pushed + len(price))
     U = chosen if free == n else ca.horzcat(chosen, ca.repmat(chosen[:, -1], 1, n - free))      # u_0 .. u_{N-1}
     refs, s = p[5:n + 6].T, [ca.repmat(p[n + 6], 1, n)] if length else []
+    before = n + 6 + length + len(ending)
+    d = [ca.reshape(p[before:before + pushed], substeps, n)] if disturbance else []     # a column per interval
     du = U - ca.horzcat(p[4], U[:, :-1])
     cost = period * ca.sum2(q_pendulum * 2 * (1 + ca.cos(X[1, :-1])) + q_arm * 2 * (1 - ca.cos(X[0, :-1] - refs[:-1]))
                             + q_pendulum_rate * X[3, :-1]**2 + q_arm_rate * X[2, :-1]**2 + r * U**2 + r_change * du**2)
@@ -190,7 +197,7 @@ def nmpc(period, substeps, horizon, control_horizon, q_pendulum, q_arm, q_pendul
         cost += beta * V_f
         limited += [V_f] * terminal["constraint"]
     nlp = {"x": ca.vertcat(ca.vec(X), ca.vec(chosen), *([ca.vec(slack)] if loose else [])), "p": p, "f": cost,
-           "g": ca.vertcat(X[:, 0] - p[:4], ca.vec(X[:, 1:] - F(X[:, :-1], U, *s)), *limited)}
+           "g": ca.vertcat(X[:, 0] - p[:4], ca.vec(X[:, 1:] - F(X[:, :-1], U, *d, *s)), *limited)}
     library = _compiled(ca.nlpsol("nlp", "ipopt", nlp))
     cold = ca.nlpsol("cold", "ipopt", library, {"print_time": False, "ipopt": ipopt})
     warm = ca.nlpsol("warm", "ipopt", library, {"print_time": False, "ipopt": ipopt | ipopt_warm})
@@ -208,6 +215,9 @@ def nmpc(period, substeps, horizon, control_horizon, q_pendulum, q_arm, q_pendul
     ubg = np.r_[np.zeros(m), np.full(rates, rate["max"]), np.tile(np.r_[none, highest[loose]], n),
                 np.full(ends, level)]
 
+    if disturbance:                     # what is left of it halfway through each RK4 step
+        fading = np.exp(-(np.arange(pushed) + 0.5) * period / substeps / push_tau)
+
     start = None                        # what the next solve starts from: unknowns and multipliers
     u_last = 0.0                        # the torque applied the sample before; the motor is off before the start
     calls = 0                           # loop samples so far
@@ -220,7 +230,7 @@ def nmpc(period, substeps, horizon, control_horizon, q_pendulum, q_arm, q_pendul
         if (calls - 1) % hold or failures:  # between the NMPC's samples, or after a failed solve: hold
             return u_last
         refs = [reference(t + k * period * preview) for k in range(n + 1)]
-        p = np.r_[x[:4], u_last, refs, x[-1:] if length else [], ending, price]
+        p = np.r_[x[:4], u_last, refs, x[-1:] if length else [], ending, x[4] * fading if disturbance else [], price]
         x = x[:4]
         if start is None:
             aims = [_aim(*of) for of in zip(x[:2], (refs[-1], np.pi), lowest, highest, strict=True)]
@@ -249,9 +259,10 @@ def nmpc(period, substeps, horizon, control_horizon, q_pendulum, q_arm, q_pendul
     return controller
 
 
-def _over_a_period(period, substeps, friction_arm, friction_pend, length=False):
+def _over_a_period(period, substeps, friction_arm, friction_pend, length=False, disturbance=False):
     """CasADi function F(x, u) -> x one period later, u held: `substeps` RK4 steps of the model with these friction
-    laws. With `length`, F(x, u, s).
+    laws. With `disturbance` it takes d too, the torque on the pendulum's joint in each of these steps; with `length`, s
+    last.
 
     It calls one RK4 step `substeps` times rather than unrolling them into one expression: the same arithmetic, but
     the compiled derivatives stay small (unrolled, the exact Hessian's C code exhausted the compiler's memory).
@@ -259,12 +270,14 @@ def _over_a_period(period, substeps, friction_arm, friction_pend, length=False):
     f, P = model.dynamics(True, friction_arm, friction_pend, length)
     step = model.rk4_step(f, P, period / substeps, 1, length)
     xs, us, ss = ca.SX.sym("x", 4), ca.SX.sym("u"), [ca.SX.sym("s")] * length   # [] without `length`
-    rk4 = ca.Function("rk4", [xs, us, *ss], [step(xs, us, 0, *ss)[0]])
+    ds = [ca.SX.sym("d")] * disturbance                                         # [] without `disturbance`
+    rk4 = ca.Function("rk4", [xs, us, *ds, *ss], [step(xs, us, *(ds or [0]), *ss)[0]])
     xm, um, sm = ca.MX.sym("x", 4), ca.MX.sym("u"), [ca.MX.sym("s")] * length
+    dm = [ca.MX.sym("d", substeps)] * disturbance
     x_end = xm
-    for _ in range(substeps):
-        x_end = rk4(x_end, um, *sm)
-    return ca.Function("F", [xm, um, *sm], [x_end])
+    for j in range(substeps):
+        x_end = rk4(x_end, um, *(d[j] for d in dm), *sm)
+    return ca.Function("F", [xm, um, *dm, *sm], [x_end])
 
 
 def _terminal(period, substeps, friction_arm, friction_pend, weights, r, r_change, u_min, u_max, rate, constraint):
