@@ -58,6 +58,15 @@ def test_a_run_that_blows_up_is_not_upright_for_good():
     assert not {"upright_for_good", "chatter", "tap_swing", "tap_recovery"} & set(numbers)
 
 
-def test_a_run_that_blows_up_at_once_is_kept():
-    record = _run(controller="PID", sees="EKF", ekf_length="true", duration=0.05, tap_time=0, tap_size=1e200)
+def test_a_run_that_blows_up_at_once_is_kept_and_drawn(tmp_path):
+    settings = ["controller=PID", "sees=EKF", "ekf_length=true", "duration=0.05", "tap_time=0", "tap_size=1e200"]
+    main(["run", "simulation", "--name", "at-once", "--out-dir", str(tmp_path),
+          *(word for setting in settings for word in ("--set", setting))])
+    record = bench.Record.load(tmp_path / "simulation" / "at-once.json")
     assert "blew up" in record.failed_checks[0]
+    assert record.series()
+
+
+def test_an_angle_limit_of_the_nmpc_can_be_left_empty():
+    limited = with_overrides(bench.Config(), [("controller", "NMPC"), ("nmpc_theta_max", "60")])
+    assert with_overrides(limited, [("nmpc_theta_max", "none")]).nmpc_theta_max is None

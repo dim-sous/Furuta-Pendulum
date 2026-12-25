@@ -8,6 +8,16 @@ the top of `CLAUDE.md`) is an entry here.
 The entries before 2026-12-23 were gathered that day from the earlier `CLAUDE.md`, the log and
 Claude's notes, with the dates written there.
 
+## 2026-12-25 — Limits on the NMPC's outputs, hard or soft
+
+- **Decision:** the NMPC takes a lower and an upper limit on each angle, none by default. They are hard, or, with one
+  switch for all of them, soft: the angle past a limit is weighed linearly (ρ1) and squared (ρ2). ρ1 is 100,000 1/rad,
+  above the largest Lagrange multipliers measured with hard limits on the arm; ρ2 is 1/(1°)². A hard limit that leaves
+  the problem without a solution ends the run, as any solve that does not converge.
+- **Stated by:** the developer, choosing from options: both angles, both terms of the penalty, and ρ1 after seeing the
+  measured multipliers.
+- **Where:** `control.py`, `nmpc`; `config.py`, `NMPC`; `bench.py`; `docs/math.md`, section 10.
+
 ## 2026-12-25 — The arm follows a reference
 
 - **Decision:** a run can step the arm's reference, from 0 to an angle at a set time, and every controller with feedback
