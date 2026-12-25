@@ -89,7 +89,8 @@ counts its failed checks among its key numbers.
 
 `uv run pytest` checks the documents (every file and test they name exists), runs the linter, and makes a few
 simulations of half a second or less, to check that the Lab can set, load and draw a run, that a tap lasts as long as
-set, and that a run that blows up is kept and says so. It does not check the physics.
+set, and that a run that blows up is kept and says so. It does not check the physics. GitHub runs the same on every pull
+request to `main` and every push to it (`.github/workflows/checks.yml`).
 
 ## Project layout
 
