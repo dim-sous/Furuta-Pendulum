@@ -109,8 +109,8 @@ EKF = dict(friction_arm=dict(viscous=FRICTION_ID["viscous"], coulomb=FRICTION_ID
            R=[ENCODER_RESOLUTION**2 / 12] * 2,  # rad^2, theta, alpha
            P0_std=[ENCODER_RESOLUTION / 12**0.5] * 2 + [1.0, 1.0],   # rad, rad, rad/s, rad/s
            # An unknown push on the pendulum's joint as a fifth state, fading as a first-order Gauss-Markov process
-           # [31, 25] (estimator.ekf). Tried 2026-11-08 against taps with an earlier update (FINDINGS.md): no push size
-           # worked for both controllers. Not retried with the present one: off.
+           # [31, 25] (estimator.ekf). Off: with it the NMPC keeps the pendulum, but the rates' estimates and the torque get
+           # noisier (2026-12-25, FINDINGS.md); with an earlier update no push size worked for both controllers.
            disturbance=dict(on=False, tau=0.05, std=0.005),     # s, N m
            # The pendulum's length as a further state, a factor of PLANT's at the same mass, constant and starting at 1
            # with standard deviation std, not updated within `hold` of upright (estimator.ekf); off: the length is taken
@@ -137,7 +137,9 @@ EKF = dict(friction_arm=dict(viscous=FRICTION_ID["viscous"], coulomb=FRICTION_ID
 # squared rates, 0 as in the PID tuner's cost; [27] weighs each rate 1/500 of the pendulum's angle. terminal: weight,
 # beta, times the LQR's cost to go from the last predicted state, 0 for none, as the horizon alone can do [26]; 1 is the
 # LQR's own cost, more makes up for the finite reach of the linear model [25]; constraint: that state must lie where the
-# LQR's law meets the torque's limits. control_horizon: only the torques before it are free, the later ones repeat the
+# LQR's law meets the torque's limits. disturbance: predict with the EKF's estimate of the disturbance, where it makes
+# one, fading as in the EKF; off: the torque gets noisier and some solves of the swing-up take hundreds of iterations
+# (2026-12-25, FINDINGS.md). control_horizon: only the torques before it are free, the later ones repeat the
 # last of them [34]; None: the whole horizon. u_min, u_max: the input's limits, inside the cap every controller shares.
 # rate: limits on the torque's change per sample, off; their values are the change r_change is made from, only a place
 # to start from. IPOPT [14] to convergence every sample, exact Hessian. arm, pendulum: the limits of the two angles,
@@ -163,6 +165,7 @@ NMPC = dict(period=0.005,                                   # s, multiple of DT
             soft=dict(on=False, linear=1e5,                 # 1/rad
                       quadratic=3282.81),                   # 1/rad^2: 1 / (1 deg)^2
             terminal=dict(weight=0.0, constraint=False),
+            disturbance=False,
             friction_arm=EKF["friction_arm"], friction_pend=EKF["friction_pend"],
             preview=False,
             ipopt=dict(tol=1e-7, max_iter=3000, print_level=0, sb="yes"),

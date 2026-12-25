@@ -170,6 +170,9 @@ class Config(Settings):
     nmpc_terminal_set = _switch(c.NMPC["terminal"]["constraint"], "NMPC", "Terminal constraint",
                                 "The last predicted state must lie where the LQR law meets the torque's limits. "
                                 "Switching it compiles the solver again.", needs=_NMPC)
+    nmpc_disturbance = _switch(c.NMPC["disturbance"], "NMPC", "Predict with the estimated disturbance",
+                               "The EKF's, fading with its time constant. Switching it compiles the solver again.",
+                               needs=_NMPC | _when(ekf_push=[True]))
 
     ekf_q_arm = _number(c.EKF["Q_c"][0], "EKF", "Arm process noise Q", "(N m)² s", low=0, needs=_EKF)
     ekf_q_pendulum = _number(c.EKF["Q_c"][1], "EKF", "Pendulum process noise Q", "(N m)² s", low=0, needs=_EKF)
@@ -279,8 +282,10 @@ def _controller(cfg):
         rate=dict(on=cfg.nmpc_rate, min=cfg.nmpc_rate_min, max=cfg.nmpc_rate_max), **_output_limits(cfg),
         soft=dict(on=cfg.nmpc_soft, linear=cfg.nmpc_soft_linear, quadratic=cfg.nmpc_soft_quadratic),
         terminal=dict(weight=cfg.nmpc_terminal_weight, constraint=cfg.nmpc_terminal_set),
+        disturbance=cfg.nmpc_disturbance and cfg.sees == "EKF" and cfg.ekf_push,
         preview=cfg.nmpc_preview),
-        dt=c.DT, length=cfg.sees == "EKF" and cfg.ekf_length, reference=_reference(cfg))
+        dt=c.DT, length=cfg.sees == "EKF" and cfg.ekf_length, push_tau=cfg.ekf_push_tau,
+        reference=_reference(cfg))
 
 
 def _estimator(cfg):
@@ -331,6 +336,8 @@ def run(cfg):
         rms = np.rad2deg(np.sqrt(np.mean(estimates["error"]**2, axis=0)))
         numbers |= dict(zip(("rms_theta", "rms_alpha", "rms_theta_rate", "rms_alpha_rate"), rms),
                         nees_inside=estimates["nees_inside"], nis_inside=estimates["nis_inside"])
+        if cfg.ekf_push:
+            kept |= dict(d_hat=estimates["x_hat"][:, 4])
         if cfg.ekf_length:
             kept |= dict(length=estimates["x_hat"][:, -1], length_std=np.sqrt(estimates["P"][:, -1, -1]))
             if len(u):                                              # a blow-up in the first sample leaves no estimate
@@ -427,6 +434,7 @@ class Record(_Record):
     nis: np.ndarray | None = None
     nees_bounds: np.ndarray | None = None       # (2,) the two-sided 95% bounds of each
     nis_bounds: np.ndarray | None = None
+    d_hat: np.ndarray | None = None             # (n,) with the estimated disturbance: the EKF's estimate of d
     length: np.ndarray | None = None            # (n,) with the learnt length: the factor on it, and its std
     length_std: np.ndarray | None = None
     solve_at: np.ndarray | None = None          # (S,) with the NMPC, per solve: when, IPOPT's iterations, the cost
@@ -489,6 +497,9 @@ class Record(_Record):
                 charts.append(line(name, title, values[1:], Quantity(name, title), _ESTIMATION, at=held[1:], y_log=True,
                                    refs=tuple((f"{side} 95% bound of {title} [-]", float(value))
                                               for side, value in zip(("Lower", "Upper"), bounds, strict=True))))
+        if self.d_hat is not None and len(held):
+            charts.append(Series("disturbance", held, y_label="Disturbance d [N m]", x_quantity=TIME, group=_DISTURBANCE,
+                                 title="Estimated disturbance", traces=(("Estimate", self.d_hat), ("True", self.d))))
         if self.length is not None and len(held):
             charts.append(line("learnt-length", "Length factor", self.length, LENGTH, _ESTIMATION, at=held,
                                refs=(("True length factor [-]",
