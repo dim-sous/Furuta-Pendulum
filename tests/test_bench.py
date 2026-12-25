@@ -11,7 +11,7 @@ from runlab.testing import check_project
 import bench
 
 RUNS = {
-    "ekf": ["ekf_push=true", "ekf_length=true", "tap_size=0.005", "l_pend=0.15", "motor=0.9"],
+    "ekf": ["ekf_push=true", "ekf_length=true", "tap_size=0.005", "l_pend=0.15", "motor=0.9", "theta_ref=5"],
     "unbalanced": ["controller=PID", "tap_size=5"],
     "blown-up": ["controller=PID", "tap_size=1e6"]}
 
@@ -43,6 +43,13 @@ def test_a_tap_lasts_as_long_as_its_setting_says(start):
 def test_a_tap_between_two_samples_is_refused():
     with pytest.raises(ValueError, match="not a multiple"):
         _run(tap_size=0.001, tap_length=0.0005)
+
+
+def test_the_arm_goes_to_its_reference_from_the_step_on():
+    record = _run(controller="PID", alpha0=180, theta_ref=30, theta_ref_time=0.5, duration=4)
+    assert np.max(np.abs(record.x[record.t <= 0.5, 0])) < 1e-6
+    assert np.rad2deg(record.x[-1, 0]) == pytest.approx(30, abs=1)
+    assert record.numbers["upright_for_good"] == 0          # the pendulum's lean for the step is no failure to settle
 
 
 def test_a_run_that_blows_up_is_not_upright_for_good():

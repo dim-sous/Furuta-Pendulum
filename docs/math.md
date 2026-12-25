@@ -164,12 +164,13 @@ combination of $\tau(\omega)\thinspace \omega \ge 0$ terms.
 
 ## 3. PID control
 
-Two PIDs, summed: one holds the pendulum upright, the other holds the arm at $\theta = 0$. Every 1 ms (`DT`)
+Two PIDs, summed: one holds the pendulum upright, the other holds the arm at its reference $\theta_{ref}$, 0 unless
+a run steps it (`config.REFERENCE`). Every 1 ms (`DT`)
 the controller reads the state and sets a torque that is held until the next sample:
 
 ```math
 \begin{aligned}
-e_k &= \mathrm{wrap}(\pi - \alpha_k),\qquad e_{a,k} = \mathrm{wrap}(0 - \theta_k)\qquad \in [-\pi, \pi),
+e_k &= \mathrm{wrap}(\pi - \alpha_k),\qquad e_{a,k} = \mathrm{wrap}(\theta_{ref,k} - \theta_k)\qquad \in [-\pi, \pi),
 \\ v_k &= K_p\, e_k - K_d\, \dot\alpha_k + K_{p,a}\, e_{a,k} - K_{d,a}\, \dot\theta_k + I_k,
  \qquad u_k = \mathrm{sat}_{u_{max}}(v_k),
 \\ I_{k+1} &= I_k + (K_i\, e_k + K_{i,a}\, e_{a,k})\,\Delta t
@@ -462,7 +463,7 @@ One law swings the pendulum up from hanging rest and balances it, with no switch
 $u_{-1}$ it applied the sample before,
 
 ```math
-\min_{u_0, \dots, u_{N-1}} \;\Delta \sum_{k=0}^{N-1} \left[ q_\alpha\, 2(1 + \cos\alpha_k) + q_\theta\, 2(1 - \cos\theta_k)
+\min_{u_0, \dots, u_{N-1}} \;\Delta \sum_{k=0}^{N-1} \left[ q_\alpha\, 2(1 + \cos\alpha_k) + q_\theta\, 2(1 - \cos(\theta_k - \theta_{ref,k}))
 + q_{\dot\alpha}\, \dot\alpha_k^2 + q_{\dot\theta}\, \dot\theta_k^2 + r\, u_k^2 + r_\Delta (u_k - u_{k-1})^2 \right]
 ```
 
@@ -501,6 +502,10 @@ and applies $u_0$ for the next 5 ms; the plant and the EKF keep their 1 ms step.
   sample (the full range in about 10 ms) penalizes chatter. The weights on the squared rates, $q_{\dot\alpha}$ and
   $q_{\dot\theta}$ [s²/rad²], are 0 by default, which leaves their terms out, as in the PID tuner's cost; [27] weighs
   each rate 1/500 of the pendulum's angle.
+- **Arm reference** $\theta_{ref,k}$: the present value, $\theta_{ref}(t)$, over the whole horizon, or with the preview on
+  its future values, $\theta_{ref}(t + k\Delta)$. The preview is off by default, since the PID cannot look ahead either.
+  The form stops at ±179°: half a turn from the reference the term's slope is 0, as the pendulum's is hanging, so at
+  rest there the arm does not move.
 - **No terminal cost or constraint**: stability then rests on the horizon being long enough [26].
 - **Solver.** Multiple shooting [24]: the predicted states are unknowns too, tied by the dynamics. IPOPT [14]
   solves each problem to convergence (tolerance 1e-7) with the exact Hessian. CasADi [2] compiles the problem's

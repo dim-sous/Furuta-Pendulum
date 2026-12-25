@@ -8,6 +8,15 @@ the top of `CLAUDE.md`) is an entry here.
 The entries before 2026-12-23 were gathered that day from the earlier `CLAUDE.md`, the log and
 Claude's notes, with the dates written there.
 
+## 2026-12-25 — The arm follows a reference
+
+- **Decision:** a run can step the arm's reference, from 0 to an angle at a set time, and every controller with feedback
+  follows it. The NMPC predicts with the present reference over its horizon; a switch, off by default, gives it the
+  future values instead.
+- **Stated by:** the developer, choosing from options: the PID and the NMPC both, so that they are compared on the same
+  task; the preview as a switch.
+- **Where:** `config.py`, `REFERENCE` and `NMPC`; `control.py`; `bench.py`; `docs/math.md`, sections 3 and 10.
+
 ## 2026-12-25 — Five more settings for the NMPC, one branch each
 
 - **Decision:** the NMPC gets, in this order, weights on the angular velocities, an arm reference, limits on the

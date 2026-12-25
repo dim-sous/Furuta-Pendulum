@@ -36,7 +36,7 @@ def rollout(jit_dir):
     f, P = model.dynamics(T["friction"])
     step = model.rk4_step(f, P, c.DT, c.RK4_SUBSTEPS)
     z, gains = ca.SX.sym("z", 6), ca.SX.sym("gains", 6)
-    u, integral, errors = control.pid_step(z[:4], z[4], gains, c.DT, T["cap"])
+    u, integral, errors = control.pid_step(z[:4], 0, z[4], gains, c.DT, T["cap"])
     cost = ((errors[0] / T["max_pendulum_error"]) ** 2 + (errors[1] / T["max_arm_error"]) ** 2
             + (u / T["max_torque"]) ** 2) * c.DT
     sample = ca.Function("sample", [z, gains], [ca.vertcat(step(z[:4], u, 0)[0], integral, z[5] + cost)],
