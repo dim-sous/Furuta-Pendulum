@@ -120,6 +120,10 @@ class Config(Settings):
                               "again.", low=0, needs=_NMPC)
     nmpc_q_arm = _number(c.NMPC["q_arm"], "NMPC", "Weight Q_θ, arm angle", "1/rad²",
                          "Times 2(1 − cos θ): near 0, the squared angle.", low=0, needs=_NMPC)
+    nmpc_q_pendulum_rate = _number(c.NMPC["q_pendulum_rate"], "NMPC", "Weight Q_α̇, pendulum rate", "s²/rad²", "Times α̇².",
+                                   low=0, needs=_NMPC)
+    nmpc_q_arm_rate = _number(c.NMPC["q_arm_rate"], "NMPC", "Weight Q_θ̇, arm rate", "s²/rad²", "Times θ̇².", low=0,
+                              needs=_NMPC)
     nmpc_r = _number(c.NMPC["r"], "NMPC", "Weight R, torque", "1/(N m)²", "Times u².", low=0, needs=_NMPC)
     nmpc_r_change = _number(c.NMPC["r_change"], "NMPC", "Weight RΔ, torque change", "1/(N m)²",
                             "Times the squared change of u from the sample before.", low=0, needs=_NMPC)
@@ -220,7 +224,8 @@ def _controller(cfg):
         return control.swing_up(gains, cfg.swing_k, np.deg2rad(cfg.swing_enter), np.deg2rad(cfg.swing_leave), c.DT)
     return control.nmpc(**c.NMPC | dict(
         period=cfg.nmpc_period, substeps=cfg.nmpc_substeps, horizon=cfg.nmpc_horizon,
-        control_horizon=cfg.nmpc_control_horizon, q_pendulum=cfg.nmpc_q_pendulum, q_arm=cfg.nmpc_q_arm, r=cfg.nmpc_r,
+        control_horizon=cfg.nmpc_control_horizon, q_pendulum=cfg.nmpc_q_pendulum, q_arm=cfg.nmpc_q_arm,
+        q_pendulum_rate=cfg.nmpc_q_pendulum_rate, q_arm_rate=cfg.nmpc_q_arm_rate, r=cfg.nmpc_r,
         r_change=cfg.nmpc_r_change, u_min=cfg.nmpc_u_min, u_max=cfg.nmpc_u_max,
         rate=dict(on=cfg.nmpc_rate, min=cfg.nmpc_rate_min, max=cfg.nmpc_rate_max)),
         dt=c.DT, length=cfg.sees == "EKF" and cfg.ekf_length)

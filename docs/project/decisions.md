@@ -8,6 +8,18 @@ the top of `CLAUDE.md`) is an entry here.
 The entries before 2026-12-23 were gathered that day from the earlier `CLAUDE.md`, the log and
 Claude's notes, with the dates written there.
 
+## 2026-12-25 — Five more settings for the NMPC, one branch each
+
+- **Decision:** the NMPC gets, in this order, weights on the angular velocities, an arm reference, limits on the
+  outputs, a terminal cost and constraint, and the disturbance that the EKF estimates. Each is off by default and
+  must leave the default run unchanged. It goes on from the three steps of 2026-12-23, below: the terminal cost is
+  computed from the weights and the reference, so it comes after them. The solver that does not converge (#20)
+  waits; the CPU time is an issue of its own (#26).
+- **Stated by:** the developer: "forget step 1, it is just an observation, there is no clear plan to fix it yet.
+  Lets plan and build steps 2-6"; the order chosen from options.
+- **Where:** the first, `control.py`, `nmpc`; `config.py`, `NMPC`; `bench.py`; `docs/math.md`, section 10. The
+  others come with their branches.
+
 ## 2026-12-23 — The NMPC's weights are typed as weights
 
 - **Decision:** the form and `config.NMPC` hold the cost's weights themselves (Q_α, Q_θ, R, RΔ), no longer the
