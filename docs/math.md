@@ -474,9 +474,9 @@ nothing in the record alone says which $Q_c$ to assume, so step 1 remains the es
 
 ## 10. Nonlinear MPC
 
-One law swings the pendulum up from hanging rest and balances it, with no switching (`control.nmpc`, settings
-`config.NMPC`). Every $\Delta$ = 5 ms it solves, from the state it sees ($x$, or the EKF's $\hat x$) and the torque
-$u_{-1}$ it applied the sample before,
+One law swings the pendulum up from hanging rest and balances it, with no switching (`control.nmpc`; its OCP and its
+solvers, `ocp.py`; settings `config.NMPC`). Every $\Delta$ = 5 ms it solves, from the state it sees ($x$, or the EKF's
+$\hat x$) and the torque $u_{-1}$ it applied the sample before,
 
 ```math
 \min_{u_0, \dots, u_{N-1}} \;\Delta \sum_{k=0}^{N-1} \left[ q_\alpha\, 2(1 + \cos\alpha_k) + q_\theta\, 2(1 - \cos(\theta_k - \theta_{ref,k}))
@@ -584,50 +584,76 @@ and applies $u_0$ for the next 5 ms; the plant and the EKF keep their 1 ms step.
     model's higher orders decide, and a factor above 1 leaves room for them [25, eqs. (2.22)–(2.24)]. That was tested at
     points of the set, not proved (`FINDINGS.md`, 2026-12-25). With $\beta$ large enough, the constraint holds without
     being asked for [25, §2.6].
-- **Solver.** Multiple shooting [24]: the predicted states are unknowns too, tied by the dynamics. IPOPT [14]
-  solves each problem to convergence (tolerance 1e-7) with the exact Hessian. CasADi [2] compiles the problem's
-  functions to C once (gcc, about 3 s) and caches the library in the system's temporary folder. The first
-  solve starts from states on a straight line to the nearest upright within the limits, at rest, torque 0 [30], which
-  picks the swing direction (at hanging rest the cost is flat by symmetry). Every later solve starts from the previous
-  solution shifted by one sample, multipliers included, with a small initial barrier parameter, so IPOPT warm-
-  starts near it: about 3 iterations per sample once the swing-up is under way.
-- **Real-time iteration**, the setting `solver` at "RTI"; IPOPT is the default and the reference. Only the first OCP is
-  solved to convergence, by IPOPT. At each later sampling instant the plan takes one full step of sequential quadratic
-  programming [36, §3], from the previous plan shifted by one sampling time [38, Algorithm 3].
-  - *The QP.* With $z_k = (x_k, u_{k-1}, u_k)$, the shifted plan $\bar x_k, \bar u_k$ and the steps
-    $\delta z_k = z_k - \bar z_k$,
+- **The OCP is written once** (`ocp.problem`), with no solver in it, and each solver takes it from there: a term of the
+  cost or a constraint is stated in one place, and every solver has it.
+  - *Multiple shooting* [24]: the predicted states are unknowns too, tied by the dynamics. It is written stage after
+    stage. The state of stage $k$ is $(x_k, u_{k-1})$: the torque before is carried as a fifth state, so that the penalty
+    and the limits on the torque's change stay inside one stage, the form a structured QP solver takes [37]. The unknowns
+    $w$ are, for each stage, that state, the torque $u_k$ for $k < N_c$ and the slacks $\varepsilon_k$ for $k \ge 1$; from
+    $N_c$ on a stage applies the torque it carries.
+  - *The cost* is kept as a sum of squares, $\tfrac12\thinspace y^T W y + q^T w$. With
+    $2(1 - \cos\phi) = \sin^2\phi + (1 - \cos\phi)^2$ each stage's is $\Delta\thinspace y_k^T W_k\thinspace y_k$,
+    $y_k = (\sin(\theta - \theta_{ref}),\ 1 - \cos(\theta - \theta_{ref}),\ \sin\alpha,\ 1 + \cos\alpha,\ \dot\theta,\ \dot\alpha,\ u_k,\ u_k - u_{k-1})$;
+    $\beta V_f$ and the slacks' squares are sums of squares as they stand, and $q$ holds the slacks' linear price. From
+    this one expression come IPOPT's objective, the Hessian of the real-time iteration and the LQR's $Q$, $S$ and $R$
+    above, which are half its second derivatives at the upright.
+  - *The constraints* are $g_{min} \le g(w) \le g_{max}$, each stage's dynamics and then its limits, and
+    $w_{min} \le w \le w_{max}$: the given $x_0$ and $u_{-1}$, the torque's limits, the hard limits on the angles, and
+    $\varepsilon_k \ge 0$.
+  - *The first initial guess:* states on a straight line to the nearest upright within the limits, at rest, torque 0
+    [30], which picks the swing direction (at hanging rest the cost is flat by symmetry).
+  - `tests/test_nmpc.py` holds the OCP to the formulas of this section, worked out with numpy at a random point: the
+    solvers share the OCP, so comparing them cannot see a mistake in it.
+- **Solvers** (`ocp.SOLVERS`), the setting `solver`. IPOPT is the default and the reference.
+  - *IPOPT* [14] solves every OCP to convergence (tolerance 1e-7) with the exact Hessian. CasADi [2] compiles the OCP's
+    functions to C once (gcc, about 3 s) and caches the library in the system's temporary folder. Every OCP after the
+    first starts from the previous solution shifted by one sampling time, multipliers included, with a small initial
+    barrier parameter, so IPOPT warm-starts near it: about 3 iterations per OCP once the swing-up is under way.
+  - *Real-time iteration* ("RTI"). Only the first OCP is solved to convergence, by IPOPT. At each later sampling instant
+    the plan takes one full step of sequential quadratic programming [36, §3], from the previous plan shifted by one
+    sampling time [38, Algorithm 3].
+    - *The QP.* With $\bar w$ the shifted plan, $\delta w = w - \bar w$, and $y$, $g$ and their derivatives taken at
+      $\bar w$,
 
-    ```math
-    \begin{aligned}
-    \min_{\delta z} \;& \sum_{k=0}^{N} \tfrac12\, \delta z_k^T H_k\, \delta z_k + g_k^T\, \delta z_k \\
-    \text{s.t.}\;& \delta x_0 = x - \bar x_0, \qquad
-    \delta x_{k+1} = \frac{\partial F}{\partial x} \delta x_k + \frac{\partial F}{\partial u} \delta u_k
-    + F(\bar x_k, \bar u_k) - \bar x_{k+1}, \\
-    & u_{min} - \bar u_k \le \delta u_k \le u_{max} - \bar u_k .
-    \end{aligned}
-    ```
+      ```math
+      \begin{aligned}
+      \min_{\delta w} \;& \tfrac12\, \delta w^T H\, \delta w + (J^T W y + q)^T \delta w \\
+      \text{s.t.}\;& g_{min} \le g + \frac{\partial g}{\partial w}\, \delta w \le g_{max}, \qquad
+      w_{min} \le \bar w + \delta w \le w_{max} .
+      \end{aligned}
+      ```
 
-    The torque before, $u_{k-1}$, is a fifth state, so that the cost couples no two stages.
-  - *The Hessian* is the Gauss-Newton one [36, §2.2], which the cost allows as a sum of squares: with
-    $2(1 - \cos\phi) = \sin^2\phi + (1 - \cos\phi)^2$ each stage cost is $\Delta\, y_k^T W y_k$,
-    $y_k = (\sin(\theta - \theta_{ref}),\ 1 - \cos(\theta - \theta_{ref}),\ \sin\alpha,\ 1 + \cos\alpha,\ \dot\theta,\ \dot\alpha,\ u_k,\ u_k - u_{k-1})$.
-    With $J_k = \partial y_k / \partial z_k$, $H_k = 2 \Delta J_k^T W J_k$ and $g_k = 2 \Delta J_k^T W y_k$. $\beta V_f$, a sum of
-    squares as it stands, is treated the same way. The gradient is exact, so the iteration, repeated on one OCP, can only
-    end at a point that meets the OCP's first-order conditions: `tests/test_nmpc.py` holds it to IPOPT's optimum.
-  - *The solver of the QP* is HPIPM [37], an interior-point method whose cost grows linearly with $N$.
-  - *No split.* In [36] most of the work is done before the state is known. Here all of it is done at the sampling instant,
-    so the reference and the state in the QP are the present ones.
-  - *It follows one local optimum:* a single step does not leave a poor plan that the first OCP found, where IPOPT
-    sometimes does. With $\beta$ = 1 and the pendulum starting at rest at 90° it balances the pendulum and never brings the arm
-    back (`FINDINGS.md`, 2026-12-26).
-  - *Not there yet:* a control horizon, limits on the torque's change and on the angles, the terminal constraint, and the
-    EKF's length and disturbance in the prediction. Such a run is refused.
-- **Failures.** A solve that does not converge is reported as a failed check with IPOPT's or HPIPM's status; from then on
-  the controller gives NaN, so the run blows up there and is plotted up to that moment.
-- **CPU time** on a laptop, one core, with the EKF, for one OCP after the first: with IPOPT 6.7 ms on average and up to
-  28 ms, with the real-time iteration 1.35 and up to 3.6 ms, the median of five runs. In a single run 1 to 3 % of the
-  latter still take over 5 ms (`FINDINGS.md`, 2026-12-26). The first OCP, IPOPT's in both, takes about 0.1 s from hanging
-  rest.
+      CasADi derives it from the OCP, so every term and constraint of the OCP is in it.
+    - *The Hessian* is the Gauss-Newton one [36, §2.2], $H = J^T W J$ with $J = \partial y / \partial w$, which the cost
+      allows as a sum of squares. The gradient is exact, so the iteration, repeated on one OCP, can only end at a point
+      that meets the OCP's first-order conditions: `tests/test_nmpc.py` holds it to IPOPT's optimum.
+    - *What that Hessian leaves out* is the curvature of the constraints. Only the terminal constraint has any: it is
+      the one inequality that is nonlinear in $w$, and it is taken as every other constraint, with no rule of its own.
+      Where it was active, its multiplier 1.4 to 1.6 times $\beta$, the step repeated on one OCP moved away from
+      IPOPT's plan: its contraction rate there, the spectral radius of $I - H_r^{-1} L_r$ with $L$ the exact Hessian of
+      the Lagrangian and both reduced to the null space of the active constraints, was 1.3 to 1.6, and 0.4 to 0.7 with
+      the constraint's curvature times its multiplier added to $H$. Where the terminal constraint was not active, the
+      iteration converged. In five closed loops with the terminal constraint no OCP failed; the cost was within 0.4 %
+      of IPOPT's in four of them and 1.6 % above it in one (`FINDINGS.md`, 2026-12-26).
+    - *The solver of the QP* is a setting, one of CasADi's by its name. The default is HPIPM [37], an interior-point
+      method whose cost grows linearly with $N$; it is given the stages' sizes. qpOASES, an active-set method, ends at
+      the same plans, about 50 times slower at $N$ = 50 (`tests/test_nmpc.py`).
+    - *No split.* In [36] most of the work is done before the state is known. Here all of it is done at the sampling
+      instant, so the reference and the state in the QP are the present ones.
+    - *It follows one local optimum:* a single step does not leave a poor plan that the first OCP found, where IPOPT
+      sometimes does. With $\beta$ = 1 and the pendulum starting at rest at 90° it balances the pendulum and never brings
+      the arm back (`FINDINGS.md`, 2026-12-26).
+    - *It takes each step whole:* there is no line search. With the pendulum 15 % shorter than the model's, and in one
+      run of three after a tap with the torque within -20 and 50 mN m, the steps grew from one sampling instant to the
+      next until the plan was no longer finite, where IPOPT went on (`FINDINGS.md`, 2026-12-26).
+- **Failures.** An OCP that is not solved is reported as a failed check with its solver's status; from then on the
+  controller gives NaN, so the run blows up there and is plotted up to that moment.
+- **CPU time** on a laptop, one core, with the EKF, for one OCP after the first, the solver's whole call with what it
+  keeps for the next start: with IPOPT 6.9 ms on average and up to 24 ms, with the real-time iteration 1.4 and up to
+  3.3 ms, the median of five runs. In a single run 1 to 2 % of the latter still take over 5 ms. With constraints active
+  the real-time iteration took 1.7 to 2.6 ms on average in four cases, and up to 0.6 % of those medians were over 5 ms.
+  Written once, in stage form, the OCP takes 7 to 8 % more of that time than one written for each solver did
+  (`FINDINGS.md`, 2026-12-26). The first OCP, IPOPT's in both, takes about 0.1 s from hanging rest.
 
 ## References
 

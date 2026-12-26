@@ -8,6 +8,28 @@ the top of `CLAUDE.md`) is an entry here.
 The entries before 2026-12-23 were gathered that day from the earlier `CLAUDE.md`, the log and
 Claude's notes, with the dates written there.
 
+## 2026-12-26 — One OCP, any solver
+
+- **Decision:** the NMPC's OCP is written once, in `ocp.py`, with no solver in it. A solver is an entry of one list,
+  `SOLVERS`: it takes the OCP and gives the plan. The real-time iteration's QP is derived from that OCP by CasADi, and so
+  are the matrices of the LQR behind the terminal cost; nothing of the OCP is written a second time. The controller,
+  `control.nmpc`, keeps the sampling, the references and the records, and never asks which solver it has. The real-time
+  iteration now takes every setting of the OCP, the terminal constraint included, with no rule of its own for any of
+  them: where it fails, it fails as every OCP does, with a failed check. It replaces, in the entry below, "The settings
+  it does not have yet are refused."
+- **Stated by:** the developer, on finding the OCP written once for IPOPT and once more, by hand, as the QP: "Why is the
+  solver tied with the ocp? The shape and form of the ocp should not matter whether I use ipopt, gurobi or smth else."
+  And: "Two solvers do not require two controllers or two OCPs the same way we dont have a different copy for each
+  different constraint set." Asked what to do with the other places of the same kind that a search then found, the
+  developer chose to file them as issues (#39 to #43) and to take the OCP first. On the terminal constraint, which the
+  branch at first had the real-time iteration refuse because its Hessian has none of a constraint's curvature: "Ideally,
+  the code and work flow should be the same and errors should be loud. If RTI fails with terminal constraint on then
+  that's fine. I prefer it over adding a hyper specific rule".
+- **Why:** a new constraint or term of the cost was written in up to six places, and a second solver had brought a second
+  copy of the OCP that lacked six of its settings.
+- **Where:** `ocp.py`; `control.py`, `nmpc`; `config.py`, `NMPC["options"]`; `bench.py`; `tests/test_nmpc.py`;
+  `docs/math.md`, section 10. What was measured is in `FINDINGS.md`, 2026-12-26.
+
 ## 2026-12-26 — The NMPC can use the real-time iteration
 
 - **Decision:** a second solver for the NMPC, the real-time iteration: the first OCP to convergence with IPOPT, then one

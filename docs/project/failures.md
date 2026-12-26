@@ -20,4 +20,4 @@ Every tag written here is cited by its rule, and every tag cited is written here
   process under a memory cap of its own (4 GB), on 7.8 GB. Every running job was lost and `/tmp` was
   wiped. Likely cause, not measured: several processes compiling the NMPC at once, about 2 GB per gcc.
 - **Rule:** a batch runs inside one memory cap for all its processes, at most 6 at a time (`CLAUDE.md`,
-  "How we work"). The NMPC also compiles one at a time since, under a lock (`control.py`, `_compiled`).
+  "How we work"). The NMPC also compiles one at a time since, under a lock (`ocp.py`, `_compiled`).

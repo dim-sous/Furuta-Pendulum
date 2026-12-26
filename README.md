@@ -102,6 +102,7 @@ every push to it (`.github/workflows/checks.yml`).
 | `bench.py` | the simulation on RunLab: its settings, its run, its key numbers and charts |
 | `model.py` | the plant: kinematics, Lagrangian, equations of motion, friction, RK4 step |
 | `control.py` | controllers (`open_loop`, `pid`, `swing_up`, `nmpc`) and the PID law shared with the tuner |
+| `ocp.py` | the NMPC's optimal control problem, written once, and the solvers that take it (IPOPT, real-time iteration) |
 | `estimator.py` | the extended Kalman filter on the encoder angles |
 | `run.py` | simulation loop and checks |
 | `tune.py` | PID gain tuning by optimization |
@@ -109,7 +110,7 @@ every push to it (`.github/workflows/checks.yml`).
 | `viz.py` | the 3D scene, and the figures of the friction identification |
 | `docs/math.md` | model, numerics and controllers, with references |
 | `docs/project/` | the decisions and why; what went wrong |
-| `tests/` | the checks on the documents, the linter, the energies written by hand, the real-time iteration, and the bench |
+| `tests/` | the checks on the documents, the linter, the energies written by hand, the NMPC's OCP and its real-time iteration, and the bench |
 | `media/` | the GIF above |
 
 Each kind of information has one home; the table opens `CLAUDE.md`.
