@@ -151,7 +151,9 @@ EKF = dict(friction_arm=dict(viscous=FRICTION_ID["viscous"], coulomb=FRICTION_ID
 # cannot look ahead either. ipopt_warm: the options added from the second solve on, which starts from the previous
 # solution and its multipliers; with a small initial barrier parameter IPOPT stays near that start (measured 2026-11-08:
 # about 3 iterations per sample once the swing-up is under way, 10-65 in its first 0.2 s, against 24-88 without).
-NMPC = dict(period=0.005,                                   # s, multiple of DT
+# solver: "IPOPT", or "RTI", the real-time iteration [36]: IPOPT for the first OCP only, then one iteration for each.
+NMPC = dict(solver="IPOPT",
+            period=0.005,                                   # s, multiple of DT
             substeps=3,                                     # RK4 steps per period
             horizon=0.5,                                    # s, multiple of period
             control_horizon=None,                           # s, multiple of period, at most the horizon

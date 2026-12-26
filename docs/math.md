@@ -591,9 +591,43 @@ and applies $u_0$ for the next 5 ms; the plant and the EKF keep their 1 ms step.
   picks the swing direction (at hanging rest the cost is flat by symmetry). Every later solve starts from the previous
   solution shifted by one sample, multipliers included, with a small initial barrier parameter, so IPOPT warm-
   starts near it: about 3 iterations per sample once the swing-up is under way.
-- **Failures.** A solve that does not converge is reported as a failed check with IPOPT's status; from then on
+- **Real-time iteration**, the setting `solver` at "RTI"; IPOPT is the default and the reference. Only the first OCP is
+  solved to convergence, by IPOPT. At each later sampling instant the plan takes one full step of sequential quadratic
+  programming [36, §3], from the previous plan shifted by one sampling time [38, Algorithm 3].
+  - *The QP.* With $z_k = (x_k, u_{k-1}, u_k)$, the shifted plan $\bar x_k, \bar u_k$ and the steps
+    $\delta z_k = z_k - \bar z_k$,
+
+    ```math
+    \begin{aligned}
+    \min_{\delta z} \;& \sum_{k=0}^{N} \tfrac12\, \delta z_k^T H_k\, \delta z_k + g_k^T\, \delta z_k \\
+    \text{s.t.}\;& \delta x_0 = x - \bar x_0, \qquad
+    \delta x_{k+1} = \frac{\partial F}{\partial x} \delta x_k + \frac{\partial F}{\partial u} \delta u_k
+    + F(\bar x_k, \bar u_k) - \bar x_{k+1}, \\
+    & u_{min} - \bar u_k \le \delta u_k \le u_{max} - \bar u_k .
+    \end{aligned}
+    ```
+
+    The torque before, $u_{k-1}$, is a fifth state, so that the cost couples no two stages.
+  - *The Hessian* is the Gauss-Newton one [36, §2.2], which the cost allows as a sum of squares: with
+    $2(1 - \cos\phi) = \sin^2\phi + (1 - \cos\phi)^2$ each stage cost is $\Delta\, y_k^T W y_k$,
+    $y_k = (\sin(\theta - \theta_{ref}),\ 1 - \cos(\theta - \theta_{ref}),\ \sin\alpha,\ 1 + \cos\alpha,\ \dot\theta,\ \dot\alpha,\ u_k,\ u_k - u_{k-1})$.
+    With $J_k = \partial y_k / \partial z_k$, $H_k = 2 \Delta J_k^T W J_k$ and $g_k = 2 \Delta J_k^T W y_k$. $\beta V_f$, a sum of
+    squares as it stands, is treated the same way. The gradient is exact, so the iteration, repeated on one OCP, can only
+    end at a point that meets the OCP's first-order conditions: `tests/test_nmpc.py` holds it to IPOPT's optimum.
+  - *The solver of the QP* is HPIPM [37], an interior-point method whose cost grows linearly with $N$.
+  - *No split.* In [36] most of the work is done before the state is known. Here all of it is done at the sampling instant,
+    so the reference and the state in the QP are the present ones.
+  - *It follows one local optimum:* a single step does not leave a poor plan that the first OCP found, where IPOPT
+    sometimes does. With $\beta$ = 1 and the pendulum starting at rest at 90° it balances the pendulum and never brings the arm
+    back (`FINDINGS.md`, 2026-12-26).
+  - *Not there yet:* a control horizon, limits on the torque's change and on the angles, the terminal constraint, and the
+    EKF's length and disturbance in the prediction. Such a run is refused.
+- **Failures.** A solve that does not converge is reported as a failed check with IPOPT's or HPIPM's status; from then on
   the controller gives NaN, so the run blows up there and is plotted up to that moment.
-- **Run time** on a laptop, one core: about 1 min for a 10 s run on the true state, about 2.5 min with the EKF.
+- **CPU time** on a laptop, one core, with the EKF, for one OCP after the first: with IPOPT 6.7 ms on average and up to
+  28 ms, with the real-time iteration 1.35 and up to 3.6 ms, the median of five runs. In a single run 1 to 3 % of the
+  latter still take over 5 ms (`FINDINGS.md`, 2026-12-26). The first OCP, IPOPT's in both, takes about 0.1 s from hanging
+  rest.
 
 ## References
 
@@ -671,3 +705,9 @@ and applies $u_0$ for the next 5 ms; the plant and the EKF keep their 1 ms step.
     a web search, not on the page.
 35. H. Chen, F. Allgöwer, "A quasi-infinite horizon nonlinear model predictive control scheme with guaranteed
     stability", *Automatica* 34(10), 1205–1217, 1998. doi:10.1016/S0005-1098(98)00073-9
+36. M. Diehl, H. G. Bock, J. P. Schlöder, "A real-time iteration scheme for nonlinear optimization in optimal feedback
+    control", *SIAM Journal on Control and Optimization* 43(5), 1714–1736, 2005. doi:10.1137/S0363012902400713
+37. G. Frison, M. Diehl, "HPIPM: a high-performance quadratic programming framework for model predictive control",
+    *IFAC-PapersOnLine* 53(2), 6563–6569, 2020. doi:10.1016/j.ifacol.2020.12.073
+38. S. Gros, M. Zanon, R. Quirynen, A. Bemporad, M. Diehl, "From linear to nonlinear MPC: bridging the gap via the
+    real-time iteration", *International Journal of Control* 93(1), 62–80, 2020. doi:10.1080/00207179.2016.1222553

@@ -98,9 +98,9 @@ def swing_up(gains, k, enter, leave, dt, reference=lambda t: 0.0):
     return controller
 
 
-def nmpc(period, substeps, horizon, control_horizon, q_pendulum, q_arm, q_pendulum_rate, q_arm_rate, r, r_change, u_min,
-         u_max, rate, arm, pendulum, soft, terminal, disturbance, friction_arm, friction_pend, preview, ipopt,
-         ipopt_warm, dt, length=False, push_tau=None, reference=lambda t: 0.0):
+def nmpc(solver, period, substeps, horizon, control_horizon, q_pendulum, q_arm, q_pendulum_rate, q_arm_rate, r,
+         r_change, u_min, u_max, rate, arm, pendulum, soft, terminal, disturbance, friction_arm, friction_pend, preview,
+         ipopt, ipopt_warm, dt, length=False, push_tau=None, reference=lambda t: 0.0):
     """Nonlinear model predictive control: one law swings the pendulum up and balances it, with no switching.
 
     It samples every `period` s, a multiple of the loop's sample period dt, and holds its torque in between.
@@ -136,7 +136,8 @@ def nmpc(period, substeps, horizon, control_horizon, q_pendulum, q_arm, q_pendul
 
     Multiple shooting: the states x_1 .. x_N are unknowns too, tied by the continuity constraints. F is built once
     and mapped over the N intervals, so the problem's graph grows linearly with N. IPOPT solves it to convergence
-    with the exact Hessian, its functions compiled to C (_compiled). The first solve (options `ipopt`) starts from
+    with the exact Hessian, its functions compiled to C (_compiled); with the `solver` "RTI" it does so for the first
+    OCP only, and each later one gets a single SQP iteration (_one_iteration). The first solve (options `ipopt`) starts from
     the states on a straight line from x to the nearest upright at rest, the arm at its reference, both inside their
     limits where a turn more or less allows it, torque 0: it picks the swing direction, as at
     hanging rest the cost is flat by symmetry. Each later solve starts from the previous solution shifted by one
@@ -160,7 +161,8 @@ def nmpc(period, substeps, horizon, control_horizon, q_pendulum, q_arm, q_pendul
                          f"+-{c.MAX_TORQUE} N m, the cap of every controller")
     if rate["on"] and not rate["min"] <= 0 <= rate["max"]:
         raise ValueError(f"NMPC: the rate limits {rate['min']} and {rate['max']} N m must hold 0 between them")
-    F = _over_a_period(period, substeps, friction_arm, friction_pend, length, disturbance).map(n)
+    F_one = _over_a_period(period, substeps, friction_arm, friction_pend, length, disturbance)
+    F = F_one.map(n)
 
     # Unknowns: the states x_0 .. x_N, the free torques and any slacks; parameters: x, u_prev, theta_ref,0 ..
     # theta_ref,N, with `length` s, with a terminal cost or constraint its weight and P, with `disturbance` its value
@@ -169,6 +171,11 @@ def nmpc(period, substeps, horizon, control_horizon, q_pendulum, q_arm, q_pendul
     lowest, highest = np.where(np.isnan(bounds), [-np.inf, np.inf], bounds).T       # of theta and alpha
     if not np.all(lowest < highest):
         raise ValueError(f"NMPC: an output's lower limit must be below its upper one, not {bounds.tolist()} rad")
+    if solver == "RTI" and (free < n or rate["on"] or np.isfinite(bounds).any() or terminal["constraint"] or length
+                            or disturbance):
+        raise ValueError("NMPC: the real-time iteration has no control horizon, no limits on the torque's change or on "
+                         "the angles, no terminal constraint, and does not predict with the EKF's length factor or "
+                         "disturbance yet; the solver IPOPT has them all")
     loose = [i for i in range(2) if soft["on"] and np.any(np.isfinite(bounds[i]))]  # the outputs with slacks
     price = [soft["linear"], soft["quadratic"]] if loose else []
     ending, level = [], np.inf
@@ -198,9 +205,15 @@ def nmpc(period, substeps, horizon, control_horizon, q_pendulum, q_arm, q_pendul
         limited += [V_f] * terminal["constraint"]
     nlp = {"x": ca.vertcat(ca.vec(X), ca.vec(chosen), *([ca.vec(slack)] if loose else [])), "p": p, "f": cost,
            "g": ca.vertcat(X[:, 0] - p[:4], ca.vec(X[:, 1:] - F(X[:, :-1], U, *d, *s)), *limited)}
-    library = _compiled(ca.nlpsol("nlp", "ipopt", nlp))
+    ipopt_nlp = ca.nlpsol("nlp", "ipopt", nlp)
+    library = _compiled([ipopt_nlp.oracle(),            # the problem itself, (x, p) -> (f, g), looked up by its name
+                         *(ipopt_nlp.get_function(name) for name in ipopt_nlp.get_function())])
     cold = ca.nlpsol("cold", "ipopt", library, {"print_time": False, "ipopt": ipopt})
     warm = ca.nlpsol("warm", "ipopt", library, {"print_time": False, "ipopt": ipopt | ipopt_warm})
+    if solver == "RTI":
+        iterate = _one_iteration(F_one, n, period, (q_arm, q_pendulum, q_arm_rate, q_pendulum_rate), r, r_change, u_min,
+                                 u_max, bool(ending))
+        objective = ca.external("nlp", library)
     m = 4 * (n + 1)                     # state unknowns, and as many equalities; the torques and their rates follow
     low, high = np.full((n + 1, 4), -np.inf), np.full((n + 1, 4), np.inf)
     if not loose:                       # hard limits bound the states themselves; x_0 is given, so it has none
@@ -236,17 +249,25 @@ def nmpc(period, substeps, horizon, control_horizon, q_pendulum, q_arm, q_pendul
             aims = [_aim(*of) for of in zip(x[:2], (refs[-1], np.pi), lowest, highest, strict=True)]
             line = np.linspace(x, [*aims, 0.0, 0.0], n + 1)
             passed = np.maximum(0, np.maximum(lowest - line[1:, :2], line[1:, :2] - highest))[:, loose]
-            solver, guess = cold, dict(x0=np.r_[line.ravel(), np.zeros(free), passed.ravel()])
+            optimizer, guess = cold, dict(x0=np.r_[line.ravel(), np.zeros(free), passed.ravel()])
         else:
-            solver, guess = warm, start
+            optimizer, guess = warm, start
         began = time.perf_counter()
-        solution = solver(**guess, p=p, lbx=lbx, ubx=ubx, lbg=lbg, ubg=ubg)
-        took, stats = time.perf_counter() - began, solver.stats()
-        solves.append((t, took, stats["iter_count"], float(solution["f"])))
+        if solver == "RTI" and start is not None:
+            w, stats = iterate(start["x0"], p)
+            took, name = time.perf_counter() - began, "HPIPM"
+            solves.append((t, took, 1, float(objective(w, p)[0])))
+        else:
+            solution = optimizer(**guess, p=p, lbx=lbx, ubx=ubx, lbg=lbg, ubg=ubg)
+            took, stats, name = time.perf_counter() - began, optimizer.stats(), "IPOPT"
+            solves.append((t, took, stats["iter_count"], float(solution["f"])))
         if not stats["success"]:
-            failures.append(f"the NMPC's solve at t = {t:.3f} s did not converge (IPOPT: "
+            failures.append(f"the NMPC's solve at t = {t:.3f} s did not converge ({name}: "
                             f"{stats['return_status']}); the controller gives NaN from there")
             u_last = np.nan
+            return u_last
+        if name == "HPIPM":             # the next iteration starts from the plan alone, without multipliers
+            start, u_last = dict(x0=_shifted(w, (4, m), (1, free))), float(w[m])
             return u_last
         w, lam_g, lam_x = (np.asarray(solution[key]).ravel() for key in ("x", "lam_g", "lam_x"))
         start = dict(x0=_shifted(w, (4, m), (1, free), (len(loose), slacks)),      # the new x_0 is the old x_1
@@ -257,6 +278,66 @@ def nmpc(period, substeps, horizon, control_horizon, q_pendulum, q_arm, q_pendul
 
     controller.failures, controller.solves = failures, solves
     return controller
+
+
+def _one_iteration(F, n, period, weights, r, r_change, u_min, u_max, terminal):
+    """The real-time iteration [36]: iterate(w, p) -> (w after one full SQP step on nmpc's OCP, HPIPM's statistics), for
+    w = (x_0 .. x_N, u_0 .. u_{N-1}) and nmpc's parameters p; `terminal` says whether p holds the terminal cost.
+
+    The step dz solves the QP of the OCP at w: the dynamics linearized, and the Gauss-Newton Hessian [36, section 2.2], as
+    the cost is a sum of squares, half of y' W y per stage: 2 (1 - cos a) = sin(a)^2 + (1 - cos a)^2, and V_f
+    (_cost_to_go) is one already. Its stages are z_k = (x_k, u_{k-1}, u_k): with the torque before as a fifth state the
+    cost couples no two stages, which is the form HPIPM [37] solves in a time that grows linearly with N.
+    """
+    z, ref = ca.SX.sym("z", 6), ca.SX.sym("theta_ref")
+    y = ca.vertcat(ca.sin(z[0] - ref), 1 - ca.cos(z[0] - ref), ca.sin(z[1]), 1 + ca.cos(z[1]), z[2], z[3], z[5], z[5] - z[4])
+    W = 2 * period * np.diag([weights[0], weights[0], weights[1], weights[1], *weights[2:], r, r_change])
+    J = ca.jacobian(y, z)
+    stage = ca.Function("stage", [z, ref], [ca.densify(J.T @ W @ J), J.T @ W @ y])
+    beta, P = ca.SX.sym("beta"), ca.SX.sym("P", 5, 5)
+    y = ca.vertcat(ca.sin(z[0] - ref), -ca.sin(z[1]), z[2:5], 1 - ca.cos(z[0] - ref), 1 + ca.cos(z[1]))
+    W, J = 2 * beta * ca.diagcat(P, P[0, 0], P[1, 1]), ca.jacobian(y, z[:5])
+    last = ca.Function("last", [z[:5], ref, beta, P], [ca.densify(J.T @ W @ J), J.T @ W @ y])
+    v = ca.MX.sym("z", 6)
+    after = ca.vertcat(F(v[:4], v[5]), v[5])
+    model = ca.Function("model", [v], [after, ca.densify(ca.jacobian(after, v))])
+
+    m = 4 * (n + 1)
+    w, p = ca.MX.sym("w", m + n), ca.MX.sym("p", n + 6 + 26 * terminal)
+    U, refs = w[m:].T, p[5:n + 6].T
+    states = ca.vertcat(ca.reshape(w[:m], 4, n + 1), ca.horzcat(p[4], U))
+    Z = ca.vertcat(states[:, :-1], U)
+    H, g = stage.map(n)(Z, refs[:-1])
+    H_N, g_N = (last(states[:, -1], refs[-1], p[n + 6], ca.reshape(p[n + 7:], 5, 5)) if terminal else
+                (ca.MX(ca.DM.zeros(5, 5)), ca.MX(ca.DM.zeros(5))))
+    reached, slopes = model.map(n)(Z)
+    following = ca.diagcat(*[ca.horzcat(ca.DM(5, 1), ca.DM.eye(5))] * n)            # picks dx_{k+1}, u_k from dz
+    A = (ca.horzcat(ca.diagcat(*ca.horzsplit(slopes, 6)), ca.MX(5 * n, 5))
+         - ca.horzcat(ca.DM(5 * n, 5), following))
+    qp = ca.Function("qp", [w, p], [ca.diagcat(*ca.horzsplit(H, 6), H_N), ca.vertcat(ca.vec(g), g_N), A,
+                                    ca.vec(states[:, 1:] - reached)])
+    linearized = ca.external("qp", _compiled([qp]))
+    # inf: what stands for "no limit". At CasADi's 1e8, times the smallest multiplier HPIPM keeps, 1e-16, the
+    # complementarity cannot fall below its tolerance 1e-8: 6 of 599 QPs of a swing-up then ran to the iteration limit at
+    # the right answer, and none with 1e6, while no state moved by more than 3 in a step (2026-12-26, FINDINGS.md).
+    hpipm = ca.conic("rti", "hpipm", {"h": qp.sparsity_out(0), "a": qp.sparsity_out(2)},
+                     dict(N=n, nx=[5] * (n + 1), nu=[1] * n + [0], ng=[0] * (n + 1), inf=1e6, error_on_fail=False))
+    low, high = np.full(6 * n + 5, -np.inf), np.full(6 * n + 5, np.inf)
+
+    def iterate(w, p):
+        h, g, a, b = linearized(w, p)
+        if not np.isfinite(np.r_[p, np.asarray(b).ravel()]).all():      # the run or the plan has diverged: there is no QP
+            return w, dict(success=False, return_status="the state or the prediction is not finite")
+        low[:5] = high[:5] = np.r_[p[:4] - w[:4], 0.0]          # x_0 moves to the state seen; u_{-1} is given
+        low[5::6], high[5::6] = u_min - w[m:], u_max - w[m:]
+        dz = np.asarray(hpipm(h=h, g=g, a=a, lba=b, uba=b, lbx=low, ubx=high)["x"]).ravel()
+        step = np.r_[dz, 0.0].reshape(n + 1, 6)
+        stats = hpipm.stats()
+        said = {0: "solved", 1: "iteration limit", 2: "its step became too small", 3: "NaN in the solution"}
+        return (w + np.r_[step[:, :4].ravel(), step[:-1, 5]],
+                dict(success=stats["success"], return_status=said.get(int(stats["return_status"]), "other")))
+
+    return iterate
 
 
 def _over_a_period(period, substeps, friction_arm, friction_pend, length=False, disturbance=False):
@@ -344,9 +425,9 @@ def _shifted(values, *blocks):
     return np.concatenate(moved)
 
 
-def _compiled(solver):
-    """Path of a shared library with the functions the nlpsol `solver` evaluates, compiled by gcc -O2 (3 s for the
-    NMPC). It is cached in the system's temporary folder under a hash of its C source, so a rerun with unchanged
+def _compiled(functions):
+    """Path of a shared library with these CasADi `functions`, compiled by gcc -O2 (3 s for the
+    NMPC with IPOPT). It is cached in the system's temporary folder under a hash of its C source, so a rerun with unchanged
     settings loads it instead of compiling again. Runs in parallel processes each generate their own source file,
     and compile one at a time under a lock (until 2026-12-26 one gcc took ~2 GB for the NMPC, and several at once
     once exhausted the machine's memory; now it takes less than 0.2 GB); a process that waited finds the library
@@ -355,9 +436,8 @@ def _compiled(solver):
     folder.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=folder) as own:
         generator = ca.CodeGenerator("nlp.c")
-        generator.add(solver.oracle())      # the problem itself, (x, p) -> (f, g), which nlpsol looks up by name
-        for name in solver.get_function():
-            generator.add(solver.get_function(name))
+        for function in functions:
+            generator.add(function)
         source = Path(generator.generate(own + "/"))
         library = folder / f"{hashlib.sha256(source.read_bytes()).hexdigest()[:16]}.so"
         with open(folder / "compile.lock", "w") as lock:
