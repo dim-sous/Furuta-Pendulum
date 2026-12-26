@@ -120,9 +120,9 @@ EKF = dict(friction_arm=dict(viscous=FRICTION_ID["viscous"], coulomb=FRICTION_ID
            # (3.5% in 40 s, mostly from the encoders' rounding).
            length=dict(on=False, std=0.3, hold=deg(20)))   # -, rad from upright
 
-# Nonlinear MPC (control.nmpc, docs/math.md section 10): one law swings up and balances, with no switching. Every
-# `period` it solves the optimal control problem over the next `horizon` s, predicting with the EKF's model
-# (identified arm friction), and holds the first torque until its next sample (the plant and the EKF keep DT).
+# Nonlinear MPC (control.nmpc; its OCP and its solvers, ocp.py; docs/math.md section 10): one law swings up and balances,
+# with no switching. Every `period` it solves the optimal control problem over the next `horizon` s, predicting with the
+# EKF's model (identified arm friction), and holds the first torque until its next sample (the plant and the EKF keep DT).
 # period: 20-40x the closed-loop bandwidth [28], the bandwidth about twice the upright pendulum's unstable pole,
 # 12.9 rad/s [29], gives 6-12 ms; 5 ms, the fast end, worked on a real Furuta pendulum, whose swing-up failed above
 # 9 ms [27]. substeps: RK4 steps per period in the prediction. Against a fine-step reference, 1.5 s predictions
@@ -143,16 +143,26 @@ EKF = dict(friction_arm=dict(viscous=FRICTION_ID["viscous"], coulomb=FRICTION_ID
 # take hundreds of iterations (2026-12-25, FINDINGS.md). control_horizon: only the torques before it are free, the later
 # ones repeat the last of them [34]; None: the whole horizon. u_min, u_max: the input's limits, inside the cap every
 # controller shares. rate: limits on the torque's change per sample, off; their values are the change r_change is made
-# from, only a place to start from. IPOPT [14] to convergence every sample, exact Hessian. arm, pendulum: the limits of
-# the two angles, None for none. soft: whether they may be passed, and the weights on the angle past them and on its
-# square; linear is above the hard limits' largest Lagrange multiplier per period in swing-ups with the arm within +-80,
-# 60, 45 and 30 deg: 4.3e3, 7.4e3, 9.6e4 and 2.4e4 1/rad (2026-12-25, FINDINGS.md), so the penalty is exact there [15].
+# from, only a place to start from. arm, pendulum: the limits of the two angles, None for none. soft: whether they may be
+# passed, and the weights on the angle past them and on its square; linear is above the hard limits' largest Lagrange
+# multiplier per period in swing-ups with the arm within +-80, 60, 45 and 30 deg: 4.3e3, 7.4e3, 9.6e4 and 2.4e4 1/rad
+# (2026-12-25, FINDINGS.md), so the penalty is exact there [15].
 # preview: predict with the reference's future values, not with the present one held over the horizon; off, as the PID
-# cannot look ahead either. ipopt_warm: the options added from the second solve on, which starts from the previous
-# solution and its multipliers; with a small initial barrier parameter IPOPT stays near that start (measured 2026-11-08:
-# about 3 iterations per sample once the swing-up is under way, 10-65 in its first 0.2 s, against 24-88 without).
-# solver: "IPOPT", or "RTI", the real-time iteration [36]: IPOPT for the first OCP only, then one iteration for each.
+# cannot look ahead either. solver: a name of ocp.SOLVERS. "IPOPT" [14] solves every OCP to convergence, with the exact
+# Hessian; "RTI" is the real-time iteration [36]: IPOPT for the first OCP only, then one iteration for each. options: the
+# solvers' own. ipopt_warm: those added from the second OCP on, which starts from the previous solution and its
+# multipliers; with a small initial barrier parameter IPOPT stays near that start (measured 2026-11-08: about 3
+# iterations per sample once the swing-up is under way, 10-65 in its first 0.2 s, against 24-88 without). qp: the QP
+# solver of the real-time iteration, one of CasADi's by its name: HPIPM [37]; a QP solver's own options are under its
+# name. hpipm's inf stands for "no limit": at CasADi's 1e8, times the smallest multiplier HPIPM keeps, 1e-16, the
+# complementarity cannot fall below its tolerance 1e-8: 6 of 599 QPs of a swing-up then ran to the iteration limit at
+# the right answer, and none with 1e6, while no state moved by more than 3 in a step (2026-12-26, FINDINGS.md).
 NMPC = dict(solver="IPOPT",
+            options=dict(ipopt=dict(tol=1e-7, max_iter=3000, print_level=0, sb="yes"),
+                         ipopt_warm=dict(warm_start_init_point="yes", mu_init=1e-8, warm_start_bound_push=1e-9,
+                                         warm_start_bound_frac=1e-9, warm_start_slack_bound_push=1e-9,
+                                         warm_start_slack_bound_frac=1e-9, warm_start_mult_bound_push=1e-9),
+                         qp="hpipm", hpipm=dict(inf=1e6)),
             period=0.005,                                   # s, multiple of DT
             substeps=3,                                     # RK4 steps per period
             horizon=0.5,                                    # s, multiple of period
@@ -170,11 +180,7 @@ NMPC = dict(solver="IPOPT",
             terminal=dict(weight=1.0, constraint=False),
             disturbance=False,
             friction_arm=EKF["friction_arm"], friction_pend=EKF["friction_pend"],
-            preview=False,
-            ipopt=dict(tol=1e-7, max_iter=3000, print_level=0, sb="yes"),
-            ipopt_warm=dict(warm_start_init_point="yes", mu_init=1e-8, warm_start_bound_push=1e-9,
-                            warm_start_bound_frac=1e-9, warm_start_slack_bound_push=1e-9,
-                            warm_start_slack_bound_frac=1e-9, warm_start_mult_bound_push=1e-9))
+            preview=False)
 
 # Friction identification, step 1 (sysid.py): from rest, with no controller, the motor torque steps through
 # `levels` log-spaced magnitudes per direction, run monotonically from -torque_max to +torque_max as in Quanser's own

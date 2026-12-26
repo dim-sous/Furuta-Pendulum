@@ -16,6 +16,7 @@ from runlab import Record as _Record
 import config as c
 import control
 import estimator
+import ocp
 import run as loop
 import viz
 
@@ -64,7 +65,6 @@ _OPEN, _PULSE, _SINE = _when(controller=["open-loop"]), _when(torque_shape=["pul
 _SHAPED = _when(torque_shape=["pulse", "sine"])
 _PID, _SWING = _when(controller=["PID", "swing-up+PID"]), _when(controller=["swing-up+PID"])
 _NMPC, _EKF = _when(controller=["NMPC"]), _when(sees=["EKF"])
-_IPOPT = _NMPC | _when(nmpc_solver=["IPOPT"])             # what the real-time iteration does not have yet
 _RUBS = _when(friction=[True])
 _FEEDBACK = _when(controller=["PID", "swing-up+PID", "NMPC"])
 
@@ -73,7 +73,7 @@ def _angle_limit(joint, side, label):
     limit = c.NMPC[joint][side]
     return _number(None if limit is None else _deg(limit), "NMPC", label, "deg",
                    "Empty: no limit. Turns count: upright is 180, -180, 540 ..." if joint == "pendulum" else
-                   "Empty: no limit. Turns count.", needs=_IPOPT, optional=True)
+                   "Empty: no limit. Turns count.", needs=_NMPC, optional=True)
 
 
 class Config(Settings):
@@ -123,11 +123,8 @@ class Config(Settings):
     swing_leave = _number(_deg(c.SWING_UP["leave"]), "Swing-up", "PID hands back beyond", "deg", "From upright.",
                           low=0, high=180, needs=_SWING)
 
-    nmpc_solver = _choice(c.NMPC["solver"], "NMPC", "Solver", {
-        "IPOPT": "solves every OCP to convergence",
-        "RTI": "real-time iteration: after the first OCP, one iteration for each. Without some of the settings below. It "
-               "never leaves a poor first plan, such as the one from 90 deg with the terminal cost on (issue #37)"},
-        needs=_NMPC)
+    nmpc_solver = _choice(c.NMPC["solver"], "NMPC", "Solver", {name: line for name, (_, line) in ocp.SOLVERS.items()},
+                          needs=_NMPC)
     nmpc_period = _number(c.NMPC["period"], "NMPC", "Sample time", "s", "Between solves; a multiple of 1 ms.", above=0,
                           needs=_NMPC)
     nmpc_substeps = param.Integer(c.NMPC["substeps"], bounds=(1, None), label="Integration steps per sample",
@@ -136,7 +133,7 @@ class Config(Settings):
                            above=0, needs=_NMPC)
     nmpc_control_horizon = _number(c.NMPC["control_horizon"], "NMPC", "Control horizon", "s",
                                    "The torque is held after it; empty: the whole prediction horizon. A new one "
-                                   "compiles the solver again.", above=0, needs=_IPOPT, optional=True)
+                                   "compiles the solver again.", above=0, needs=_NMPC, optional=True)
     nmpc_q_pendulum = _number(c.NMPC["q_pendulum"], "NMPC", "Weight Q_α, pendulum angle", "1/rad²",
                               "Times 2(1 + cos α): near upright, the squared error. A new weight compiles the solver "
                               "again.", low=0, needs=_NMPC)
@@ -154,7 +151,7 @@ class Config(Settings):
     nmpc_u_min = _number(c.NMPC["u_min"], "NMPC", "Input min", "N m", low=-c.MAX_TORQUE, high=0, needs=_NMPC)
     nmpc_u_max = _number(c.NMPC["u_max"], "NMPC", "Input max", "N m", low=0, high=c.MAX_TORQUE, needs=_NMPC)
     nmpc_rate = _switch(c.NMPC["rate"]["on"], "NMPC", "Limit the input rate", "Switching it compiles the solver again.",
-                        needs=_IPOPT)
+                        needs=_NMPC)
     nmpc_rate_min = _number(c.NMPC["rate"]["min"], "NMPC", "Input rate min", "N m/sample", high=0,
                             needs=_when(nmpc_rate=[True]))
     nmpc_rate_max = _number(c.NMPC["rate"]["max"], "NMPC", "Input rate max", "N m/sample", low=0,
@@ -165,21 +162,23 @@ class Config(Settings):
     nmpc_alpha_min = _angle_limit("pendulum", "min", "Pendulum angle min")
     nmpc_alpha_max = _angle_limit("pendulum", "max", "Pendulum angle max")
     nmpc_soft = _switch(c.NMPC["soft"]["on"], "NMPC", "Soften the angle limits",
-                        "They may be passed, at a price. Switching it compiles the solver again.", needs=_IPOPT)
+                        "They may be passed, at a price. Switching it compiles the solver again.", needs=_NMPC)
     nmpc_soft_linear = _number(c.NMPC["soft"]["linear"], "NMPC", "Weight ρ1, limit passed", "1/rad",
-                               "Times the angle past a limit.", low=0, needs=_when(nmpc_soft=[True]))
+                               "Times the angle past a limit. A new weight compiles the solver again.", low=0,
+                               needs=_when(nmpc_soft=[True]))
     nmpc_soft_quadratic = _number(c.NMPC["soft"]["quadratic"], "NMPC", "Weight ρ2, limit passed squared", "1/rad²",
-                                  "Times its square.", low=0, needs=_when(nmpc_soft=[True]))
+                                  "Times its square. A new weight compiles the solver again.", low=0,
+                                  needs=_when(nmpc_soft=[True]))
 
     nmpc_terminal_weight = _number(c.NMPC["terminal"]["weight"], "NMPC", "Weight β, terminal cost", "",
-                                   "Times the LQR's cost to go from the last predicted state; 0: none. Switching "
-                                   "it on or off compiles the solver again.", low=0, needs=_NMPC)
+                                   "Times the LQR's cost to go from the last predicted state; 0: none. A new weight "
+                                   "compiles the solver again.", low=0, needs=_NMPC)
     nmpc_terminal_set = _switch(c.NMPC["terminal"]["constraint"], "NMPC", "Terminal constraint",
                                 "The last predicted state must lie where the LQR law meets the torque's limits. "
-                                "Switching it compiles the solver again.", needs=_IPOPT)
+                                "Switching it compiles the solver again.", needs=_NMPC)
     nmpc_disturbance = _switch(c.NMPC["disturbance"], "NMPC", "Predict with the estimated disturbance",
                                "The EKF's, fading with its time constant. Switching it compiles the solver again.",
-                               needs=_IPOPT | _when(ekf_push=[True]))
+                               needs=_NMPC | _when(ekf_push=[True]))
 
     ekf_q_arm = _number(c.EKF["Q_c"][0], "EKF", "Arm process noise Q", "(N m)² s", low=0, needs=_EKF)
     ekf_q_pendulum = _number(c.EKF["Q_c"][1], "EKF", "Pendulum process noise Q", "(N m)² s", low=0, needs=_EKF)
@@ -193,8 +192,7 @@ class Config(Settings):
     ekf_push_std = _number(c.EKF["disturbance"]["std"], "EKF", "Disturbance std", "N m", above=0,
                            needs=_when(ekf_push=[True]))
     ekf_length = _switch(c.EKF["length"]["on"], "EKF", "Estimate length factor",
-                         "The NMPC then predicts with the learnt length; its solver RTI cannot yet.",
-                         needs=_EKF | _when(nmpc_solver=["IPOPT"]))
+                         "The NMPC then predicts with the learnt length.", needs=_EKF)
     ekf_length_std = _number(c.EKF["length"]["std"], "EKF", "Initial std, length factor", "", above=0,
                              needs=_when(ekf_length=[True]))
     ekf_length_hold = _number(_deg(c.EKF["length"]["hold"]), "EKF", "Length factor held within", "deg", "Of upright.",
@@ -445,7 +443,7 @@ class Record(_Record):
     d_hat: np.ndarray | None = None             # (n,) with the estimated disturbance: the EKF's estimate of d
     length: np.ndarray | None = None            # (n,) with the learnt length: the factor on it, and its std
     length_std: np.ndarray | None = None
-    solve_at: np.ndarray | None = None          # (S,) with the NMPC, per solve: when, IPOPT's iterations, the cost
+    solve_at: np.ndarray | None = None          # (S,) with the NMPC, per OCP: when, its solver's iterations, the cost
     solve_iterations: np.ndarray | None = None
     solve_cost: np.ndarray | None = None
     solve_time: np.ndarray | None = dataclasses.field(default=None, metadata={"clock": True})    # s, wall-clock
