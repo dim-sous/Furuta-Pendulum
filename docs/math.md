@@ -38,8 +38,8 @@ velocities in body axes follow from $[\omega]_\times = R^\top \dot R$ [3]:
 \omega_p = \begin{bmatrix} \dot\alpha \\ \dot\theta \sin\alpha \\ \dot\theta \cos\alpha \end{bmatrix}.
 ```
 
-`model.py` writes exactly these definitions and lets CasADi [2] differentiate them; nothing below was
-expanded by hand in the code.
+The energies below are expanded from these definitions by hand. `tests/test_model.py` derives them from the two
+rotations with CasADi [2] and checks that they agree.
 
 ### Energy and equations of motion
 
@@ -53,6 +53,21 @@ T = \tfrac12 J_m \dot\theta^2
 \qquad
 V = -m_p\, g\, d_p \cos\alpha .
 ```
+
+With the velocities above, $\lVert v_a\rVert^2 = d_a^2\dot\theta^2$ and
+$\lVert v_p\rVert^2 = (L_a\dot\theta + d_p\cos\alpha\thinspace\dot\alpha)^2 + d_p^2\sin^2\alpha\thinspace(\dot\theta^2 + \dot\alpha^2)$.
+Collected by the velocities,
+
+```math
+T = \tfrac12\big(J_0 + (m_p d_p^2 + I_{p,yy})\sin^2\alpha + I_{p,zz}\cos^2\alpha\big)\,\dot\theta^2
+  + m_p L_a d_p \cos\alpha\;\dot\theta\dot\alpha
+  + \tfrac12 (I_{p,xx} + m_p d_p^2)\,\dot\alpha^2,
+```
+
+with $J_0 = J_m + I_{a,zz} + m_a d_a^2 + m_p L_a^2$. `model.py` writes this $T$ and $V$, for a rod's
+$I_{p,xx} = I_{p,yy}$ and $I_{p,zz} = 0$ (Parameters, below), and CasADi does the rest. In this short form the
+equations of motion take a tenth of the operations that they take when CasADi starts from the rotation matrices, and
+the exact Hessian of one RK4 step, which the NMPC needs (section 10), a twentieth.
 
 Lagrange's equations with generalised forces [3],
 
@@ -75,11 +90,11 @@ $\ddot q$. Written out, the result is
  - m_p L_a d_p \sin\alpha\;\dot\alpha^2 = u - \tau_a(\dot\theta), \\[4pt]
 &m_p L_a d_p \cos\alpha\;\ddot\theta + (I_{p,xx} + m_p d_p^2)\,\ddot\alpha
  - \tfrac12 (m_p d_p^2 + I_{p,yy} - I_{p,zz})\sin 2\alpha\;\dot\theta^2
- + m_p g d_p \sin\alpha = d - \tau_p(\dot\alpha),
+ + m_p g d_p \sin\alpha = d - \tau_p(\dot\alpha).
 \end{aligned}
 ```
 
-with $J_0 = J_m + I_{a,zz} + m_a d_a^2 + m_p L_a^2$. This is Cazzolato & Prime's full model, their eq. (19) [1],
+This is Cazzolato & Prime's full model, their eq. (19) [1],
 plus the rotor and hub inertia and friction. They point out that most published Furuta models drop the
 pendulum's own inertia terms ($I_{p,yy}\sin^2\alpha$ and the velocity terms that come with it); the classic
 QUBE workbook model [9] drops them too. They are kept here.
@@ -227,7 +242,7 @@ minimizes it with a limited-memory BFGS Hessian [15]. The unknowns are the gains
 `PID_GAINS`, so all six share one scale; each is bounded to keep that gain's sign (zero allowed), since the
 pendulum gains must be positive and the arm gains negative. Three things make it fast enough:
 
-- one sample of the closed loop is compiled to C (it needs `gcc`), about 30× faster than CasADi's interpreter;
+- one sample of the closed loop is compiled to C (it needs `gcc`), about 3× faster than CasADi's interpreter;
 - the starts are simulated on parallel threads;
 - only one side of upright is used: a start at 180° + δ mirrors one at 180° − δ, with the same cost (the plant
   and the controller are odd in $(\theta, \alpha - \pi)$; checked numerically to 13 digits).
@@ -571,7 +586,7 @@ and applies $u_0$ for the next 5 ms; the plant and the EKF keep their 1 ms step.
     being asked for [25, §2.6].
 - **Solver.** Multiple shooting [24]: the predicted states are unknowns too, tied by the dynamics. IPOPT [14]
   solves each problem to convergence (tolerance 1e-7) with the exact Hessian. CasADi [2] compiles the problem's
-  functions to C once (gcc, about 2 min) and caches the library in the system's temporary folder. The first
+  functions to C once (gcc, about 3 s) and caches the library in the system's temporary folder. The first
   solve starts from states on a straight line to the nearest upright within the limits, at rest, torque 0 [30], which
   picks the swing direction (at hanging rest the cost is flat by symmetry). Every later solve starts from the previous
   solution shifted by one sample, multipliers included, with a small initial barrier parameter, so IPOPT warm-

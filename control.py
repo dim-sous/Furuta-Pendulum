@@ -345,11 +345,12 @@ def _shifted(values, *blocks):
 
 
 def _compiled(solver):
-    """Path of a shared library with the functions the nlpsol `solver` evaluates, compiled by gcc -O2 (minutes for
-    the NMPC). It is cached in the system's temporary folder under a hash of its C source, so a rerun with unchanged
+    """Path of a shared library with the functions the nlpsol `solver` evaluates, compiled by gcc -O2 (3 s for the
+    NMPC). It is cached in the system's temporary folder under a hash of its C source, so a rerun with unchanged
     settings loads it instead of compiling again. Runs in parallel processes each generate their own source file,
-    and compile one at a time under a lock (one gcc needs up to ~2 GB for the NMPC: several at once once exhausted
-    the machine's memory); a process that waited finds the library built and loads it."""
+    and compile one at a time under a lock (until 2026-12-26 one gcc took ~2 GB for the NMPC, and several at once
+    once exhausted the machine's memory; now it takes less than 0.2 GB); a process that waited finds the library
+    built and loads it."""
     folder = Path(tempfile.gettempdir()) / "furuta_nmpc"
     folder.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=folder) as own:

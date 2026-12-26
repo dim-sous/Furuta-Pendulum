@@ -1,6 +1,7 @@
 """The simulation plugs into RunLab: its settings build the Lab's form, and its runs load and draw every chart, the scene
 and the messages. Three short runs: the EKF with everything it can estimate, a tap and a changed plant; and two taps so
-large that a check fails, one the energy balance, one a state that blows up: both must still be saved and say so. The NMPC is left out: its first run compiles for 2 minutes and takes 2 GB."""
+large that a check fails, one the energy balance, one a state that blows up: both must still be saved and say so. The
+NMPC is left out, a choice made when its first run compiled for 2 minutes and took 2 GB; now it is 3 s and 0.2 GB."""
 
 import numpy as np
 import pytest

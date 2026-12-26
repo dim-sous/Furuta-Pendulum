@@ -28,7 +28,7 @@ import run
 
 def rollout(jit_dir):
     """CasADi function (z0, gains) -> z after the tuning horizon, z = [x (4), integral (1), accumulated cost].
-    One sample is compiled to C (needs gcc): about 30x faster than CasADi's interpreter."""
+    One sample is compiled to C (needs gcc): about 3x faster than CasADi's interpreter."""
     T = c.TUNE
     n = round(T["horizon"] / c.DT)
     if not np.isclose(n * c.DT, T["horizon"], rtol=1e-12, atol=0):
