@@ -1,4 +1,5 @@
-# The gate (CLAUDE.md), run by GitHub on every pull request to main and every push to it. It does not run the NMPC.
+# The gate (CLAUDE.md), run by GitHub on every pull request to main and every push to it. It runs no closed loop
+# of the NMPC.
 name: checks
 
 on:

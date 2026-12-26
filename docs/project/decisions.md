@@ -8,6 +8,21 @@ the top of `CLAUDE.md`) is an entry here.
 The entries before 2026-12-23 were gathered that day from the earlier `CLAUDE.md`, the log and
 Claude's notes, with the dates written there.
 
+## 2026-12-26 — The NMPC can use the real-time iteration
+
+- **Decision:** a second solver for the NMPC, the real-time iteration: the first OCP to convergence with IPOPT, then one
+  Gauss-Newton SQP iteration at each sampling instant, its QP solved by the HPIPM inside CasADi. It reopens the entry of
+  2026-11-07, "solved to convergence at every sample": that stays the default and the reference. A QP that is not solved
+  ends the run, with no fallback. The settings it does not have yet are refused. It is the second step on the NMPC's CPU
+  time (issue #26).
+- **Stated by:** the developer, "Aim for real time", then choosing HPIPM in CasADi over acados, which needs an
+  installation of its own that GitHub's check would have to build. After the measurements, the developer chose to finish
+  it with its limit written down (it keeps a poor first plan, as from 90° with the terminal cost on), and to give the
+  terminal cost an issue of its own, #37. The limit stands in the setting's description, which `furuta settings` prints
+  and the Lab's form does not show, and in `docs/math.md`.
+- **Where:** `control.py`, `nmpc` and `_one_iteration`; `config.py`, `NMPC`; `bench.py`; `tests/test_nmpc.py`;
+  `docs/math.md`, section 10. What was measured is in `FINDINGS.md`, 2026-12-26.
+
 ## 2026-12-26 — The energies are written by hand
 
 - **Decision:** the kinetic and potential energy are written by hand, in their short form; CasADi still derives the

@@ -18,7 +18,8 @@ freely at the arm's tip. Everything is built from the physics up:
   every run checks its energy balance.
 - **Controllers.** Open loop; two summed PIDs (pendulum and arm) whose gains are tuned by IPOPT on the
   simulated closed loop; energy-based swing-up (Åström & Furuta 2000) handing over to the PID; a nonlinear MPC
-  that swings up and balances in one law, with no switching. Every controller is capped at 0.05 N m, the real
+  that swings up and balances in one law, with no switching, its problems solved to convergence by IPOPT or, about five
+  times faster, by one real-time iteration each. Every controller is capped at 0.05 N m, the real
   motor at 10 V.
 - **Disturbances.** A short torque pulse (a tap) on the pendulum while it balances.
 - **Sensing.** The encoders' angles, rounded to whole counts, feed an extended Kalman filter whose estimate
@@ -58,9 +59,9 @@ uv run furuta run simulation --set controller=NMPC --set tap_size=0.005 --name n
 ```
 
 The NMPC compiles its solver with `gcc` on first use, and again for any new setting of its own but the values of its
-limits (about 3 s, cached in the system's temporary folder); a 10 s NMPC run then takes about 20 s, longer beside
-others, and 200 MB of memory. The Lab runs as many at once as the computer has cores. To run several NMPC runs under a
-limit, start it with one, here 6 runs at a time and 4.5 GB in all:
+limits (about 3 s, cached in the system's temporary folder); a 10 s NMPC run then takes about 20 s, or 7 s with
+`--set nmpc_solver=RTI`, longer beside others, and 200 MB of memory. The Lab runs as many at once as the computer
+has cores. To run several NMPC runs under a limit, start it with one, here 6 runs at a time and 4.5 GB in all:
 
 ```
 PYTHON_CPU_COUNT=6 systemd-run --user --scope -p MemoryMax=4500M -p MemorySwapMax=0 uv run lab
@@ -108,7 +109,7 @@ every push to it (`.github/workflows/checks.yml`).
 | `viz.py` | the 3D scene, and the figures of the friction identification |
 | `docs/math.md` | model, numerics and controllers, with references |
 | `docs/project/` | the decisions and why; what went wrong |
-| `tests/` | the checks on the documents, the linter, the energies written by hand, and the bench |
+| `tests/` | the checks on the documents, the linter, the energies written by hand, the real-time iteration, and the bench |
 | `media/` | the GIF above |
 
 Each kind of information has one home; the table opens `CLAUDE.md`.
