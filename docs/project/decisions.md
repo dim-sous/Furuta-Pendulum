@@ -8,6 +8,17 @@ the top of `CLAUDE.md`) is an entry here.
 The entries before 2026-12-23 were gathered that day from the earlier `CLAUDE.md`, the log and
 Claude's notes, with the dates written there.
 
+## 2026-12-26 — The energies are written by hand
+
+- **Decision:** the kinetic and potential energy are written by hand, in their short form; CasADi still derives the
+  equations of motion from them. The derivation from the rotation matrices, which the code used before, is now the
+  test that holds them. It is the first step on the NMPC's CPU time (issue #26): the OCP, IPOPT and solving to
+  convergence stay as they are.
+- **Stated by:** the developer, choosing from options, over writing the equations of motion by hand and over changing the
+  solver first; and "time it first".
+- **Where:** `model.py`, `_energies`; `tests/test_model.py`; `docs/math.md`, section 1. The times are in `FINDINGS.md`,
+  2026-12-26.
+
 ## 2026-12-26 — GitHub runs the gate
 
 - **Decision:** GitHub runs `uv run pytest` on every pull request to `main` and every push to it, after RunLab's own

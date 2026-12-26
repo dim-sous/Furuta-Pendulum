@@ -58,9 +58,9 @@ uv run furuta run simulation --set controller=NMPC --set tap_size=0.005 --name n
 ```
 
 The NMPC compiles its solver with `gcc` on first use, and again for any new setting of its own but the values of its
-limits (about 2 min and 2 GB of memory, cached in the system's temporary folder); a 10 s NMPC run then takes 1–2.5 min
-and 400 MB. The Lab runs as many at once as the computer has cores, which several NMPC runs can fill the memory with. To
-run them, start it with a limit, here 6 runs at a time and 4.5 GB in all:
+limits (about 3 s, cached in the system's temporary folder); a 10 s NMPC run then takes about 20 s, longer beside
+others, and 200 MB of memory. The Lab runs as many at once as the computer has cores. To run several NMPC runs under a
+limit, start it with one, here 6 runs at a time and 4.5 GB in all:
 
 ```
 PYTHON_CPU_COUNT=6 systemd-run --user --scope -p MemoryMax=4500M -p MemorySwapMax=0 uv run lab
@@ -87,10 +87,11 @@ Every run checks that the state stays finite, that the energy balance closes
 never adds energy. A failed check does not stop the run: the run is saved, says in words on the page what failed, and
 counts its failed checks among its key numbers.
 
-`uv run pytest` checks the documents (every file and test they name exists), runs the linter, and makes a few
-simulations of half a second or less, to check that the Lab can set, load and draw a run, that a tap lasts as long as
-set, and that a run that blows up is kept and says so. It does not check the physics. GitHub runs the same on every pull
-request to `main` and every push to it (`.github/workflows/checks.yml`).
+`uv run pytest` checks the documents (every file and test they name exists), runs the linter, compares the energies
+written by hand in `model.py` with their derivation from the rotation matrices, and makes a few simulations of half a
+second or less, to check that the Lab can set, load and draw a run, that a tap lasts as long as set, and that a run that
+blows up is kept and says so. It does not check a run's physics. GitHub runs the same on every pull request to `main` and
+every push to it (`.github/workflows/checks.yml`).
 
 ## Project layout
 
@@ -107,7 +108,7 @@ request to `main` and every push to it (`.github/workflows/checks.yml`).
 | `viz.py` | the 3D scene, and the figures of the friction identification |
 | `docs/math.md` | model, numerics and controllers, with references |
 | `docs/project/` | the decisions and why; what went wrong |
-| `tests/` | the checks on the documents, the linter, and the bench |
+| `tests/` | the checks on the documents, the linter, the energies written by hand, and the bench |
 | `media/` | the GIF above |
 
 Each kind of information has one home; the table opens `CLAUDE.md`.

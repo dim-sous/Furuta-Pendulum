@@ -1,7 +1,7 @@
 """Furuta pendulum plant: the Quanser QUBE-Servo 2 with its rotary pendulum module.
 
-The equations of motion come from Lagrange's equations, derived symbolically by CasADi from the kinematics of
-two rigid bodies with full inertia tensors. This is the general model of Cazzolato & Prime (2011), eq. (19),
+The kinetic and potential energy of two rigid bodies with full inertia tensors are written by hand; CasADi derives
+Lagrange's equations of motion from them symbolically. This is the general model of Cazzolato & Prime (2011), eq. (19),
 plus the motor rotor and hub inertia and a smooth Stribeck friction law on both joints.
 
 State x = [theta, alpha, theta_dot, alpha_dot]:
@@ -30,17 +30,6 @@ def _rot_x(a):
     return ca.blockcat([[1, 0, 0], [0, ca.cos(a), -ca.sin(a)], [0, ca.sin(a), ca.cos(a)]])
 
 
-def _ddt(expr):
-    """Time derivative of an expression in q along the motion: (d expr/dq) qd."""
-    return ca.jtimes(expr, q, qd)
-
-
-def _omega(R):
-    """Angular velocity in body axes, from skew(omega) = R^T dR/dt."""
-    S = R.T @ ca.reshape(_ddt(ca.reshape(R, 9, 1)), 3, 3)
-    return ca.vertcat(S[2, 1], S[0, 2], S[1, 0])
-
-
 def rod(mass, length):
     """A uniform thin rod pivoted at its end: the distance from the pivot to its centre of mass [m], and its moment of
     inertia about an axis through the centre of mass, across the rod [kg m^2] (along the rod: 0)."""
@@ -54,20 +43,19 @@ R_pend = R_arm @ _rot_x(q[1])
 
 
 def _energies(plant, s=1):
-    """Kinetic energy (translation of each centre of mass plus rotation about it) and potential energy (gravity, zero
-    at the height of the arm), of a pendulum s times as long as the plant's at the same mass: its centre of mass moves
-    with s, its inertia with s^2."""
-    m_arm, m_pend = plant["m_arm"], plant["m_pend"]
-    (d_arm, j_arm), (d_pend, j_pend) = rod(m_arm, plant["l_arm"]), rod(m_pend, plant["l_pend"])
-    com_arm = R_arm @ ca.vertcat(d_arm, 0, 0)
-    com_pend = R_arm @ ca.vertcat(plant["l_arm"], 0, 0) + R_pend @ ca.vertcat(0, 0, -s * d_pend)
-    v_arm, v_pend = _ddt(com_arm), _ddt(com_pend)
-    w_arm, w_pend = _omega(R_arm), _omega(R_pend)
-    T = (0.5 * plant["j_rotor"] * qd[0]**2
-         + 0.5 * m_arm * ca.dot(v_arm, v_arm) + 0.5 * ca.dot(w_arm, ca.DM([0.0, j_arm, j_arm]) * w_arm)
-         + 0.5 * m_pend * ca.dot(v_pend, v_pend)
-         + 0.5 * ca.dot(w_pend, ca.DM([j_pend, j_pend, 0.0]) * s**2 * w_pend))
-    V = c.G * (m_arm * com_arm[2] + m_pend * com_pend[2])
+    """Kinetic and potential energy [J] (gravity, zero at the height of the arm), of a pendulum s times as long as the
+    plant's at the same mass: its centre of mass moves with s, its inertia with s^2 (docs/math.md, section 1).
+
+    Written by hand, with the constants collected into three inertias [kg m^2]: derived by CasADi from the rotation
+    matrices, the same energies make the equations of motion 10 times as many operations, and an OCP of the NMPC takes
+    about 7 times as long (2026-12-26, FINDINGS.md). tests/test_model.py holds them to the rotation matrices."""
+    m_arm, m_pend, l_arm = plant["m_arm"], plant["m_pend"], plant["l_arm"]
+    (d_arm, j_arm), (d_pend, j_pend) = rod(m_arm, l_arm), rod(m_pend, plant["l_pend"])
+    J_0 = plant["j_rotor"] + j_arm + m_arm * d_arm**2 + m_pend * l_arm**2       # about the motor's axis, pendulum down
+    J_p = s**2 * (j_pend + m_pend * d_pend**2)                                  # the pendulum's about its joint
+    K = s * m_pend * l_arm * d_pend                                             # couples the two joints
+    T = 0.5 * (J_0 + J_p * ca.sin(q[1])**2) * qd[0]**2 + K * ca.cos(q[1]) * qd[0] * qd[1] + 0.5 * J_p * qd[1]**2
+    V = -m_pend * c.G * s * d_pend * ca.cos(q[1])
     return T, V
 
 

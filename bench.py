@@ -78,7 +78,7 @@ class Config(Settings):
     controller = _choice(c.RUN["controller"], "Run", "Controller", {
         "open-loop": "a prescribed torque", "PID": "two summed PIDs, pendulum and arm; it cannot swing up",
         "swing-up+PID": "energy swing-up, handing over to the PID near upright",
-        "NMPC": "one law swings up and balances (its first run compiles the solver: about 2 min)"})
+        "NMPC": "one law swings up and balances (its first run compiles the solver: a few seconds)"})
     sees = _choice(c.RUN["sees"], "Run", "Controller sees", {
         "truth": "the true state", "EKF": "the filter's estimate from the encoder angles"})
     duration = _number(c.RUN["t_end"], "Run", "Duration", "s", "A multiple of 1 ms.", above=0)
