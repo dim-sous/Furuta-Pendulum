@@ -8,6 +8,25 @@ the top of `CLAUDE.md`) is an entry here.
 The entries before 2026-12-23 were gathered that day from the earlier `CLAUDE.md`, the log and
 Claude's notes, with the dates written there.
 
+## 2026-12-27 — The developer writes the code; Claude writes none of it
+
+- **Decision:** from this day the developer writes every line of this project that is merged: source, tests and
+  configuration. Claude writes none of it and gives no solution to a task. The developer writes the pendulum again from
+  a blank file, in a folder of their own beside Claude's files, one task per sitting. Claude's files are the answer key:
+  frozen, called by the developer's tests for the numbers a piece must reproduce, and deleted when the developer's
+  version does what they do. Their 14 open issues (#13, #20, #24, #26, #35, #37, #39 to #43, #45 to #47) stay open as
+  notes for the developer's version; none is fixed in Claude's files. Claude cuts the tasks, gives hints in steps when
+  asked, reviews what the developer wrote, runs the checks and writes the notes. `.claude/settings.json` refuses Claude's
+  edits to `.py` files; it does not cover shell commands, which the rule covers. The table of `CLAUDE.md` gets one row,
+  the home of the tasks. It replaces "Claude writes the code" in the entry of 2026-12-23 on RunLab, and the plan for
+  issue #39, of which nothing was built.
+- **Stated by:** the developer, asked to choose the design of issue #39: "You are never again writing code for me in
+  this project. You can help with other ways." And: "I need to regain ownership of my projects". Asked in turn, the
+  developer chose: to write the pendulum again; hints in steps and never the answer; the same repository and a new
+  folder; the lock; this project first.
+- **Where:** `CLAUDE.md`, "How we work" and its table; `.claude/settings.json`; project-notes: `how-we-work.md`, "Where
+  the developer writes the code", and, in its folder furuta, `tasks.md`.
+
 ## 2026-12-26 — One OCP, any solver
 
 - **Decision:** the NMPC's OCP is written once, in `ocp.py`, with no solver in it. A solver is an entry of one list,

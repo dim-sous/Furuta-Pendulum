@@ -3,6 +3,9 @@
   "permissions": {
     "allow": [
       "Bash(uv run python run.py)"
+    ],
+    "deny": [
+      "Edit(**/*.py)"
     ]
   }
 }
