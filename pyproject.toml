@@ -35,7 +35,7 @@ dev = [
 ]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "manual"]
 
 [tool.ruff.lint]
 # RunLab's rules, named here so "clean" means the same under every ruff version: pyflakes, syntax and statement
