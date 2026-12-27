@@ -18,6 +18,7 @@ incident in `docs/project/failures.md` (tagged `F` and a number), a decision, or
 | What it is, how it works, how to run it | `README.md`; each equation with its source in `docs/math.md` |
 | Every parameter and setting, with its source | `config.py` |
 | Decisions and why | `docs/project/decisions.md` |
+| A task's design: what was compared, what was chosen and why, and its specification | `docs/design/`, one page per task, the developer's; such a choice is not written again in `decisions.md` |
 | What was measured | the run's record, `results/simulation/<name>.json`; what it showed, in `FINDINGS.md` |
 | What went wrong | `docs/project/failures.md`; a rule cites its incident |
 | Plans | the plan file: the work in progress; gone when merged |
@@ -35,16 +36,12 @@ start that it cannot reach it. A branch ends with `/notes:close-branch`.
   physics or run the NMPC in closed loop, so a change to the code is proved by runs made before and after it, compared.
 - One branch per gap, landed through a PR with a merge commit; never squash or rebase. The git steps are the
   developer's own: Claude makes no git write here.
-- **The developer writes the code; Claude writes none of it** (the developer, 2026-12-27, `docs/project/decisions.md`):
-  no source, no test, no configuration, no pipeline file, no solution in chat. The rule and its routine are in
-  project-notes' `how-we-work.md`, "Where the developer writes the code"; `.claude/settings.json` refuses Claude's
-  edits to `.py` files.
-- The developer writes the pendulum again from a blank file, in a folder of their own (the root's flat files are
-  Claude's), one task per sitting, each landed by their own pull request. Claude's files and Claude's pipeline are the
-  answer key: frozen, called by the developer's tests for their numbers, reviewed by the developer once their own piece
-  passes, deleted when the developer's version does what they do. Their open issues stay open as notes for that version.
-- Claude cuts the tasks, gives hints in steps when asked, reviews with the design first, and runs the checks. Format
-  is decided by a tool in the developer's pipeline. A task ends when its check passes and its review is answered.
+- **The developer designs; Claude builds** (the developer, 2026-12-27, `docs/project/decisions.md`). Claude writes code
+  for a task only once the task's page in `docs/design/` holds the developer's choice of design and the specification
+  with its checks; a part that is missing is said, never filled in. The developer writes one small piece of each task
+  by hand. The steps are in project-notes' `how-we-work.md`, "Where the developer designs and Claude builds".
+- After a build Claude shows each agreed check passing and each new check failing once on code broken on purpose, and
+  says what was not checked. A check that the developer did not agree to is proposed, not added.
 - Minimal code: the simplest structure that works, flat files in the root, a file created only when
   the work needs it, no abstraction for a feature that does not exist yet.
 - No corners cut on the maths: exact, full-fidelity formulations. Simplifying it is the developer's

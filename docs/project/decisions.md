@@ -8,6 +8,24 @@ the top of `CLAUDE.md`) is an entry here.
 The entries before 2026-12-23 were gathered that day from the earlier `CLAUDE.md`, the log and
 Claude's notes, with the dates written there.
 
+## 2026-12-27 — The developer designs; Claude builds
+
+- **Decision:** the developer owns each task's problem, requirements, choice of design, specification with its checks,
+  review and merge, and writes one small piece of its code; Claude writes the rest. The code in the root is redesigned
+  in place, by its open issues, and is no longer frozen; the folder `manual` and the lock on `.py` files are gone. The
+  table of `CLAUDE.md` gets one row: a task's design is on its page in `docs/design/`, and is not written again here.
+  Of the two entries below, two things stay: the git steps are the developer's, and the tasks have their row in the
+  table. Three are not decided: who builds the pipeline, whether C++ follows, and whether a safety net of frozen runs
+  comes before the first redesign (project-notes, `furuta/status.md`). The rest of the two no longer holds.
+- **Stated by:** the developer, 2026-12-27, after writing two pieces by hand: "I can code, what i cant do is design. And
+  design will make my projects better, my results better, my career better." On their own code: "Okay, i will write
+  some". Asked what to build on, the developer chose to redesign the old code; asked where the design pages go, this
+  repository.
+- **Why:** the tasks trained writing code from a blank file, which was not what held the developer back; vocabulary, the
+  existing tools, design and the direction of an LLM were.
+- **Where:** `CLAUDE.md`, the table and "How we work"; `docs/design/README.md`; `.claude/settings.json`; project-notes:
+  `how-we-work.md`, "Where the developer designs and Claude builds", and, in its folder furuta, `tasks.md`.
+
 ## 2026-12-27 — The developer's tasks go the whole way to `main`; how code is built is trained on purpose
 
 - **Decision:** the rule of the entry below widens. The git steps of this project are the developer's: branch, commit,
