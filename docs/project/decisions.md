@@ -8,6 +8,28 @@ the top of `CLAUDE.md`) is an entry here.
 The entries before 2026-12-23 were gathered that day from the earlier `CLAUDE.md`, the log and
 Claude's notes, with the dates written there.
 
+## 2026-12-27 — The developer's tasks go the whole way to `main`; how code is built is trained on purpose
+
+- **Decision:** the rule of the entry below widens. The git steps of this project are the developer's: branch, commit,
+  push, pull request, merge; Claude makes no git write here, and a document that Claude edits is committed by the
+  developer. The pipeline is the developer's, built from an empty file by tasks of its own; Claude's
+  `.github/workflows/checks.yml` is an answer key like Claude's code, and stays until the developer's pipeline does what
+  it does. Once a piece of the developer's passes, the developer reviews Claude's version of it. How code is built is
+  trained on purpose: format is decided by a tool in the developer's pipeline; every review goes in the order of
+  Google's guide for reviewers, the design first; about every third or fourth task changes a requirement on a piece
+  already merged; a design note of a few lines comes before a bigger piece. Once the base passes in Python (the model,
+  the simulation loop, one controller), the developer writes the same pieces again in C++.
+- **Stated by:** the developer, 2026-12-27, asked which of the git steps, the pipeline and the review join: "all three
+  but i have not yet seen any mention of code structure, shape and/or format". Asked in turn, the developer chose the
+  four ways of training it, and C++ after the Python base.
+- **Why:** the sources read on 2026-12-27 judge code by its reader and by its next change, and leave format to a tool.
+  Google's guide for reviewers: "The most important thing to cover in a review is the overall design"; "On matters of
+  style, the style guide is the absolute authority." *Software Engineering at Google*, chapter 1: "Software engineering
+  is programming integrated over time." Here no formatter was ever set up: ruff's, with its default settings, would
+  rewrite 14 of this repository's 19 Python files.
+- **Where:** `CLAUDE.md`, "How we work"; project-notes: `how-we-work.md`, "Where the developer writes the code", and,
+  in its folder furuta, `tasks.md`.
+
 ## 2026-12-27 — The developer writes the code; Claude writes none of it
 
 - **Decision:** from this day the developer writes every line of this project that is merged: source, tests and
