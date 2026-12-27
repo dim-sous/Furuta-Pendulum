@@ -33,16 +33,18 @@ start that it cannot reach it. A branch ends with `/notes:close-branch`.
 - Python through uv only. The gate is `uv run pytest`: the documents, the linter, the energies written by hand, the
   NMPC's OCP and its real-time iteration on one OCP, and a few short runs through the bench. It does not check a run's
   physics or run the NMPC in closed loop, so a change to the code is proved by runs made before and after it, compared.
-- One branch per gap, landed through a PR with a merge commit; never squash or rebase. No git write
-  without the developer's word in that turn.
+- One branch per gap, landed through a PR with a merge commit; never squash or rebase. The git steps are the
+  developer's own: Claude makes no git write here.
 - **The developer writes the code; Claude writes none of it** (the developer, 2026-12-27, `docs/project/decisions.md`):
-  no source, no test, no configuration, no solution in chat. The rule and its routine are in project-notes'
-  `how-we-work.md`, "Where the developer writes the code"; `.claude/settings.json` refuses Claude's edits to `.py` files.
+  no source, no test, no configuration, no pipeline file, no solution in chat. The rule and its routine are in
+  project-notes' `how-we-work.md`, "Where the developer writes the code"; `.claude/settings.json` refuses Claude's
+  edits to `.py` files.
 - The developer writes the pendulum again from a blank file, in a folder of their own (the root's flat files are
-  Claude's), one task per sitting. Claude's files are the answer key: frozen, called by the developer's tests for their
-  numbers, deleted when the developer's version does what they do. Their open issues stay open as notes for that version.
-- Claude cuts the tasks, gives hints in steps when asked, reviews, and runs the checks. A task ends when its check
-  passes and its review is answered.
+  Claude's), one task per sitting, each landed by their own pull request. Claude's files and Claude's pipeline are the
+  answer key: frozen, called by the developer's tests for their numbers, reviewed by the developer once their own piece
+  passes, deleted when the developer's version does what they do. Their open issues stay open as notes for that version.
+- Claude cuts the tasks, gives hints in steps when asked, reviews with the design first, and runs the checks. Format
+  is decided by a tool in the developer's pipeline. A task ends when its check passes and its review is answered.
 - Minimal code: the simplest structure that works, flat files in the root, a file created only when
   the work needs it, no abstraction for a feature that does not exist yet.
 - No corners cut on the maths: exact, full-fidelity formulations. Simplifying it is the developer's
