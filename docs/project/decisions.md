@@ -8,6 +8,22 @@ the top of `CLAUDE.md`) is an entry here.
 The entries before 2026-12-23 were gathered that day from the earlier `CLAUDE.md`, the log and
 Claude's notes, with the dates written there.
 
+## 2026-12-28 — Task 1's drawing, page and git steps were Claude's, this once
+
+- **Decision:** for task 1, the map, Claude laid out the developer's sketch in rows and drew the map read from the code
+  beside it, wrote the page from the developer's answers to its questions, and made the git steps. The rules of the
+  entry below are not changed by it: the page says which of its lines are Claude's. Task 2 goes "in incremental
+  steps".
+- **Stated by:** the developer, 2026-12-28. On the drawing: "Lets break the instructions a little bit. Fix up my sketch
+  and add next to it the correct one so i can compare". On the page: "in chat, guide me with questions. Writing a page
+  on my own will not work yet", and then "write the page for me from this chat". Asked who closes the task, git steps
+  named: "you do all".
+- **Why:** "Task 1 might have been a bad idea (or a bad design decision) given the fact that I DONT KNOW HOW TO DESIGN
+  SOFTWARE. my only guide is "simple, minimal, modular, flexible" but that is the result, not what made the result".
+  The task asked for a map and gave no way to read on it what a change costs.
+- **Where:** `docs/design/01-the-map.md`; project-notes: `how-we-work.md`, "Where the developer designs and Claude
+  builds", the line of 2026-12-28.
+
 ## 2026-12-27 — The developer designs; Claude builds
 
 - **Decision:** the developer owns each task's problem, requirements, choice of design, specification with its checks,
