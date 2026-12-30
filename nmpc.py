@@ -1,6 +1,7 @@
-"""The NMPC's optimal control problem (OCP), written once, and the solvers that take it (docs/math.md, section 10).
+"""The nonlinear model predictive controller (NMPC): its optimal control problem (OCP), written once, and the controller
+that solves it at each of its sampling instants (docs/math.md, section 10).
 
-    config.NMPC --settings--> problem --the OCP--> a solver of SOLVERS --solve(p)--> control.nmpc
+    settings --> problem --the OCP--> a solver of SOLVERS --solve(p)--> controller
 
 `problem` knows no solver, and a solver knows the pendulum only through what `problem` returns. Sources [n] are the
 References in docs/math.md.
@@ -9,6 +10,7 @@ import fcntl
 import hashlib
 import subprocess
 import tempfile
+import time
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -419,3 +421,58 @@ SOLVERS = {"IPOPT": (ipopt, "solves every OCP to convergence"),
            "RTI": (rti, "real-time iteration: after the first OCP, one iteration for each. Not with the terminal "
                         "constraint. It never leaves a poor first plan, such as the one from 90 deg with the terminal "
                         "cost on (issue #37)")}
+
+
+def controller(solver, options, preview, dt, reference=lambda t: 0.0, **settings):
+    """Nonlinear model predictive control: one law swings the pendulum up and balances it, with no switching.
+
+    Every `period` s, a multiple of the loop's sample period dt, it solves the OCP that `problem` writes from
+    `settings` (config.NMPC's, and what the EKF adds), with the solver named `solver` (SOLVERS) and its `options`,
+    applies the plan's first torque u_0 and holds it until its next sampling instant. The OCP's parameters are the state
+    x it sees, the torque it applied before, and the arm's reference over the horizon: reference(t), the present one,
+    all over it, or with `preview` reference(t + k period). Estimated by the EKF, x may be followed by the disturbance on
+    the pendulum's joint, its fifth entry, and by the pendulum's length factor, its last (estimator.ekf); the OCP takes
+    each where its settings ask for it.
+
+    An OCP that is not solved is recorded in controller.failures, with its time and the solver's status, and from then
+    on the controller returns NaN: the run blows up there, and bench.py reports both and keeps the run up to that
+    moment. controller.solves holds, for every OCP, (time t [s], wall-clock time of the solver [s], the solver's
+    iterations, the cost of the plan).
+    """
+    ocp = problem(**settings)
+    solve = SOLVERS[solver][0](ocp, options)
+    period, n = ocp.period, ocp.n
+    hold = round(period / dt)
+    if not np.isclose(hold * dt, period, rtol=1e-12, atol=0):
+        raise ValueError(f"NMPC: period = {period} s must be a multiple of dt = {dt} s")
+
+    u_last = 0.0                        # the torque applied the sample before; the motor is off before the start
+    calls = 0                           # loop samples so far
+    failures = []                       # messages of OCPs that were not solved
+    solves = []                         # (t, wall-clock time, iterations, cost) of every OCP
+
+    def law(t, x):
+        nonlocal u_last, calls
+        calls += 1
+        if (calls - 1) % hold or failures:  # between the NMPC's samples, or after a failed solve: hold
+            return u_last
+        values = dict(state=x[:4], previous_input=u_last,
+                      references=[reference(t + k * period * preview) for k in range(n + 1)])
+        if "disturbance" in ocp.parameters:
+            values["disturbance"] = x[4]
+        if "length" in ocp.parameters:
+            values["length"] = x[-1]
+        p = ocp.pack(**values)
+        began = time.perf_counter()
+        w, statistics = solve(p)
+        solves.append((t, time.perf_counter() - began, statistics["iterations"], ocp.value(w, p)))
+        if not statistics["success"]:
+            failures.append(f"the NMPC's solve at t = {t:.3f} s did not converge ({statistics['status']}); the "
+                            "controller gives NaN from there")
+            u_last = np.nan
+            return u_last
+        u_last = float(w[ocp.at["u"][0, 0]])
+        return u_last
+
+    law.failures, law.solves = failures, solves
+    return law

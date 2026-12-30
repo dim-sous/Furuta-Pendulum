@@ -8,6 +8,38 @@ the top of `CLAUDE.md`) is an entry here.
 The entries before 2026-12-23 were gathered that day from the earlier `CLAUDE.md`, the log and
 Claude's notes, with the dates written there.
 
+## 2026-12-29 — The developer does not learn design here; Claude designs and builds
+
+- **Decision:** this project is no longer where the developer learns software design. The design work goes on, and it
+  is Claude's: Claude proposes each design on its page in `docs/design/`, with the designs compared and the
+  specification with its checks, and writes the code once the developer has agreed to the page. The developer judges
+  what the result does: its maths, its results and its performance, never its code. The developer writes no piece by
+  hand, and there are no tasks: the open issues are ordinary work. It replaces the entry of 2026-12-27 below, "The
+  developer designs; Claude builds". Three things of that entry stay: the code in the root is redesigned in place, by
+  its open issues; a design has its page in `docs/design/` and is not written again here; the git steps are the
+  developer's. The table of `CLAUDE.md` loses the row of the developer's tasks, and its row of the design pages no
+  longer says "one page per task, the developer's". For issue #41 the developer's answers on
+  `docs/design/02-the-nmpc-settings.md` stand, except the piece written by hand: Claude builds steps 2.2 and 2.3 whole,
+  each when asked, and makes check 7 on a copy outside the repository. That design was Claude's, on the developer's
+  word of 2026-12-28: "for this first design attempt, i am gonna give the reins to you".
+- **Stated by:** the developer, 2026-12-29: "i dont think i can learn here. Lets clean up and wrap up. Keep the preject
+  what it is: a state-of-the-art codebase/project for controlling a furuta pendulum with different controllers,
+  state-of-the-art meaning using existing tools instead of reinventing the wheel and proper, validated mathematical
+  work whether that may be robotics, ml or smth else . This project is not a testing ground for me to learn code system
+  design. I will learn that outside of here". Asked what happens to step 2.1: "removing the
+  developer-learns-how-to-design does not mean that the codebase should not have a good design nor that the design work
+  so far is unwanted nor that it has stopped. It only means that i cant do it". Asked about the rest of issue #41, the
+  developer chose that Claude builds it later; asked about the learning material, that it moves out of the pendulum's
+  notes. Asked who makes the git steps of that day's work, the developer chose Claude, this once, with one pull request
+  that holds step 2.1 of issue #41 and these documents together.
+- **Why:** the developer, earlier that evening: "i think we are drifting from the goal. Me learning code system
+  design". And on three questions about the design just chosen, each answered against the page: "thats because i
+  guessed. I am still learning how to design and i still have a rough idea of what a good design is".
+- **Where:** `CLAUDE.md`, the table and "How we work"; `README.md`, the row of `docs/design/`; `docs/design/README.md`;
+  `docs/design/02-the-nmpc-settings.md`, "Decided by the developer"; project-notes: `how-we-work.md`,
+  `furuta/status.md`, and the folder `learning`, which holds the task list and the account of how the design of
+  issue #41 was made.
+
 ## 2026-12-28 — Task 1's drawing, page and git steps were Claude's, this once
 
 - **Decision:** for task 1, the map, Claude laid out the developer's sketch in rows and drew the map read from the code

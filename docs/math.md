@@ -474,8 +474,8 @@ nothing in the record alone says which $Q_c$ to assume, so step 1 remains the es
 
 ## 10. Nonlinear MPC
 
-One law swings the pendulum up from hanging rest and balances it, with no switching (`control.nmpc`; its OCP and its
-solvers, `ocp.py`; settings `config.NMPC`). Every $\Delta$ = 5 ms it solves, from the state it sees ($x$, or the EKF's
+One law swings the pendulum up from hanging rest and balances it, with no switching (`nmpc.controller`; its OCP and its
+solvers, `nmpc.py`; settings `config.NMPC`). Every $\Delta$ = 5 ms it solves, from the state it sees ($x$, or the EKF's
 $\hat x$) and the torque $u_{-1}$ it applied the sample before,
 
 ```math
@@ -584,7 +584,7 @@ and applies $u_0$ for the next 5 ms; the plant and the EKF keep their 1 ms step.
     model's higher orders decide, and a factor above 1 leaves room for them [25, eqs. (2.22)–(2.24)]. That was tested at
     points of the set, not proved (`FINDINGS.md`, 2026-12-25). With $\beta$ large enough, the constraint holds without
     being asked for [25, §2.6].
-- **The OCP is written once** (`ocp.problem`), with no solver in it, and each solver takes it from there: a term of the
+- **The OCP is written once** (`nmpc.problem`), with no solver in it, and each solver takes it from there: a term of the
   cost or a constraint is stated in one place, and every solver has it.
   - *Multiple shooting* [24]: the predicted states are unknowns too, tied by the dynamics. It is written stage after
     stage. The state of stage $k$ is $(x_k, u_{k-1})$: the torque before is carried as a fifth state, so that the penalty
@@ -604,7 +604,7 @@ and applies $u_0$ for the next 5 ms; the plant and the EKF keep their 1 ms step.
     [30], which picks the swing direction (at hanging rest the cost is flat by symmetry).
   - `tests/test_nmpc.py` holds the OCP to the formulas of this section, worked out with numpy at a random point: the
     solvers share the OCP, so comparing them cannot see a mistake in it.
-- **Solvers** (`ocp.SOLVERS`), the setting `solver`. IPOPT is the default and the reference.
+- **Solvers** (`nmpc.SOLVERS`), the setting `solver`. IPOPT is the default and the reference.
   - *IPOPT* [14] solves every OCP to convergence (tolerance 1e-7) with the exact Hessian. CasADi [2] compiles the OCP's
     functions to C once (gcc, about 3 s) and caches the library in the system's temporary folder. Every OCP after the
     first starts from the previous solution shifted by one sampling time, multipliers included, with a small initial

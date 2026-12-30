@@ -101,8 +101,8 @@ every push to it (`.github/workflows/checks.yml`).
 | `config.py` | every parameter and setting: plant, torque cap, PID gains, tuning, swing-up, a run's defaults |
 | `bench.py` | the simulation on RunLab: its settings, its run, its key numbers and charts |
 | `model.py` | the plant: kinematics, Lagrangian, equations of motion, friction, RK4 step |
-| `control.py` | controllers (`open_loop`, `pid`, `swing_up`, `nmpc`) and the PID law shared with the tuner |
-| `ocp.py` | the NMPC's optimal control problem, written once, and the solvers that take it (IPOPT, real-time iteration) |
+| `control.py` | controllers (`open_loop`, `pid`, `swing_up`) and the PID law shared with the tuner |
+| `nmpc.py` | the NMPC: its optimal control problem, written once, the solvers that take it (IPOPT, real-time iteration), and its controller |
 | `estimator.py` | the extended Kalman filter on the encoder angles |
 | `run.py` | simulation loop and checks |
 | `tune.py` | PID gain tuning by optimization |
@@ -110,7 +110,7 @@ every push to it (`.github/workflows/checks.yml`).
 | `viz.py` | the 3D scene, and the figures of the friction identification |
 | `docs/math.md` | model, numerics and controllers, with references |
 | `docs/project/` | the decisions and why; what went wrong |
-| `docs/design/` | the developer's design pages, one per task: what was compared, what was chosen and why |
+| `docs/design/` | the design pages, one per design: what was compared, what was chosen and why |
 | `tests/` | the checks on the documents, the linter, the energies written by hand, the NMPC's OCP and its real-time iteration, and the bench |
 | `media/` | the GIF above |
 

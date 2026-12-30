@@ -1,7 +1,7 @@
 # Design pages
 
-One page per task, written by the developer before any code of that task: what was wrong, what was wanted, the designs
-that were compared, the one chosen and why. A page is named by its task's number and a short name, as in
+One page per design, written by Claude and agreed to by the developer before any code of it: what was wrong, what was wanted, the designs
+that were compared, the one chosen and why. A page is named by a number and a short name, as in
 `01-the-map.md`. It is the record of that choice: `docs/project/decisions.md` keeps the decisions that have no page.
 
 A page has five parts, in this order:

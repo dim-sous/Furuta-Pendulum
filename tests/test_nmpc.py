@@ -1,4 +1,4 @@
-"""The NMPC's OCP is written once (ocp.problem) and every solver takes it from there. Two things are held here.
+"""The NMPC's OCP is written once (nmpc.problem) and every solver takes it from there. Two things are held here.
 The OCP, against the formulas of docs/math.md, section 10, worked out with numpy at a random point: the solvers share
 it, so comparing them cannot see a mistake in it. And the real-time iteration's SQP step, against IPOPT: repeated on one
 OCP it must end at IPOPT's optimum, whichever QP solver it uses, since a mistake in its QP moves its end."""
@@ -11,9 +11,8 @@ import pytest
 from scipy.linalg import solve_discrete_are
 
 import config as c
-import control
 import model
-import ocp
+import nmpc
 
 N, deg, inf = 50, np.deg2rad, np.inf
 START = np.array([0.1, deg(165), -0.5, 2.0])
@@ -21,8 +20,8 @@ SOFT = c.NMPC["soft"] | dict(on=True)
 
 
 def settings(**changed):
-    """config.NMPC's settings of the OCP, with N stages and with these changed; the others are control.nmpc's own."""
-    takes = inspect.signature(ocp.problem).parameters
+    """config.NMPC's settings of the OCP, with N stages and with these changed; the others are nmpc.controller's own."""
+    takes = inspect.signature(nmpc.problem).parameters
     return {key: value for key, value in c.NMPC.items() if key in takes} | dict(horizon=N * c.NMPC["period"]) | changed
 
 
@@ -57,7 +56,7 @@ VARIANTS = {"soft limits": EVERYTHING | dict(soft=SOFT),
 @pytest.mark.parametrize("variant", VARIANTS)
 def test_the_ocp_is_the_one_of_the_maths_page(variant):
     s = settings(**VARIANTS[variant])
-    problem, rng = ocp.problem(**s), np.random.default_rng(0)
+    problem, rng = nmpc.problem(**s), np.random.default_rng(0)
     at, rows, period, free = problem.at, problem.rows, s["period"], round(s["control_horizon"] / s["period"])
     w = rng.normal(size=problem.w.numel())
     given = dict(state=rng.normal(size=4), previous_input=0.01, references=rng.normal(size=N + 1), length=1.1,
@@ -162,14 +161,14 @@ QP = dict(hpipm=dict(qp="hpipm", hpipm=c.NMPC["options"]["hpipm"] | dict(
 def test_the_sqp_step_repeated_ends_at_ipopts_optimum(case, qp):
     changed, met = CASES[case]
     s = settings(**changed)
-    problem = ocp.problem(**s)
+    problem = nmpc.problem(**s)
     extras = dict(length=1.1, disturbance=0.004)
     p = problem.pack(state=START, previous_input=0.0,
                      references=[0.5 - 2 * k * s["period"] for k in range(N + 1)],
                      **{name: extras[name] for name in extras if name in problem.parameters})
-    best, said = ocp.ipopt(problem, IPOPT)(p)
+    best, said = nmpc.ipopt(problem, IPOPT)(p)
     assert said["success"], said["status"]
-    step, w = ocp.sqp_step(problem, IPOPT | QP[qp]), problem.guess(p)
+    step, w = nmpc.sqp_step(problem, IPOPT | QP[qp]), problem.guess(p)
     for _ in range(40 if qp == "hpipm" else 25):
         w, said = step(w, p)
         assert said["success"], said["status"]
@@ -186,7 +185,7 @@ def test_the_sqp_step_repeated_ends_at_ipopts_optimum(case, qp):
 
 
 def test_a_state_that_is_not_finite_stops_the_controller_and_is_said():
-    controller = control.nmpc(**c.NMPC | dict(solver="RTI", horizon=N * c.NMPC["period"]), dt=c.DT)
+    controller = nmpc.controller(**c.NMPC | dict(solver="RTI", horizon=N * c.NMPC["period"]), dt=c.DT)
     hold = round(c.NMPC["period"] / c.DT)
     assert np.isfinite([controller(k * c.DT, START) for k in range(hold)]).all()    # the first OCP, IPOPT's
     assert np.isnan(controller(c.NMPC["period"], START * np.nan))
