@@ -12,13 +12,12 @@ incident in `docs/project/failures.md` (tagged `F` and a number), a decision, or
 | Finished work | the pull requests and `git log --first-parent` |
 | Events with no pull request | dim-sous/project-notes, `furuta/log.md`, one line each |
 | The developer's exercises; each investigation, dated, with its conditions | dim-sous/project-notes, folder furuta: `FINDINGS.md`. On the developer's computer this folder holds a link to it, which git ignores `[F1]` |
-| The developer's tasks, and what came of each | dim-sous/project-notes, folder furuta: `tasks.md` |
 | How to talk to the developer | dim-sous/project-notes, `how-we-work.md` |
 | How to work here | this file, its length held by `test_claude_md_stays_within_its_heft_budget`; a checked rule in its test; a procedure in a skill (the `notes` plugin's) |
 | What it is, how it works, how to run it | `README.md`; each equation with its source in `docs/math.md` |
 | Every parameter and setting, with its source | `config.py` |
 | Decisions and why | `docs/project/decisions.md` |
-| A task's design: what was compared, what was chosen and why, and its specification | `docs/design/`, one page per task, the developer's; such a choice is not written again in `decisions.md` |
+| A design: what was compared, what was chosen and why, and its specification | `docs/design/`, one page per design; such a choice is not written again in `decisions.md` |
 | What was measured | the run's record, `results/simulation/<name>.json`; what it showed, in `FINDINGS.md` |
 | What went wrong | `docs/project/failures.md`; a rule cites its incident |
 | Plans | the plan file: the work in progress; gone when merged |
@@ -36,10 +35,10 @@ start that it cannot reach it. A branch ends with `/notes:close-branch`.
   physics or run the NMPC in closed loop, so a change to the code is proved by runs made before and after it, compared.
 - One branch per gap, landed through a PR with a merge commit; never squash or rebase. The git steps are the
   developer's own: Claude makes no git write here.
-- **The developer designs; Claude builds** (the developer, 2026-12-27, `docs/project/decisions.md`). Claude writes code
-  for a task only once the task's page in `docs/design/` holds the developer's choice of design and the specification
-  with its checks; a part that is missing is said, never filled in. The developer writes one small piece of each task
-  by hand. The steps are in project-notes' `how-we-work.md`, "Where the developer designs and Claude builds".
+- **Claude designs and builds; the developer judges what the result does** (the developer, 2026-12-29,
+  `docs/project/decisions.md`): its maths, its results and its performance, never its code. Claude proposes a design on
+  its page in `docs/design/`, with the designs compared and the specification with its checks, and writes the code once
+  the developer has agreed to the page.
 - After a build Claude shows each agreed check passing and each new check failing once on code broken on purpose, and
   says what was not checked. A check that the developer did not agree to is proposed, not added.
 - Minimal code: the simplest structure that works, flat files in the root, a file created only when

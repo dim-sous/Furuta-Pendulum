@@ -110,7 +110,7 @@ every push to it (`.github/workflows/checks.yml`).
 | `viz.py` | the 3D scene, and the figures of the friction identification |
 | `docs/math.md` | model, numerics and controllers, with references |
 | `docs/project/` | the decisions and why; what went wrong |
-| `docs/design/` | the developer's design pages, one per task: what was compared, what was chosen and why |
+| `docs/design/` | the design pages, one per design: what was compared, what was chosen and why |
 | `tests/` | the checks on the documents, the linter, the energies written by hand, the NMPC's OCP and its real-time iteration, and the bench |
 | `media/` | the GIF above |
 
