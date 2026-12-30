@@ -120,7 +120,7 @@ EKF = dict(friction_arm=dict(viscous=FRICTION_ID["viscous"], coulomb=FRICTION_ID
            # (3.5% in 40 s, mostly from the encoders' rounding).
            length=dict(on=False, std=0.3, hold=deg(20)))   # -, rad from upright
 
-# Nonlinear MPC (control.nmpc; its OCP and its solvers, ocp.py; docs/math.md section 10): one law swings up and balances,
+# Nonlinear MPC (nmpc.controller; its OCP and its solvers, nmpc.py; docs/math.md section 10): one law swings up and balances,
 # with no switching. Every `period` it solves the optimal control problem over the next `horizon` s, predicting with the
 # EKF's model (identified arm friction), and holds the first torque until its next sample (the plant and the EKF keep DT).
 # period: 20-40x the closed-loop bandwidth [28], the bandwidth about twice the upright pendulum's unstable pole,
@@ -148,7 +148,7 @@ EKF = dict(friction_arm=dict(viscous=FRICTION_ID["viscous"], coulomb=FRICTION_ID
 # multiplier per period in swing-ups with the arm within +-80, 60, 45 and 30 deg: 4.3e3, 7.4e3, 9.6e4 and 2.4e4 1/rad
 # (2026-12-25, FINDINGS.md), so the penalty is exact there [15].
 # preview: predict with the reference's future values, not with the present one held over the horizon; off, as the PID
-# cannot look ahead either. solver: a name of ocp.SOLVERS. "IPOPT" [14] solves every OCP to convergence, with the exact
+# cannot look ahead either. solver: a name of nmpc.SOLVERS. "IPOPT" [14] solves every OCP to convergence, with the exact
 # Hessian; "RTI" is the real-time iteration [36]: IPOPT for the first OCP only, then one iteration for each. options: the
 # solvers' own. ipopt_warm: those added from the second OCP on, which starts from the previous solution and its
 # multipliers; with a small initial barrier parameter IPOPT stays near that start (measured 2026-11-08: about 3

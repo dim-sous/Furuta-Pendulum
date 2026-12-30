@@ -16,7 +16,7 @@ from runlab import Record as _Record
 import config as c
 import control
 import estimator
-import ocp
+import nmpc
 import run as loop
 import viz
 
@@ -123,7 +123,7 @@ class Config(Settings):
     swing_leave = _number(_deg(c.SWING_UP["leave"]), "Swing-up", "PID hands back beyond", "deg", "From upright.",
                           low=0, high=180, needs=_SWING)
 
-    nmpc_solver = _choice(c.NMPC["solver"], "NMPC", "Solver", {name: line for name, (_, line) in ocp.SOLVERS.items()},
+    nmpc_solver = _choice(c.NMPC["solver"], "NMPC", "Solver", {name: line for name, (_, line) in nmpc.SOLVERS.items()},
                           needs=_NMPC)
     nmpc_period = _number(c.NMPC["period"], "NMPC", "Sample time", "s", "Between solves; a multiple of 1 ms.", above=0,
                           needs=_NMPC)
@@ -280,7 +280,7 @@ def _controller(cfg):
     if cfg.controller == "swing-up+PID":
         return control.swing_up(gains, cfg.swing_k, np.deg2rad(cfg.swing_enter), np.deg2rad(cfg.swing_leave), c.DT,
                                 _reference(cfg))
-    return control.nmpc(**c.NMPC | dict(
+    return nmpc.controller(**c.NMPC | dict(
         solver=cfg.nmpc_solver, period=cfg.nmpc_period, substeps=cfg.nmpc_substeps, horizon=cfg.nmpc_horizon,
         control_horizon=cfg.nmpc_control_horizon, q_pendulum=cfg.nmpc_q_pendulum, q_arm=cfg.nmpc_q_arm,
         q_pendulum_rate=cfg.nmpc_q_pendulum_rate, q_arm_rate=cfg.nmpc_q_arm_rate, r=cfg.nmpc_r,
