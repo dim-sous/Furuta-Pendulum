@@ -1,28 +1,34 @@
 """The NMPC's OCP is written once (nmpc.problem) and every solver takes it from there. Two things are held here.
 The OCP, against the formulas of docs/math.md, section 10, worked out with numpy at a random point: the solvers share
 it, so comparing them cannot see a mistake in it. And the real-time iteration's SQP step, against IPOPT: repeated on one
-OCP it must end at IPOPT's optimum, whichever QP solver it uses, since a mistake in its QP moves its end."""
-
-import inspect
+OCP it must end at IPOPT's optimum, whichever QP solver it uses, since a mistake in its QP moves its end. The settings
+come as in a run, through the form (bench.settings): every one of them must be read, and none may be dropped without a
+word."""
 
 import casadi as ca
 import numpy as np
 import pytest
 from scipy.linalg import solve_discrete_are
 
+import bench
 import config as c
 import model
 import nmpc
 
 N, deg, inf = 50, np.deg2rad, np.inf
 START = np.array([0.1, deg(165), -0.5, 2.0])
-SOFT = c.NMPC["soft"] | dict(on=True)
+MODEL = dict(friction_arm=c.EKF["friction_arm"], friction_pend=c.EKF["friction_pend"])     # the NMPC's, as in a run
+FROM_THE_EKF = dict(length=True, push_tau=0.05)     # what the EKF adds: its length factor, its disturbance's fading
 
 
 def settings(**changed):
-    """config.NMPC's settings of the OCP, with N stages and with these changed; the others are nmpc.controller's own."""
-    takes = inspect.signature(nmpc.problem).parameters
-    return {key: value for key, value in c.NMPC.items() if key in takes} | dict(horizon=N * c.NMPC["period"]) | changed
+    """The NMPC's settings as the bench hands them, with N stages and with these changed: each named as on the form
+    without its `nmpc_`, and in the form's unit, so a limit of an angle in degrees. The EKF estimates a disturbance
+    here, so that the form lets the NMPC predict with one."""
+    changed = dict(horizon=N * bench.Config().nmpc_period) | changed
+    cfg = bench.Config(controller="NMPC", sees="EKF", ekf_push=True,
+                       **{f"nmpc_{name}": value for name, value in changed.items()})
+    return bench.settings(cfg, "NMPC")
 
 
 def derivative(friction_arm, friction_pend, s=None):
@@ -43,21 +49,22 @@ def over_a_period(f, x, u, pushes, h):
     return x
 
 
-EVERYTHING = dict(control_horizon=0.1, q_arm_rate=0.2, q_pendulum_rate=0.3, u_min=-0.03, u_max=0.045,
-                  rate=dict(on=True, min=-0.004, max=0.006), arm=dict(min=deg(-5), max=deg(9)),
-                  pendulum=dict(min=deg(100), max=None), terminal=dict(weight=0.7, constraint=True),
-                  length=True, disturbance=True, push_tau=0.05)
-VARIANTS = {"soft limits": EVERYTHING | dict(soft=SOFT),
+EVERYTHING = dict(control_horizon=0.1, q_arm_rate=0.2, q_pendulum_rate=0.3, u_min=-0.03, u_max=0.045, rate=True,
+                  rate_min=-0.004, rate_max=0.006, theta_min=-5, theta_max=9, alpha_min=100, terminal_weight=0.7,
+                  terminal_set=True, disturbance=True)
+RATE_LIMITS = ("rate", "rate_min", "rate_max")
+VARIANTS = {"soft limits": EVERYTHING | dict(soft=True),
             "hard limits": EVERYTHING,
-            "no weight on the arm's angle or on the input's change": EVERYTHING | dict(q_arm=0.0, r_change=0.0,
-                                                                                       rate=c.NMPC["rate"])}
+            "no weight on the arm's angle or on the input's change":
+                {name: value for name, value in EVERYTHING.items() if name not in RATE_LIMITS}
+                | dict(q_arm=0.0, r_change=0.0)}
 
 
 @pytest.mark.parametrize("variant", VARIANTS)
 def test_the_ocp_is_the_one_of_the_maths_page(variant):
     s = settings(**VARIANTS[variant])
-    problem, rng = nmpc.problem(**s), np.random.default_rng(0)
-    at, rows, period, free = problem.at, problem.rows, s["period"], round(s["control_horizon"] / s["period"])
+    problem, rng = nmpc.problem(s, **MODEL, **FROM_THE_EKF), np.random.default_rng(0)
+    at, rows, period, free = problem.at, problem.rows, s.nmpc_period, round(s.nmpc_control_horizon / s.nmpc_period)
     w = rng.normal(size=problem.w.numel())
     given = dict(state=rng.normal(size=4), previous_input=0.01, references=rng.normal(size=N + 1), length=1.1,
                  disturbance=0.004)
@@ -73,29 +80,29 @@ def test_the_ocp_is_the_one_of_the_maths_page(variant):
         return z @ P @ z + P[0, 0] * (1 - np.cos(off))**2 + P[1, 1] * (1 + np.cos(x[1]))**2
 
     # the cost
-    stages = (s["q_pendulum"] * 2 * (1 + np.cos(X[:N, 1])) + s["q_arm"] * 2 * (1 - np.cos(X[:N, 0] - refs[:N]))
-              + s["q_pendulum_rate"] * X[:N, 3]**2 + s["q_arm_rate"] * X[:N, 2]**2
-              + s["r"] * U**2 + s["r_change"] * (U - X[:N, 4])**2)
-    passing = s["soft"]["linear"] * slack.sum() + s["soft"]["quadratic"] * (slack**2).sum()
+    stages = (s.nmpc_q_pendulum * 2 * (1 + np.cos(X[:N, 1])) + s.nmpc_q_arm * 2 * (1 - np.cos(X[:N, 0] - refs[:N]))
+              + s.nmpc_q_pendulum_rate * X[:N, 3]**2 + s.nmpc_q_arm_rate * X[:N, 2]**2
+              + s.nmpc_r * U**2 + s.nmpc_r_change * (U - X[:N, 4])**2)
+    passing = s.nmpc_soft_linear * slack.sum() + s.nmpc_soft_quadratic * (slack**2).sum()
     ending = V_f(X[N], refs[N])
     assert problem.value(w, p) == pytest.approx(
-        period * stages.sum() + s["terminal"]["weight"] * ending + period * passing, rel=1e-10)
+        period * stages.sum() + s.nmpc_terminal_weight * ending + period * passing, rel=1e-10)
 
     # the constraints: every row of g is one of these
     g = np.asarray(ca.Function("g", [problem.w, problem.p], [problem.g])(w, p)).ravel()
     low, high = problem.g_low, problem.g_high
     assert sorted(np.concatenate([where.ravel() for where in rows.values()])) == list(range(len(g)))
-    f, h = derivative(s["friction_arm"], s["friction_pend"], given["length"]), period / s["substeps"]
-    fading = given["disturbance"] * np.exp(-(np.arange(N * s["substeps"]) + 0.5) * h / s["push_tau"])
+    f, h = derivative(MODEL["friction_arm"], MODEL["friction_pend"], given["length"]), period / s.nmpc_substeps
+    fading = given["disturbance"] * np.exp(-(np.arange(N * s.nmpc_substeps) + 0.5) * h / FROM_THE_EKF["push_tau"])
     reached = [np.r_[over_a_period(f, X[k, :4], U[k], pushes, h), U[k]]
-               for k, pushes in enumerate(fading.reshape(N, s["substeps"]))]
+               for k, pushes in enumerate(fading.reshape(N, s.nmpc_substeps))]
     assert g[rows["dynamics"]] == pytest.approx(X[1:] - reached, abs=1e-10)
     assert not low[rows["dynamics"]].any() and not high[rows["dynamics"]].any()
-    assert ("rate" in rows) == s["rate"]["on"] and ("soft" in rows) == s["soft"]["on"]
-    if s["rate"]["on"]:
+    assert ("rate" in rows) == s.nmpc_rate and ("soft" in rows) == s.nmpc_soft
+    if s.nmpc_rate:
         assert g[rows["rate"]][:, 0] == pytest.approx(chosen - X[:free, 4], abs=1e-14)
-        assert (low[rows["rate"]] == s["rate"]["min"]).all() and (high[rows["rate"]] == s["rate"]["max"]).all()
-    if s["soft"]["on"]:
+        assert (low[rows["rate"]] == s.nmpc_rate_min).all() and (high[rows["rate"]] == s.nmpc_rate_max).all()
+    if s.nmpc_soft:
         assert g[rows["soft"]] == pytest.approx(np.c_[X[1:, :2] + slack, X[1:, :2] - slack], abs=1e-14)
         assert (low[rows["soft"]] == [*lowest, -inf, -inf]).all() and (high[rows["soft"]] == [inf, inf, *highest]).all()
     assert g[rows["terminal"]] == pytest.approx(ending, rel=1e-10) and low[rows["terminal"]] == -inf
@@ -103,8 +110,8 @@ def test_the_ocp_is_the_one_of_the_maths_page(variant):
     # the limits on the unknowns
     lower, upper = np.full(len(w), -inf), np.full(len(w), inf)
     lower[at["x"][0]] = upper[at["x"][0]] = [*given["state"], given["previous_input"]]
-    lower[at["u"]], upper[at["u"]] = s["u_min"], s["u_max"]
-    if s["soft"]["on"]:
+    lower[at["u"]], upper[at["u"]] = s.nmpc_u_min, s.nmpc_u_max
+    if s.nmpc_soft:
         lower[at["e"]] = 0.0
     else:
         lower[at["x"][1:, :2]], upper[at["x"][1:, :2]] = lowest, highest
@@ -116,55 +123,58 @@ def test_the_ocp_is_the_one_of_the_maths_page(variant):
                for where in at.values())
 
     # the LQR at the upright: z = (theta - theta_ref, alpha - pi, theta_dot, alpha_dot, u_prev), viscous friction alone
-    viscous = derivative(*(law | dict(coulomb=0.0, breakaway=0.0) for law in (s["friction_arm"], s["friction_pend"])))
+    viscous = derivative(*(law | dict(coulomb=0.0, breakaway=0.0) for law in MODEL.values()))
     upright = np.array([0.0, np.pi, 0.0, 0.0])
 
     def stage(v):                       # (z, u) -> z one sampling time later
-        return np.r_[over_a_period(viscous, upright + v[:4], v[5], np.zeros(s["substeps"]), h) - upright, v[5]]
+        return np.r_[over_a_period(viscous, upright + v[:4], v[5], np.zeros(s.nmpc_substeps), h) - upright, v[5]]
 
     slopes = np.array([(stage(1e-6 * e) - stage(-1e-6 * e)) / 2e-6 for e in np.eye(6)]).T
     A, B, last = slopes[:, :5], slopes[:, 5:], np.eye(5)[4:]
-    Q = period * np.diag([s["q_arm"], s["q_pendulum"], s["q_arm_rate"], s["q_pendulum_rate"], s["r_change"]])
-    S, R = -period * s["r_change"] * last.T, period * np.array([[s["r"] + s["r_change"]]])
-    seen = [i for i in range(5) if (s["q_arm"] or i != 0) and (s["r_change"] or i != 4)]
+    weights = [s.nmpc_q_arm, s.nmpc_q_pendulum, s.nmpc_q_arm_rate, s.nmpc_q_pendulum_rate, s.nmpc_r_change]
+    Q = period * np.diag(weights)
+    S, R = -period * s.nmpc_r_change * last.T, period * np.array([[s.nmpc_r + s.nmpc_r_change]])
+    seen = [i for i in range(5) if (s.nmpc_q_arm or i != 0) and (s.nmpc_r_change or i != 4)]
     P, part = np.zeros((5, 5)), np.ix_(seen, seen)
     P[part] = solve_discrete_are(A[part], B[seen], Q[part], R, s=S[seen])
     assert problem.P == pytest.approx(P, rel=1e-6, abs=1e-9)
     K = np.linalg.solve(R + B.T @ P @ B, B.T @ P @ A + S.T)
-    limits = [(K, min(-s["u_min"], s["u_max"]))] + [(K + last, min(-s["rate"]["min"], s["rate"]["max"]))] * s["rate"]["on"]
+    limits = ([(K, min(-s.nmpc_u_min, s.nmpc_u_max))]
+              + [(K + last, min(-s.nmpc_rate_min, s.nmpc_rate_max))] * s.nmpc_rate)
     level = min(b**2 / (a[0, seen] @ np.linalg.solve(P[part], a[0, seen])) for a, b in limits)
     assert high[rows["terminal"]] == pytest.approx(level, rel=1e-6)
 
 
 # Together the cases switch on every setting but the terminal constraint: where that one is active, the iteration does
 # not end at IPOPT's optimum, its Hessian having none of a constraint's curvature (2026-12-26, FINDINGS.md). Each
-# names what its plan must meet, so that the case tests what it says: (settings, the limits met at the optimum). The
-# second one's linear price of the slacks is low, so that passing a limit is traded against the rest of the cost: at
-# the default, an exact penalty, a QP whose gradient was half as large ended at the same plan (2026-12-26).
+# names what its plan must meet, so that the case tests what it says: (settings, what the EKF adds, the limits met at
+# the optimum). The second one's linear price of the slacks is low, so that passing a limit is traded against the rest
+# of the cost: at the default, an exact penalty, a QP whose gradient was half as large ended at the same plan
+# (2026-12-26).
 CASES = {
-    "rates weighed": (dict(q_arm_rate=0.2, q_pendulum_rate=0.3, u_min=-0.0003), ["an input"]),
+    "rates weighed": (dict(q_arm_rate=0.2, q_pendulum_rate=0.3, u_min=-0.0003), {}, ["an input"]),
     "control horizon, rate limits, soft limits, no terminal cost": (
-        dict(control_horizon=0.1, rate=dict(on=True, min=-0.01, max=0.01), arm=dict(min=deg(-5), max=deg(9)),
-             pendulum=dict(min=deg(100), max=deg(166)), soft=SOFT | dict(linear=100.0), u_min=-0.01, u_max=0.045,
-             terminal=dict(weight=0.0, constraint=False)), ["an input", "a rate", "a soft limit, passed"]),
+        dict(control_horizon=0.1, rate=True, rate_min=-0.01, rate_max=0.01, theta_min=-5, theta_max=9, alpha_min=100,
+             alpha_max=166, soft=True, soft_linear=100.0, u_min=-0.01, u_max=0.045, terminal_weight=0.0,
+             terminal_set=False), {}, ["an input", "a rate", "a soft limit, passed"]),
     "hard limits, the EKF's length factor and disturbance": (
-        dict(arm=dict(min=deg(-5), max=deg(14)), pendulum=dict(min=deg(100), max=deg(186)), length=True,
-             disturbance=True, push_tau=0.05), ["a hard limit"])}
+        dict(theta_min=-5, theta_max=14, alpha_min=100, alpha_max=186, disturbance=True), FROM_THE_EKF,
+        ["a hard limit"])}
 # Tolerances tight enough to compare two plans: IPOPT's from 1e-7, HPIPM's residuals from 1e-8.
-IPOPT = c.NMPC["options"] | dict(ipopt=c.NMPC["options"]["ipopt"] | dict(tol=1e-10, bound_relax_factor=0.0))
-QP = dict(hpipm=dict(qp="hpipm", hpipm=c.NMPC["options"]["hpipm"] | dict(
+IPOPT = c.NMPC_OPTIONS | dict(ipopt=c.NMPC_OPTIONS["ipopt"] | dict(tol=1e-10, bound_relax_factor=0.0))
+QP = dict(hpipm=dict(qp="hpipm", hpipm=c.NMPC_OPTIONS["hpipm"] | dict(
               hpipm=dict(res_g_max=1e-9, res_b_max=1e-9, res_d_max=1e-9, res_m_max=1e-9))),
           qpoases=dict(qp="qpoases", qpoases=dict(printLevel="none")))       # an active-set method: the QP, exactly
 
 
 @pytest.mark.parametrize("case, qp", [(case, "hpipm") for case in CASES] + [(list(CASES)[1], "qpoases")])
 def test_the_sqp_step_repeated_ends_at_ipopts_optimum(case, qp):
-    changed, met = CASES[case]
+    changed, added, met = CASES[case]
     s = settings(**changed)
-    problem = nmpc.problem(**s)
+    problem = nmpc.problem(s, **MODEL, **added)
     extras = dict(length=1.1, disturbance=0.004)
     p = problem.pack(state=START, previous_input=0.0,
-                     references=[0.5 - 2 * k * s["period"] for k in range(N + 1)],
+                     references=[0.5 - 2 * k * s.nmpc_period for k in range(N + 1)],
                      **{name: extras[name] for name in extras if name in problem.parameters})
     best, said = nmpc.ipopt(problem, IPOPT)(p)
     assert said["success"], said["status"]
@@ -177,16 +187,44 @@ def test_the_sqp_step_repeated_ends_at_ipopts_optimum(case, qp):
     X, u, slack = best[problem.at["x"]], best[problem.at["u"]][:, 0], best[problem.at["e"]]
     at_a_limit = np.isclose(best, low, atol=1e-7) | np.isclose(best, high, atol=1e-7)
     meets = {"an input": at_a_limit[problem.at["u"]].any() and not at_a_limit[problem.at["u"]].all(),
-             "a rate": s["rate"]["on"] and np.isclose(np.abs(u - X[:len(u), 4]), s["rate"]["max"], atol=1e-7).any(),
+             "a rate": s.nmpc_rate and np.isclose(np.abs(u - X[:len(u), 4]), s.nmpc_rate_max, atol=1e-7).any(),
              "a soft limit, passed": slack.size and slack.max() > 1e-3,
-             "a hard limit": not s["soft"]["on"] and at_a_limit[problem.at["x"][1:, :2]].any()}
+             "a hard limit": not s.nmpc_soft and at_a_limit[problem.at["x"][1:, :2]].any()}
     assert all(meets[limit] for limit in met), meets
     assert np.abs(w - best).max() < 1e-5        # rad, rad/s and N m
 
 
 def test_a_state_that_is_not_finite_stops_the_controller_and_is_said():
-    controller = nmpc.controller(**c.NMPC | dict(solver="RTI", horizon=N * c.NMPC["period"]), dt=c.DT)
-    hold = round(c.NMPC["period"] / c.DT)
+    s = settings(solver="RTI")
+    controller = nmpc.controller(s, dt=c.DT, **MODEL)
+    hold = round(s.nmpc_period / c.DT)
     assert np.isfinite([controller(k * c.DT, START) for k in range(hold)]).all()    # the first OCP, IPOPT's
-    assert np.isnan(controller(c.NMPC["period"], START * np.nan))
+    assert np.isnan(controller(s.nmpc_period, START * np.nan))
     assert "did not converge" in controller.failures[0]
+
+
+def test_every_setting_of_the_nmpc_is_read():
+    """A setting that is declared on the form and that nothing reads would be typed there and change nothing, without a
+    word. The OCP is written with every switch on, and the controller is built with the default settings; each setting
+    that they read is noted."""
+    read = set()
+
+    class Noting:
+        def __init__(self, held):
+            self.held = held
+
+        def __getattr__(self, name):
+            read.add(name)
+            return getattr(self.held, name)
+
+    nmpc.problem(Noting(settings(**VARIANTS["soft limits"])), **MODEL, **FROM_THE_EKF)
+    nmpc.controller(Noting(settings()), dt=c.DT, **MODEL)
+    never = sorted(set(vars(settings())) - read)
+    assert not never, f"declared in the form's group NMPC and never read by nmpc.py: {never}"
+
+
+def test_a_disturbance_that_nothing_estimates_is_refused():
+    """The form lets the NMPC predict with a disturbance only while the EKF estimates one. A caller that does not come
+    through the form is refused where the OCP is written."""
+    with pytest.raises(ValueError, match="nmpc_disturbance"):
+        nmpc.problem(settings(disturbance=True), **MODEL)

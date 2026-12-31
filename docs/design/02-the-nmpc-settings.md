@@ -262,6 +262,10 @@ A pure move. It is the developer's idea of 2026-12-28: "the ocp should be part o
 - **The documents:** lines 51 and 101 of the README; line 478 of `docs/math.md`; the row of `CLAUDE.md`'s table and
   its entry in `docs/project/decisions.md`, which are the developer's. The row proposed: "A setting of the form, with
   its source: its declaration in `bench.py`. A value that the form does not show, with its source: `config.py`."
+  The row as built on 2026-12-31 is narrower: "Every parameter and setting, with its source: `config.py`; an NMPC
+  setting of the form: its declaration in `bench.py`." The PID's settings, the simulated plant's and the defaults of a
+  closed-loop simulation are on the form too, and their values stay in `config.py` (the non-goals above), so the row
+  proposed would have named a home that they do not have.
 - **Not touched:** `sysid.py`, `tune.py`, `estimator.py`, `run.py`, `model.py`, `viz.py`, and every saved simulation.
 
 ### Step 2.3, in outline: the EKF's settings
@@ -323,6 +327,14 @@ What check 3 sees, and what it does not:
 - One of the twelve ends early on main, and it is kept for that. With hard constraints of ±60° on the arm's angle θ_1
   the solver reports an infeasible OCP at t = 0.300 s, and the simulation ends there with two failed checks. After a
   step it must end at the same sampling instant with the same values.
+- Check 4 knows a compiled solver by the name of its file, and the folder keeps the files that earlier breaks made on
+  purpose left there. A generated C program that is equal to one of those compiles no new file, and check 4 does not
+  tell it from main's. Seen on 2026-12-31: the tests with a default typed as 160 for 1600 compiled no solver, and
+  loaded the eight that the same break had left on 2026-12-29. For step 2.2 the comparison was therefore made directly
+  as well: the seven comparison simulations with the NMPC load the same five files on main's code and on the code after
+  the step. A hard constraint on an angle does not change the generated C program: three of the seven differ only in
+  such constraints and load one file. The test of check 1 sees those constraints, and check 3 sees the one on the arm's
+  angle θ_1 that is active in one of the twelve; check 4 sees none.
 
 ### What the prototype showed
 

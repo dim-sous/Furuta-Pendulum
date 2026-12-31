@@ -475,8 +475,8 @@ nothing in the record alone says which $Q_c$ to assume, so step 1 remains the es
 ## 10. Nonlinear MPC
 
 One law swings the pendulum up from hanging rest and balances it, with no switching (`nmpc.controller`; its OCP and its
-solvers, `nmpc.py`; settings `config.NMPC`). Every $\Delta$ = 5 ms it solves, from the state it sees ($x$, or the EKF's
-$\hat x$) and the torque $u_{-1}$ it applied the sample before,
+solvers, `nmpc.py`; its settings, the declarations `nmpc_` of the form, `bench.Config`). Every $\Delta$ = 5 ms it
+solves, from the state it sees ($x$, or the EKF's $\hat x$) and the torque $u_{-1}$ it applied the sample before,
 
 ```math
 \min_{u_0, \dots, u_{N-1}} \;\Delta \sum_{k=0}^{N-1} \left[ q_\alpha\, 2(1 + \cos\alpha_k) + q_\theta\, 2(1 - \cos(\theta_k - \theta_{ref,k}))
