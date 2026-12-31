@@ -31,8 +31,9 @@ start that it cannot reach it. A branch ends with `/notes:close-branch`.
 ## How we work
 
 - Python through uv only. The gate is `uv run pytest`: the documents, the linter, the energies written by hand, the
-  NMPC's OCP and its real-time iteration on one OCP, and a few short runs through the bench. It does not check a run's
-  physics or run the NMPC in closed loop, so a change to the code is proved by runs made before and after it, compared.
+  EKF and the NMPC's OCP against the maths page, the real-time iteration on one OCP, and a few short runs through the
+  bench. It does not check a run's physics or run the NMPC in closed loop, so a change to the code is proved by runs
+  made before and after it, compared.
 - One branch per gap, landed through a PR with a merge commit; never squash or rebase. The git steps are the
   developer's own: Claude makes no git write here.
 - **Claude designs and builds; the developer judges what the result does** (the developer, 2026-12-29,

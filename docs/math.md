@@ -320,11 +320,12 @@ value used, $q$ = 3e-9 per joint, is the lowest tried at which the NMPC of secti
 ```
 
 integrated together by the same RK4 sub-steps as the plant (section 2), with $u$ held. CasADi gives $A$ and $L$
-exactly [2].
+exactly [2]. The two equations are one differential equation in $(\hat x, P)$: $A$ and $L$ are evaluated anew at
+every RK4 stage, at that stage's $\hat x$.
 
-**Update.** A reading is modelled as $y = Hx + v$, $H = [I\ \ 0]$, with $v$ white of covariance $R = (\Delta^2/12)\thinspace I$,
-the variance of a rounding error spread uniformly over one count [19, §4.2]. With the innovation
-$\nu = y - H\hat x^-$ and its covariance $S = H P^- H^T + R$:
+**Update.** A reading is modelled as $y = Hx + v$, $H = [I\ \ 0]$, with $v$ white of covariance
+$R = \mathrm{diag}(r_{arm}, r_{pend})$, each $\Delta^2/12$, the variance of a rounding error spread uniformly over one
+count [19, §4.2]. With the innovation $\nu = y - H\hat x^-$ and its covariance $S = H P^- H^T + R$:
 
 ```math
 K = P^- H^T S^{-1}, \qquad \hat x = \hat x^- + K\nu, \qquad P = (I - KH)\,P^-(I - KH)^T + K R K^T ,
@@ -338,7 +339,9 @@ hence $\hat x$, unchanged. $R$ is therefore held at the known rounding variance 
 **Within each 1 ms sample**, in order: read the encoders, update the estimate, run the controller on it, then
 predict to the next sample with the torque it chose. The filter starts from the first reading with zero
 velocities, $P_0 = \mathrm{diag}(\Delta^2/12, \Delta^2/12, 1, 1)$ (rad², rad²/s²): the angles spread uniformly over one
-count, and the velocities only roughly known, since it is not told that the rig starts at rest.
+count, and the velocities only roughly known, since it is not told that the rig starts at rest. The first sample has
+no update, since its reading is already the start: it has no innovation, so no NIS and no term in the likelihood of
+section 9.
 
 **Is the filter consistent?** Against the true state, the normalised estimation error squared
 $\text{NEES} = (\hat x - x)^T P^{-1} (\hat x - x)$ should follow a $\chi^2$ distribution with 4 degrees of freedom if
@@ -357,7 +360,8 @@ same estimates, but overstate the velocities'.
 `std`, adds an unknown torque $d$ on the pendulum's joint as a fifth state, a first-order Gauss-Markov process
 $\dot d = -d/\tau + w_d$ [31] of stationary standard deviation `std` (so $w_d$ has intensity
 $2\thinspace \mathrm{std}^2/\tau$): the disturbance augmentation of offset-free estimation [25, §1.5, §5.5] with a
-disturbance that fades rather than a random walk. It is off. With an earlier update, which conditioned on the reading's
+disturbance that fades rather than a random walk. It starts at $\hat d(0) = 0$ with its stationary variance,
+$P_{dd}(0) = \mathrm{std}^2$. It is off. With an earlier update, which conditioned on the reading's
 count interval instead of using $R$, no setting worked for both controllers. With the update above the NMPC keeps the
 pendulum, at the price of noisier rates and torque: the filter also finds pushes where there are none (`FINDINGS.md`,
 2026-12-25). The NMPC can use the estimate (section 10).
@@ -381,9 +385,26 @@ K = \begin{bmatrix} K_x \\ 0 \end{bmatrix}, \qquad \begin{bmatrix} K_x \\ K_s \e
 ```
 
 so $\hat s$ and its variance stay as they are, while its covariance with the other states is still updated
-[33, eqs. (18)–(20)]. The Joseph form above holds for any gain [33, eq. (4)] and needs no change. The NMPC of section 10
-then predicts with the latest $\hat s$, held over its horizon; the PID and the swing-up law do not use it. It is off:
-when the motor's strength or the mass is what is wrong, the filter blames the length.
+[33, eqs. (18)–(20)]. The predicted estimate decides: the row is zero when $|\hat\alpha^- - \pi| <$ `hold`, the
+difference taken modulo a turn. The Joseph form above holds for any gain [33, eq. (4)] and needs no change. The NMPC
+of section 10 then predicts with the latest $\hat s$, held over its horizon; the PID and the swing-up law do not use
+it. It is off: when the motor's strength or the mass is what is wrong, the filter blames the length.
+
+**The filter with these states.** With either switch on, predict and update are the ones above on the longer state
+$z = (x, d, s)$, a state whose switch is off left out:
+
+```math
+\dot z = g(z, u) + G(z) \begin{bmatrix} w \\ w_d \end{bmatrix}, \qquad
+g = \begin{bmatrix} f(x, u, d, s) \\ -d/\tau \\ 0 \end{bmatrix}, \qquad
+G = \begin{bmatrix} L(x, s) & 0 \\ 0 & 1 \\ 0 & 0 \end{bmatrix},
+```
+
+```math
+\dot{\hat z} = g(\hat z, u), \qquad \dot P = A P + P A^T + G W G^T, \qquad A = \frac{\partial g}{\partial z}(\hat z, u),
+\qquad W = \mathrm{diag}(q_{arm},\ q_{pend},\ 2\thinspace \mathrm{std}^2/\tau)
+```
+
+with the push's `std`, and $H = [I\ \ 0]$ still picks the two angles.
 
 ## 8. Friction identification, step 1: the steady-state friction curve
 
