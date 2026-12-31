@@ -8,23 +8,25 @@ the top of `CLAUDE.md`) is an entry here.
 The entries before 2026-12-23 were gathered that day from the earlier `CLAUDE.md`, the log and
 Claude's notes, with the dates written there.
 
-## 2026-12-31 — An NMPC setting of the form has its home in its declaration, in `bench.py`
+## 2026-12-31 — An NMPC or EKF setting of the form has its home in its declaration, in `bench.py`
 
-- **Decision:** the value of an NMPC setting of the form, and the reason for it, are typed once: in the setting's
-  declaration in `bench.py`. The dict `NMPC` of `config.py` is gone. The options of the NMPC's solvers, which the form
-  does not show, stay in `config.py` as `NMPC_OPTIONS`, and so does every other parameter and setting. The row "Every
-  parameter and setting, with its source" of `CLAUDE.md`'s table names both homes. The EKF's settings follow with step
-  2.3 of issue #41, and the row then names them too, under this entry.
+- **Decision:** the value of an NMPC or EKF setting of the form, and the reason for it, are typed once: in the
+  setting's declaration in `bench.py`. The dict `NMPC` of `config.py` is gone, and the dict `EKF` keeps only the
+  friction of the EKF's model. The options of the NMPC's solvers, which the form does not show, stay in `config.py` as
+  `NMPC_OPTIONS`, and so does every other parameter and setting. The row "Every parameter and setting, with its
+  source" of `CLAUDE.md`'s table names both homes. The NMPC's settings moved with step 2.2 of issue #41, the EKF's with
+  step 2.3.
 - **Stated by:** the developer. On 2026-12-28 the developer ticked "config.py's rule", the permission that the NMPC's
   values may leave `config.py`, and on 2026-12-29 chose the design that uses it: "B now". That the row changes with
   step 2.2 is on the design page, under "Decided by the developer". The wording of the row is Claude's, and it is
   narrower than the row which that page proposed: the PID's settings, the simulated plant's and the defaults of a
-  closed-loop simulation stay in `config.py`.
+  closed-loop simulation stay in `config.py`. On 2026-12-31 the developer agreed to the specification of step 2.3,
+  which moves the EKF's settings: "Agreed, build it now".
 - **Why:** the name of an NMPC setting was typed in four places besides the line that uses it, and a setting left out
   of the mapping between the form and the OCP ran with the value of `config.py`, without a word. The designs compared
   and the other reasons are on the design page.
-- **Where:** `docs/design/02-the-nmpc-settings.md`; `bench.py`, the declarations `nmpc_` of `Config` and the function
-  `settings`; `nmpc.py`; `config.py`, `NMPC_OPTIONS`; `CLAUDE.md`, the table.
+- **Where:** `docs/design/02-the-nmpc-settings.md`; `bench.py`, the declarations `nmpc_` and `ekf_` of `Config` and
+  the function `settings`; `nmpc.py`; `estimator.py`; `config.py`, `NMPC_OPTIONS` and `EKF`; `CLAUDE.md`, the table.
 
 ## 2026-12-29 — The developer does not learn design here; Claude designs and builds
 

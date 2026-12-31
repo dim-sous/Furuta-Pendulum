@@ -291,7 +291,7 @@ it is not the controller; its work $\int d\thinspace \dot\alpha\thinspace dt$ en
 
 The rig measures only the two angles, with optical encoders of 2048 counts per revolution in quadrature [21]. A
 run chooses what its controller sees: the true state, or an extended Kalman filter's estimate made from those readings
-(`estimator.py`, settings `config.EKF`).
+(`estimator.py`; its settings, the declarations `ekf_` of the form, `bench.Config`).
 
 **The encoders.** A reading is each angle rounded to whole counts, $y = \Delta\thinspace \mathrm{round}([\theta, \alpha]/\Delta)$
 with $\Delta = 2\pi/2048$ = 3.07e-3 rad (0.176°), zero where the model's angles are zero (a calibrated encoder).
@@ -353,17 +353,19 @@ about twice what $P$ claims. The controllers use only $\hat x$, so this shows in
 section 9, not in the control. A larger $R$ with $Q_c$ scaled alike would correct the claim for the angles at the
 same estimates, but overstate the velocities'.
 
-**Optional: a push state.** Switched on, `config.EKF["disturbance"]` (`tau`, `std`) adds an unknown torque $d$ on the
-pendulum's joint as a fifth state, a first-order Gauss-Markov process $\dot d = -d/\tau + w_d$ [31] of stationary
-standard deviation `std` (so $w_d$ has intensity $2\thinspace \mathrm{std}^2/\tau$): the disturbance augmentation of
-offset-free estimation [25, §1.5, §5.5] with a disturbance that fades rather than a random walk. It is off. With an
-earlier update, which conditioned on the reading's count interval instead of using $R$, no setting worked for both
-controllers. With the update above the NMPC keeps the pendulum, at the price of noisier rates and torque: the filter also
-finds pushes where there are none (`FINDINGS.md`, 2026-12-25). The NMPC can use the estimate (section 10).
+**Optional: a push state.** The switch "Estimate disturbance", with its time constant $\tau$ and its standard deviation
+`std`, adds an unknown torque $d$ on the pendulum's joint as a fifth state, a first-order Gauss-Markov process
+$\dot d = -d/\tau + w_d$ [31] of stationary standard deviation `std` (so $w_d$ has intensity
+$2\thinspace \mathrm{std}^2/\tau$): the disturbance augmentation of offset-free estimation [25, §1.5, §5.5] with a
+disturbance that fades rather than a random walk. It is off. With an earlier update, which conditioned on the reading's
+count interval instead of using $R$, no setting worked for both controllers. With the update above the NMPC keeps the
+pendulum, at the price of noisier rates and torque: the filter also finds pushes where there are none (`FINDINGS.md`,
+2026-12-25). The NMPC can use the estimate (section 10).
 
-**Optional: the pendulum's length.** Switched on, `config.EKF["length"]` (`std`, `hold`) adds a factor $s$ on the pendulum's
-length as the last state. The length is $s L_p$ at the same mass, so in section 1 $d_p$ becomes $s\thinspace d_p$, and
-$I_{p,xx} = I_{p,yy}$ become $s^2$ times their value. $s$ is a constant, estimated by augmenting the state [32, §13.4]:
+**Optional: the pendulum's length.** The switch "Estimate length factor", with its initial standard deviation `std` and
+its angle `hold`, adds a factor $s$ on the pendulum's length as the last state. The length is $s L_p$ at the same mass,
+so in section 1 $d_p$ becomes $s\thinspace d_p$, and $I_{p,xx} = I_{p,yy}$ become $s^2$ times their value. $s$ is a
+constant, estimated by augmenting the state [32, §13.4]:
 
 ```math
 \dot x = f(x, u, 0, s) + L(x, s)\,w, \qquad \dot s = 0, \qquad \hat s(0) = 1, \quad P_{ss}(0) = \mathrm{std}^2 .

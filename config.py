@@ -1,6 +1,6 @@
-"""All plant parameters and settings, but the NMPC's settings on the form, which bench.py declares with their values
-(viz.py keeps only layout and styling constants). What else a run may change starts from the values here (bench.py, the
-Lab's form); the rest is the same for every run.
+"""All plant parameters and settings, but the NMPC's and the EKF's settings on the form, which bench.py declares with
+their values (viz.py keeps only layout and styling constants). What else a run may change starts from the values here
+(bench.py, the Lab's form); the rest is the same for every run.
 SI units; angles in radians (deg() converts from degrees). Sources [n] are the References in docs/math.md.
 """
 from numpy import deg2rad as deg, pi
@@ -94,32 +94,14 @@ ENCODER_RESOLUTION = 2 * pi / 2048      # rad per count
 FRICTION_ID = dict(viscous=9.9945e-04, coulomb=1.1141e-04)
 
 # State estimation from the two encoder angles, for runs whose controller sees the EKF: a continuous-discrete extended
-# Kalman filter (estimator.py) [18]. Its arm friction is viscous + Coulomb as identified from encoder data
-# (FRICTION_ID; Coulomb smoothed over 0.01 rad/s, the band of the Simscape default breakaway speed 0.1 rad/s
-# [4]), while the truth keeps its Stribeck law, so the filter never has the truth's model; its pendulum friction is
-# still the plant's viscous value. Process noise: white torque noise on the arm's and the pendulum's joints,
-# entering as the motor torque and the tap do, of intensity Q_c per joint, chosen on a sweep (2026-12-23): 3e-9,
-# the lowest value tried at which the NMPC keeps the pendulum after a 40 mN m tap (1e-9 loses it); larger values
-# shrink the swing after a tap a little and add chatter. Measurement: the angles plus white noise of variance R,
-# the rounding error's resolution^2 / 12 per angle [19, sec. 4.2]. The filter starts from the first reading with
-# zero velocities, uncertain by P0_std (the angles: the same rounding error).
+# Kalman filter (estimator.py) [18]. Its settings are on the form: bench.Config declares each once, with its value and
+# the reason for it. Here is the friction of its model, which the form does not show, and with which the NMPC predicts
+# too. Its arm friction is viscous + Coulomb as identified from encoder data (FRICTION_ID; Coulomb smoothed over
+# 0.01 rad/s, the band of the Simscape default breakaway speed 0.1 rad/s [4]), while the truth keeps its Stribeck law,
+# so the filter never has the truth's model; its pendulum friction is still the plant's viscous value.
 EKF = dict(friction_arm=dict(viscous=FRICTION_ID["viscous"], coulomb=FRICTION_ID["coulomb"],
                              breakaway=FRICTION_ID["coulomb"], w_breakaway=0.1),   # breakaway = Coulomb: no Stribeck
-           friction_pend=dict(FRICTION_PEND, coulomb=0.0, breakaway=0.0),
-           Q_c=[3e-9, 3e-9],                    # (N m)^2 s, arm joint, pendulum joint
-           R=[ENCODER_RESOLUTION**2 / 12] * 2,  # rad^2, theta, alpha
-           P0_std=[ENCODER_RESOLUTION / 12**0.5] * 2 + [1.0, 1.0],   # rad, rad, rad/s, rad/s
-           # An unknown push on the pendulum's joint as a fifth state, fading as a first-order Gauss-Markov process
-           # [31, 25] (estimator.ekf). Off: with it the NMPC keeps the pendulum, but the rates' estimates and the torque get
-           # noisier (2026-12-25, FINDINGS.md); with an earlier update no push size worked for both controllers.
-           disturbance=dict(on=False, tau=0.05, std=0.005),     # s, N m
-           # The pendulum's length as a further state, a factor of PLANT's at the same mass, constant and starting at 1
-           # with standard deviation std, not updated within `hold` of upright (estimator.ekf); off: the length is taken
-           # as known. The NMPC then predicts with the learnt length too; the PID and the swing-up law do not use it.
-           # Tried 2026-12-23 with rods 30% shorter and longer: learnt within 5% in 25 ms of swing-up, and the NMPC then
-           # balances the longer one, which it loses otherwise. Without the hold the length drifts while balancing
-           # (3.5% in 40 s, mostly from the encoders' rounding).
-           length=dict(on=False, std=0.3, hold=deg(20)))   # -, rad from upright
+           friction_pend=dict(FRICTION_PEND, coulomb=0.0, breakaway=0.0))
 
 # Nonlinear MPC (nmpc.py; docs/math.md section 10). Its settings are on the form: bench.Config declares each once, with
 # its value and the reason for it. Here are the solvers' own options, which the form does not show. ipopt [14]: IPOPT's,
@@ -147,11 +129,12 @@ SYSID = dict(torque_min=3e-4, torque_max=3e-2,  # N m: steady speeds from about 
 
 # Friction identification, step 2a (sysid.py): the likelihood surface. One open-loop experiment from rest records
 # the torques and the encoder readings: torque pulses of `pulse` s, each followed by `coast` s at zero, with
-# amplitudes uniform in +-max_torque from a generator seeded by `seed`. The EKF (config.EKF, its arm friction
-# viscous + Coulomb) runs over the record for each (b, tau_C) of a grid spanning the factors b_range x tau_range
-# of FRICTION_ID, with the EKF's Q_c set to Q_c here; its negative log-likelihood sums -log p(y_k | readings before
-# k) [22, sec. 12.1.1, eqs. (12.5)-(12.6)]. Q_c: with the truth inside the filter's model class (truth_arm), 1e-8 puts
-# the minimum on the grid point nearest the truth, 1e-7 puts tau_C 82% too high (2026-12-23).
+# amplitudes uniform in +-max_torque from a generator seeded by `seed`. The EKF (the form's settings, bench.Config; its
+# arm friction viscous + Coulomb) runs over the record for each (b, tau_C) of a grid spanning the factors b_range x
+# tau_range of FRICTION_ID, with its process noise on both joints set to Q_c here; its negative log-likelihood sums
+# -log p(y_k | readings before k) [22, sec. 12.1.1, eqs. (12.5)-(12.6)]. Q_c: with the truth inside the filter's model
+# class (truth_arm), 1e-8 puts the minimum on the grid point nearest the truth, 1e-7 puts tau_C 82% too high
+# (2026-12-23).
 LIKELIHOOD = dict(duration=300.0, pulse=0.5, coast=0.5, max_torque=6e-3, seed=1,   # s, s, s, N m
                   Q_c=1e-8,                                                        # (N m)^2 s per joint, fixed
                   b_range=(0.5, 1.5), tau_range=(0.0, 2.5), points=7,              # factors of FRICTION_ID; per axis

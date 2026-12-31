@@ -23,6 +23,7 @@ from pathlib import Path
 
 import numpy as np
 
+import bench
 import config as c
 import control
 import estimator
@@ -105,13 +106,15 @@ def viscous_coulomb(b, tau_c):
 
 
 def negative_log_likelihood(b, tau_c, y, u):
-    """-sum_k log p(y_k | readings before k) of the EKF (config.EKF, but Q_c = config.LIKELIHOOD["Q_c"]) with arm
-    friction viscous_coulomb(b, tau_c), run over the encoder readings y (n, 2) and the torques u (n); the first
-    sample, the filter's start, has no update. Returns (NLL, None), or (inf, k) if at sample k it stopped being
-    finite: the filter broke there, and the record says nothing beyond it."""
-    E = c.EKF
-    estimate = estimator.ekf(viscous_coulomb(b, tau_c), E["friction_pend"], [c.LIKELIHOOD["Q_c"]] * 2, E["R"],
-                             E["P0_std"], c.DT, c.RK4_SUBSTEPS)
+    """-sum_k log p(y_k | readings before k) of the EKF with the form's settings (bench.Config), but the process noise
+    config.LIKELIHOOD["Q_c"] on both joints, and with arm friction viscous_coulomb(b, tau_c), run over the encoder
+    readings y (n, 2) and the torques u (n); the first sample, the filter's start, has no update. Returns (NLL, None),
+    or (inf, k) if at sample k it stopped being finite: the filter broke there, and the record says nothing beyond
+    it."""
+    q = c.LIKELIHOOD["Q_c"]
+    estimate = estimator.ekf(bench.settings(bench.Config(sees="EKF", ekf_q_arm=q, ekf_q_pendulum=q), "EKF"),
+                             friction_arm=viscous_coulomb(b, tau_c), friction_pend=c.EKF["friction_pend"], dt=c.DT,
+                             substeps=c.RK4_SUBSTEPS)
     estimate(y[0], 0.0)
     nll = 0.0
     for k in range(1, len(y)):

@@ -1,8 +1,8 @@
 """The pendulum on RunLab: what `furuta run simulation` and the Lab (`uv run lab`) can set, run, keep and draw.
 
 The module is both the project's declaration (NAMES to get_component) and its one piece, the simulation (Config, Record,
-run). An NMPC setting is declared here once, with its value and the reason for it; every other default comes from
-config.py. The page speaks degrees; the code, radians.
+run). An NMPC or EKF setting is declared here once, with its value and the reason for it; every other default comes
+from config.py. The page speaks degrees; the code, radians.
 """
 import dataclasses
 import sys
@@ -218,22 +218,40 @@ class Config(Settings):
                                "The EKF's, fading with its time constant. Switching it compiles the solver again.",
                                needs=_NMPC | _when(ekf_push=[True]))
 
-    ekf_q_arm = _number(c.EKF["Q_c"][0], "EKF", "Arm process noise Q", "(N m)² s", low=0, needs=_EKF)
-    ekf_q_pendulum = _number(c.EKF["Q_c"][1], "EKF", "Pendulum process noise Q", "(N m)² s", low=0, needs=_EKF)
-    ekf_r_arm = _number(c.EKF["R"][0], "EKF", "Arm measurement noise R", "rad²", above=0, needs=_EKF)
-    ekf_r_pendulum = _number(c.EKF["R"][1], "EKF", "Pendulum measurement noise R", "rad²", above=0, needs=_EKF)
-    ekf_std_angle = _number(c.EKF["P0_std"][0], "EKF", "Initial std, angles", "rad", above=0, needs=_EKF)
-    ekf_std_rate = _number(c.EKF["P0_std"][2], "EKF", "Initial std, rates", "rad/s", above=0, needs=_EKF)
-    ekf_push = _switch(c.EKF["disturbance"]["on"], "EKF", "Estimate disturbance", needs=_EKF)
-    ekf_push_tau = _number(c.EKF["disturbance"]["tau"], "EKF", "Disturbance time constant", "s", above=0,
-                           needs=_when(ekf_push=[True]))
-    ekf_push_std = _number(c.EKF["disturbance"]["std"], "EKF", "Disturbance std", "N m", above=0,
-                           needs=_when(ekf_push=[True]))
-    ekf_length = _switch(c.EKF["length"]["on"], "EKF", "Estimate length factor",
+    # The EKF (estimator.py; docs/math.md, section 7), for runs whose controller sees its estimate. A value is typed
+    # here and nowhere else; the comment above it is the reason for it. The friction of its model, which the form does
+    # not show, is config.EKF.
+    # Process noise: white torque noise on the arm's and the pendulum's joints, entering as the motor torque and the
+    # tap do, of this intensity per joint, chosen on a sweep (2026-12-23): 3e-9, the lowest value tried at which the
+    # NMPC keeps the pendulum after a 40 mN m tap (1e-9 loses it); larger values shrink the swing after a tap a little
+    # and add chatter.
+    ekf_q_arm = _number(3e-9, "EKF", "Arm process noise Q", "(N m)² s", low=0, needs=_EKF)
+    ekf_q_pendulum = _number(3e-9, "EKF", "Pendulum process noise Q", "(N m)² s", low=0, needs=_EKF)
+    # Measurement: an angle plus white noise of this variance, the rounding error's resolution^2 / 12 [19, sec. 4.2].
+    ekf_r_arm = _number(c.ENCODER_RESOLUTION**2 / 12, "EKF", "Arm measurement noise R", "rad²", above=0, needs=_EKF)
+    ekf_r_pendulum = _number(c.ENCODER_RESOLUTION**2 / 12, "EKF", "Pendulum measurement noise R", "rad²", above=0,
+                             needs=_EKF)
+    # The filter starts from the first reading with zero velocities, uncertain by these (the angles: the same rounding
+    # error).
+    ekf_std_angle = _number(c.ENCODER_RESOLUTION / 12**0.5, "EKF", "Initial std, angles", "rad", above=0, needs=_EKF)
+    ekf_std_rate = _number(1.0, "EKF", "Initial std, rates", "rad/s", above=0, needs=_EKF)
+    # An unknown push on the pendulum's joint as a fifth state, fading as a first-order Gauss-Markov process [31, 25]
+    # (estimator.ekf) with this time constant, and of this stationary standard deviation. Off: with it the NMPC keeps
+    # the pendulum, but the rates' estimates and the torque get noisier (2026-12-25, FINDINGS.md); with an earlier
+    # update no push size worked for both controllers.
+    ekf_push = _switch(False, "EKF", "Estimate disturbance", needs=_EKF)
+    ekf_push_tau = _number(0.05, "EKF", "Disturbance time constant", "s", above=0, needs=_when(ekf_push=[True]))
+    ekf_push_std = _number(0.005, "EKF", "Disturbance std", "N m", above=0, needs=_when(ekf_push=[True]))
+    # The pendulum's length as a further state, a factor of config.PLANT's at the same mass, constant and starting at 1
+    # with this standard deviation, not updated within the hold angle of upright (estimator.ekf); off: the length is
+    # taken as known. The NMPC then predicts with the learnt length too; the PID and the swing-up law do not use it.
+    # Tried 2026-12-23 with rods 30% shorter and longer: learnt within 5% in 25 ms of swing-up, and the NMPC then
+    # balances the longer one, which it loses otherwise. Without the hold the length drifts while balancing (3.5% in
+    # 40 s, mostly from the encoders' rounding).
+    ekf_length = _switch(False, "EKF", "Estimate length factor",
                          "The NMPC then predicts with the learnt length.", needs=_EKF)
-    ekf_length_std = _number(c.EKF["length"]["std"], "EKF", "Initial std, length factor", "", above=0,
-                             needs=_when(ekf_length=[True]))
-    ekf_length_hold = _number(_deg(c.EKF["length"]["hold"]), "EKF", "Length factor held within", "deg", "Of upright.",
+    ekf_length_std = _number(0.3, "EKF", "Initial std, length factor", "", above=0, needs=_when(ekf_length=[True]))
+    ekf_length_hold = _number(20.0, "EKF", "Length factor held within", "deg", "Of upright.",
                               low=0, high=180, needs=_when(ekf_length=[True]))
 
     # Only the simulated pendulum: the controllers and the EKF keep config.py's values.
@@ -337,11 +355,8 @@ def _controller(cfg):
 def _estimator(cfg):
     if cfg.sees == "truth":
         return None
-    return estimator.ekf(
-        c.EKF["friction_arm"], c.EKF["friction_pend"], [cfg.ekf_q_arm, cfg.ekf_q_pendulum],
-        [cfg.ekf_r_arm, cfg.ekf_r_pendulum], [cfg.ekf_std_angle] * 2 + [cfg.ekf_std_rate] * 2, c.DT, c.RK4_SUBSTEPS,
-        dict(tau=cfg.ekf_push_tau, std=cfg.ekf_push_std) if cfg.ekf_push else None,
-        dict(std=cfg.ekf_length_std, hold=np.deg2rad(cfg.ekf_length_hold)) if cfg.ekf_length else None)
+    return estimator.ekf(settings(cfg, "EKF"), friction_arm=c.EKF["friction_arm"],
+                         friction_pend=c.EKF["friction_pend"], dt=c.DT, substeps=c.RK4_SUBSTEPS)
 
 
 def run(cfg):
