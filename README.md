@@ -91,10 +91,11 @@ never adds energy. A failed check does not stop the run: the run is saved, says 
 counts its failed checks among its key numbers.
 
 `uv run pytest` checks the documents (every file and test they name exists), runs the linter, compares the energies
-written by hand in `model.py` with their derivation from the rotation matrices, and makes a few simulations of half a
-second or less, to check that the Lab can set, load and draw a run, that a tap lasts as long as set, and that a run that
-blows up is kept and says so. It does not check a run's physics. GitHub runs the same on every pull request to `main` and
-every push to it (`.github/workflows/checks.yml`).
+written by hand in `model.py` with their derivation from the rotation matrices, compares the EKF and the NMPC's OCP with
+their formulas in `docs/math.md`, each worked out a second time with numpy, and makes a few simulations of half a second
+or less, to check that the Lab can set, load and draw a run, that a tap lasts as long as set, and that a run that blows
+up is kept and says so. It does not check a run's physics. GitHub runs the same on every pull request to `main` and every
+push to it (`.github/workflows/checks.yml`).
 
 ## Project layout
 
@@ -113,7 +114,7 @@ every push to it (`.github/workflows/checks.yml`).
 | `docs/math.md` | model, numerics and controllers, with references |
 | `docs/project/` | the decisions and why; what went wrong |
 | `docs/design/` | the design pages, one per design: what was compared, what was chosen and why |
-| `tests/` | the checks on the documents, the linter, the energies written by hand, the NMPC's OCP and its real-time iteration, and the bench |
+| `tests/` | the checks on the documents, the linter, the energies written by hand, the EKF, the NMPC's OCP and its real-time iteration, and the bench |
 | `media/` | the GIF above |
 
 Each kind of information has one home; the table opens `CLAUDE.md`.

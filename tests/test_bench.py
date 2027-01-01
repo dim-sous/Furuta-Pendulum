@@ -79,3 +79,9 @@ def test_the_scene_keeps_one_scale():
 def test_an_angle_limit_of_the_nmpc_can_be_left_empty():
     limited = with_overrides(bench.Config(), [("controller", "NMPC"), ("nmpc_theta_max", "60")])
     assert with_overrides(limited, [("nmpc_theta_max", "none")]).nmpc_theta_max is None
+
+
+def test_a_group_that_the_form_does_not_have_is_refused():
+    """A block asks for its settings by the name of its group: a misspelt name must not hand it an empty object."""
+    with pytest.raises(ValueError, match="no group 'NMCP'"):
+        bench.settings(bench.Config(), "NMCP")
