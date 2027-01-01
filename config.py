@@ -1,5 +1,6 @@
-"""All plant parameters and settings (viz.py keeps only layout and styling constants). What a run may change starts from
-the values here (bench.py, the Lab's form); the rest is the same for every run.
+"""All plant parameters and settings, but the NMPC's settings on the form, which bench.py declares with their values
+(viz.py keeps only layout and styling constants). What else a run may change starts from the values here (bench.py, the
+Lab's form); the rest is the same for every run.
 SI units; angles in radians (deg() converts from degrees). Sources [n] are the References in docs/math.md.
 """
 from numpy import deg2rad as deg, pi
@@ -120,67 +121,20 @@ EKF = dict(friction_arm=dict(viscous=FRICTION_ID["viscous"], coulomb=FRICTION_ID
            # (3.5% in 40 s, mostly from the encoders' rounding).
            length=dict(on=False, std=0.3, hold=deg(20)))   # -, rad from upright
 
-# Nonlinear MPC (nmpc.controller; its OCP and its solvers, nmpc.py; docs/math.md section 10): one law swings up and balances,
-# with no switching. Every `period` it solves the optimal control problem over the next `horizon` s, predicting with the
-# EKF's model (identified arm friction), and holds the first torque until its next sample (the plant and the EKF keep DT).
-# period: 20-40x the closed-loop bandwidth [28], the bandwidth about twice the upright pendulum's unstable pole,
-# 12.9 rad/s [29], gives 6-12 ms; 5 ms, the fast end, worked on a real Furuta pendulum, whose swing-up failed above
-# 9 ms [27]. substeps: RK4 steps per period in the prediction. Against a fine-step reference, 1.5 s predictions
-# along the energy swing-up erred by at most 0.045 deg with 3 steps (a quarter of an encoder count), 0.146 deg
-# with 2 (83% of a count: too little margin, as the error is not monotone in the step count near the Coulomb
-# band) (2026-11-08). horizon: published swing-up NMPCs predict about the whole swing-up ([27]: 350 ms ahead for a
-# 392 ms swing-up); this one swings up in ~0.55 s. Experiments growing from balancing to swing-up (2026-11-08,
-# FINDINGS.md): 0.25 s balanced but left the arm unsettled, 0.5 s settled it and caught the pendulum from every
-# start tried, hanging rest included. q_pendulum, q_arm, r, r_change: the cost's weights on the squared pendulum and
-# arm errors, the squared torque and its squared change per sample, each 1 / (largest acceptable value)^2 (Bryson's
-# rule [16]) to six digits; the first three are the PID tuner's (TUNE). q_pendulum_rate, q_arm_rate: the weights on the
-# squared rates, 0 as in the PID tuner's cost; [27] weighs each rate 1/500 of the pendulum's angle. terminal: weight,
-# beta, times the LQR's cost to go from the last predicted state, 0 for none, as the horizon alone can do [26]; 1, the
-# LQR's own cost, against 0 settles a 45 deg step of the arm in 0.73 s, not 1.25 s, for up to 1 deg more lean after a 20
-# mN m tap (2026-12-25, FINDINGS.md); more makes up for the finite reach of the linear model [25]; constraint: that
-# state must lie where the LQR's law meets the torque's limits. disturbance: predict with the EKF's estimate of the
-# disturbance, where it makes one, fading as in the EKF; off: the torque gets noisier and some solves of the swing-up
-# take hundreds of iterations (2026-12-25, FINDINGS.md). control_horizon: only the torques before it are free, the later
-# ones repeat the last of them [34]; None: the whole horizon. u_min, u_max: the input's limits, inside the cap every
-# controller shares. rate: limits on the torque's change per sample, off; their values are the change r_change is made
-# from, only a place to start from. arm, pendulum: the limits of the two angles, None for none. soft: whether they may be
-# passed, and the weights on the angle past them and on its square; linear is above the hard limits' largest Lagrange
-# multiplier per period in swing-ups with the arm within +-80, 60, 45 and 30 deg: 4.3e3, 7.4e3, 9.6e4 and 2.4e4 1/rad
-# (2026-12-25, FINDINGS.md), so the penalty is exact there [15].
-# preview: predict with the reference's future values, not with the present one held over the horizon; off, as the PID
-# cannot look ahead either. solver: a name of nmpc.SOLVERS. "IPOPT" [14] solves every OCP to convergence, with the exact
-# Hessian; "RTI" is the real-time iteration [36]: IPOPT for the first OCP only, then one iteration for each. options: the
-# solvers' own. ipopt_warm: those added from the second OCP on, which starts from the previous solution and its
+# Nonlinear MPC (nmpc.py; docs/math.md section 10). Its settings are on the form: bench.Config declares each once, with
+# its value and the reason for it. Here are the solvers' own options, which the form does not show. ipopt [14]: IPOPT's,
+# for every OCP. ipopt_warm: those added from the second OCP on, which starts from the previous solution and its
 # multipliers; with a small initial barrier parameter IPOPT stays near that start (measured 2026-11-08: about 3
 # iterations per sample once the swing-up is under way, 10-65 in its first 0.2 s, against 24-88 without). qp: the QP
 # solver of the real-time iteration, one of CasADi's by its name: HPIPM [37]; a QP solver's own options are under its
 # name. hpipm's inf stands for "no limit": at CasADi's 1e8, times the smallest multiplier HPIPM keeps, 1e-16, the
 # complementarity cannot fall below its tolerance 1e-8: 6 of 599 QPs of a swing-up then ran to the iteration limit at
 # the right answer, and none with 1e6, while no state moved by more than 3 in a step (2026-12-26, FINDINGS.md).
-NMPC = dict(solver="IPOPT",
-            options=dict(ipopt=dict(tol=1e-7, max_iter=3000, print_level=0, sb="yes"),
-                         ipopt_warm=dict(warm_start_init_point="yes", mu_init=1e-8, warm_start_bound_push=1e-9,
-                                         warm_start_bound_frac=1e-9, warm_start_slack_bound_push=1e-9,
-                                         warm_start_slack_bound_frac=1e-9, warm_start_mult_bound_push=1e-9),
-                         qp="hpipm", hpipm=dict(inf=1e6)),
-            period=0.005,                                   # s, multiple of DT
-            substeps=3,                                     # RK4 steps per period
-            horizon=0.5,                                    # s, multiple of period
-            control_horizon=None,                           # s, multiple of period, at most the horizon
-            q_pendulum=131.312,                             # 1/rad^2: 1 / (5 deg)^2
-            q_arm=3.64756,                                  # 1/rad^2: 1 / (30 deg)^2
-            q_pendulum_rate=0.0, q_arm_rate=0.0,            # s^2/rad^2, 0: no term
-            r=400.0,                                        # 1/(N m)^2: 1 / (0.05 N m)^2
-            r_change=1600.0,                                # 1/(N m)^2: 1 / (0.025 N m)^2, the full range in ~10 ms
-            u_min=-MAX_TORQUE, u_max=MAX_TORQUE,            # N m
-            rate=dict(on=False, min=-0.025, max=0.025),     # N m per sample
-            arm=dict(min=None, max=None), pendulum=dict(min=None, max=None),    # rad
-            soft=dict(on=False, linear=1e5,                 # 1/rad
-                      quadratic=3282.81),                   # 1/rad^2: 1 / (1 deg)^2
-            terminal=dict(weight=1.0, constraint=False),
-            disturbance=False,
-            friction_arm=EKF["friction_arm"], friction_pend=EKF["friction_pend"],
-            preview=False)
+NMPC_OPTIONS = dict(ipopt=dict(tol=1e-7, max_iter=3000, print_level=0, sb="yes"),
+                    ipopt_warm=dict(warm_start_init_point="yes", mu_init=1e-8, warm_start_bound_push=1e-9,
+                                    warm_start_bound_frac=1e-9, warm_start_slack_bound_push=1e-9,
+                                    warm_start_slack_bound_frac=1e-9, warm_start_mult_bound_push=1e-9),
+                    qp="hpipm", hpipm=dict(inf=1e6))
 
 # Friction identification, step 1 (sysid.py): from rest, with no controller, the motor torque steps through
 # `levels` log-spaced magnitudes per direction, run monotonically from -torque_max to +torque_max as in Quanser's own

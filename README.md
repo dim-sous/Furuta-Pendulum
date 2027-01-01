@@ -48,8 +48,10 @@ uv run lab
 
 Opens the Lab in the browser. "New run" sets a run (controller, what it sees, start, tap, gains, the simulated
 pendulum itself) and launches it; ticked runs are drawn together, chart by chart, with their key numbers side by side
-and a 3D scene that plays each run in real time. The defaults come from `config.py`, which holds every parameter.
-A changed pendulum changes only the simulated one: the controllers and the EKF keep the values of `config.py`.
+and a 3D scene that plays each run in real time. The defaults of the NMPC's settings are typed where the form declares
+them, in `bench.py`, each with the reason for it; every other default comes from `config.py`, which holds every other
+parameter. A changed pendulum changes only the simulated one: the controllers and the EKF keep the values of
+`config.py`.
 
 The same from the command line, each run saved as `results/simulation/<name>.json`:
 
@@ -98,8 +100,8 @@ every push to it (`.github/workflows/checks.yml`).
 
 | File | Role |
 |---|---|
-| `config.py` | every parameter and setting: plant, torque cap, PID gains, tuning, swing-up, a run's defaults |
-| `bench.py` | the simulation on RunLab: its settings, its run, its key numbers and charts |
+| `config.py` | every parameter and setting but the NMPC's on the form: plant, torque cap, PID gains, tuning, swing-up, a run's defaults, the options of the NMPC's solvers |
+| `bench.py` | the simulation on RunLab: its settings (the NMPC's with their values), its run, its key numbers and charts |
 | `model.py` | the plant: kinematics, Lagrangian, equations of motion, friction, RK4 step |
 | `control.py` | controllers (`open_loop`, `pid`, `swing_up`) and the PID law shared with the tuner |
 | `nmpc.py` | the NMPC: its optimal control problem, written once, the solvers that take it (IPOPT, real-time iteration), and its controller |

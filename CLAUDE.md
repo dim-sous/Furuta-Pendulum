@@ -15,7 +15,7 @@ incident in `docs/project/failures.md` (tagged `F` and a number), a decision, or
 | How to talk to the developer | dim-sous/project-notes, `how-we-work.md` |
 | How to work here | this file, its length held by `test_claude_md_stays_within_its_heft_budget`; a checked rule in its test; a procedure in a skill (the `notes` plugin's) |
 | What it is, how it works, how to run it | `README.md`; each equation with its source in `docs/math.md` |
-| Every parameter and setting, with its source | `config.py` |
+| Every parameter and setting, with its source | `config.py`; an NMPC setting of the form: its declaration in `bench.py` |
 | Decisions and why | `docs/project/decisions.md` |
 | A design: what was compared, what was chosen and why, and its specification | `docs/design/`, one page per design; such a choice is not written again in `decisions.md` |
 | What was measured | the run's record, `results/simulation/<name>.json`; what it showed, in `FINDINGS.md` |

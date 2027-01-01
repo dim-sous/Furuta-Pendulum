@@ -1,12 +1,14 @@
 """The pendulum on RunLab: what `furuta run simulation` and the Lab (`uv run lab`) can set, run, keep and draw.
 
 The module is both the project's declaration (NAMES to get_component) and its one piece, the simulation (Config, Record,
-run). Every default comes from config.py. The page speaks degrees; the code, radians.
+run). An NMPC setting is declared here once, with its value and the reason for it; every other default comes from
+config.py. The page speaks degrees; the code, radians.
 """
 import dataclasses
 import sys
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import param
@@ -69,9 +71,8 @@ _RUBS = _when(friction=[True])
 _FEEDBACK = _when(controller=["PID", "swing-up+PID", "NMPC"])
 
 
-def _angle_limit(joint, side, label):
-    limit = c.NMPC[joint][side]
-    return _number(None if limit is None else _deg(limit), "NMPC", label, "deg",
+def _angle_limit(joint, label):
+    return _number(None, "NMPC", label, "deg",
                    "Empty: no limit. Turns count: upright is 180, -180, 540 ..." if joint == "pendulum" else
                    "Empty: no limit. Turns count.", needs=_NMPC, optional=True)
 
@@ -123,60 +124,97 @@ class Config(Settings):
     swing_leave = _number(_deg(c.SWING_UP["leave"]), "Swing-up", "PID hands back beyond", "deg", "From upright.",
                           low=0, high=180, needs=_SWING)
 
-    nmpc_solver = _choice(c.NMPC["solver"], "NMPC", "Solver", {name: line for name, (_, line) in nmpc.SOLVERS.items()},
+    # The NMPC (nmpc.py; docs/math.md, section 10). A value is typed here and nowhere else; the comment above it is the
+    # reason for it. Sources [n] are the References in docs/math.md. The solvers' own options are config.NMPC_OPTIONS.
+    # "IPOPT" [14] solves every OCP to convergence, with the exact Hessian; "RTI" is the real-time iteration [36]: IPOPT
+    # for the first OCP only, then one iteration for each.
+    nmpc_solver = _choice("IPOPT", "NMPC", "Solver", {name: line for name, (_, line) in nmpc.SOLVERS.items()},
                           needs=_NMPC)
-    nmpc_period = _number(c.NMPC["period"], "NMPC", "Sample time", "s", "Between solves; a multiple of 1 ms.", above=0,
+    # 20-40x the closed-loop bandwidth [28], the bandwidth about twice the upright pendulum's unstable pole, 12.9 rad/s
+    # [29], gives 6-12 ms; 5 ms, the fast end, worked on a real Furuta pendulum, whose swing-up failed above 9 ms [27].
+    # The plant and the EKF keep config.DT.
+    nmpc_period = _number(0.005, "NMPC", "Sample time", "s", "Between solves; a multiple of 1 ms.", above=0,
                           needs=_NMPC)
-    nmpc_substeps = param.Integer(c.NMPC["substeps"], bounds=(1, None), label="Integration steps per sample",
+    # RK4 steps per sample time in the prediction. Against a fine-step reference, 1.5 s predictions along the energy
+    # swing-up erred by at most 0.045 deg with 3 steps (a quarter of an encoder count), 0.146 deg with 2 (83% of a
+    # count: too little margin, as the error is not monotone in the step count near the Coulomb band) (2026-11-08).
+    nmpc_substeps = param.Integer(3, bounds=(1, None), label="Integration steps per sample",
                                   metadata=dict(group="NMPC", needs=_NMPC))
-    nmpc_horizon = _number(c.NMPC["horizon"], "NMPC", "Prediction horizon", "s", "A multiple of the sample time.",
+    # Published swing-up NMPCs predict about the whole swing-up ([27]: 350 ms ahead for a 392 ms swing-up); this one
+    # swings up in ~0.55 s. Experiments growing from balancing to swing-up (2026-11-08, FINDINGS.md): 0.25 s balanced
+    # but left the arm unsettled, 0.5 s settled it and caught the pendulum from every start tried, hanging rest
+    # included.
+    nmpc_horizon = _number(0.5, "NMPC", "Prediction horizon", "s", "A multiple of the sample time.",
                            above=0, needs=_NMPC)
-    nmpc_control_horizon = _number(c.NMPC["control_horizon"], "NMPC", "Control horizon", "s",
+    # Only the torques before it are free, the later ones repeat the last of them [34]; empty: the whole horizon.
+    nmpc_control_horizon = _number(None, "NMPC", "Control horizon", "s",
                                    "The torque is held after it; empty: the whole prediction horizon. A new one "
                                    "compiles the solver again.", above=0, needs=_NMPC, optional=True)
-    nmpc_q_pendulum = _number(c.NMPC["q_pendulum"], "NMPC", "Weight Q_α, pendulum angle", "1/rad²",
+    # The cost's weights on the squared pendulum and arm errors, the squared torque and its squared change per sample,
+    # each 1 / (largest acceptable value)^2 (Bryson's rule [16]) to six digits: 1 / (5 deg)^2, 1 / (30 deg)^2,
+    # 1 / (0.05 N m)^2 and 1 / (0.025 N m)^2, the full range in ~10 ms. The first three are the PID tuner's
+    # (config.TUNE).
+    nmpc_q_pendulum = _number(131.312, "NMPC", "Weight Q_α, pendulum angle", "1/rad²",
                               "Times 2(1 + cos α): near upright, the squared error. A new weight compiles the solver "
                               "again.", low=0, needs=_NMPC)
-    nmpc_q_arm = _number(c.NMPC["q_arm"], "NMPC", "Weight Q_θ, arm angle", "1/rad²",
+    nmpc_q_arm = _number(3.64756, "NMPC", "Weight Q_θ, arm angle", "1/rad²",
                          "Times 2(1 − cos θ): near 0, the squared angle.", low=0, needs=_NMPC)
-    nmpc_q_pendulum_rate = _number(c.NMPC["q_pendulum_rate"], "NMPC", "Weight Q_α̇, pendulum rate", "s²/rad²", "Times α̇².",
+    # The weights on the squared rates, 0 as in the PID tuner's cost: no term; [27] weighs each rate 1/500 of the
+    # pendulum's angle.
+    nmpc_q_pendulum_rate = _number(0.0, "NMPC", "Weight Q_α̇, pendulum rate", "s²/rad²", "Times α̇².",
                                    low=0, needs=_NMPC)
-    nmpc_q_arm_rate = _number(c.NMPC["q_arm_rate"], "NMPC", "Weight Q_θ̇, arm rate", "s²/rad²", "Times θ̇².", low=0,
+    nmpc_q_arm_rate = _number(0.0, "NMPC", "Weight Q_θ̇, arm rate", "s²/rad²", "Times θ̇².", low=0,
                               needs=_NMPC)
-    nmpc_r = _number(c.NMPC["r"], "NMPC", "Weight R, torque", "1/(N m)²", "Times u².", low=0, needs=_NMPC)
-    nmpc_r_change = _number(c.NMPC["r_change"], "NMPC", "Weight RΔ, torque change", "1/(N m)²",
+    nmpc_r = _number(400.0, "NMPC", "Weight R, torque", "1/(N m)²", "Times u².", low=0, needs=_NMPC)
+    nmpc_r_change = _number(1600.0, "NMPC", "Weight RΔ, torque change", "1/(N m)²",
                             "Times the squared change of u from the sample before.", low=0, needs=_NMPC)
-    nmpc_preview = _switch(c.NMPC["preview"], "NMPC", "Preview the reference",
+    # Predict with the reference's future values, not with the present one held over the horizon; off, as the PID
+    # cannot look ahead either.
+    nmpc_preview = _switch(False, "NMPC", "Preview the reference",
                            "Predict with its future values; off: with the present one.", needs=_NMPC)
-    nmpc_u_min = _number(c.NMPC["u_min"], "NMPC", "Input min", "N m", low=-c.MAX_TORQUE, high=0, needs=_NMPC)
-    nmpc_u_max = _number(c.NMPC["u_max"], "NMPC", "Input max", "N m", low=0, high=c.MAX_TORQUE, needs=_NMPC)
-    nmpc_rate = _switch(c.NMPC["rate"]["on"], "NMPC", "Limit the input rate", "Switching it compiles the solver again.",
+    # The input's limits, inside the cap every controller shares.
+    nmpc_u_min = _number(-c.MAX_TORQUE, "NMPC", "Input min", "N m", low=-c.MAX_TORQUE, high=0, needs=_NMPC)
+    nmpc_u_max = _number(c.MAX_TORQUE, "NMPC", "Input max", "N m", low=0, high=c.MAX_TORQUE, needs=_NMPC)
+    # Limits on the torque's change per sample, off; their values are the change nmpc_r_change is made from, only a
+    # place to start from.
+    nmpc_rate = _switch(False, "NMPC", "Limit the input rate", "Switching it compiles the solver again.",
                         needs=_NMPC)
-    nmpc_rate_min = _number(c.NMPC["rate"]["min"], "NMPC", "Input rate min", "N m/sample", high=0,
+    nmpc_rate_min = _number(-0.025, "NMPC", "Input rate min", "N m/sample", high=0,
                             needs=_when(nmpc_rate=[True]))
-    nmpc_rate_max = _number(c.NMPC["rate"]["max"], "NMPC", "Input rate max", "N m/sample", low=0,
+    nmpc_rate_max = _number(0.025, "NMPC", "Input rate max", "N m/sample", low=0,
                             needs=_when(nmpc_rate=[True]))
 
-    nmpc_theta_min = _angle_limit("arm", "min", "Arm angle min")
-    nmpc_theta_max = _angle_limit("arm", "max", "Arm angle max")
-    nmpc_alpha_min = _angle_limit("pendulum", "min", "Pendulum angle min")
-    nmpc_alpha_max = _angle_limit("pendulum", "max", "Pendulum angle max")
-    nmpc_soft = _switch(c.NMPC["soft"]["on"], "NMPC", "Soften the angle limits",
+    # The limits of the two angles, empty for none.
+    nmpc_theta_min = _angle_limit("arm", "Arm angle min")
+    nmpc_theta_max = _angle_limit("arm", "Arm angle max")
+    nmpc_alpha_min = _angle_limit("pendulum", "Pendulum angle min")
+    nmpc_alpha_max = _angle_limit("pendulum", "Pendulum angle max")
+    # Whether the angles' limits may be passed, and the weights on the angle past them and on its square, the second
+    # 1 / (1 deg)^2. The first is above the hard limits' largest Lagrange multiplier per sample time in swing-ups with
+    # the arm within +-80, 60, 45 and 30 deg: 4.3e3, 7.4e3, 9.6e4 and 2.4e4 1/rad (2026-12-25, FINDINGS.md), so the
+    # penalty is exact there [15].
+    nmpc_soft = _switch(False, "NMPC", "Soften the angle limits",
                         "They may be passed, at a price. Switching it compiles the solver again.", needs=_NMPC)
-    nmpc_soft_linear = _number(c.NMPC["soft"]["linear"], "NMPC", "Weight ρ1, limit passed", "1/rad",
+    nmpc_soft_linear = _number(1e5, "NMPC", "Weight ρ1, limit passed", "1/rad",
                                "Times the angle past a limit. A new weight compiles the solver again.", low=0,
                                needs=_when(nmpc_soft=[True]))
-    nmpc_soft_quadratic = _number(c.NMPC["soft"]["quadratic"], "NMPC", "Weight ρ2, limit passed squared", "1/rad²",
+    nmpc_soft_quadratic = _number(3282.81, "NMPC", "Weight ρ2, limit passed squared", "1/rad²",
                                   "Times its square. A new weight compiles the solver again.", low=0,
                                   needs=_when(nmpc_soft=[True]))
 
-    nmpc_terminal_weight = _number(c.NMPC["terminal"]["weight"], "NMPC", "Weight β, terminal cost", "",
+    # beta, times the LQR's cost to go from the last predicted state; 0 for none, as the horizon alone can do [26]. 1,
+    # the LQR's own cost, against 0 settles a 45 deg step of the arm in 0.73 s, not 1.25 s, for up to 1 deg more lean
+    # after a 20 mN m tap (2026-12-25, FINDINGS.md); more makes up for the finite reach of the linear model [25].
+    nmpc_terminal_weight = _number(1.0, "NMPC", "Weight β, terminal cost", "",
                                    "Times the LQR's cost to go from the last predicted state; 0: none. A new weight "
                                    "compiles the solver again.", low=0, needs=_NMPC)
-    nmpc_terminal_set = _switch(c.NMPC["terminal"]["constraint"], "NMPC", "Terminal constraint",
+    # The last predicted state must lie where the LQR's law meets the torque's limits; off.
+    nmpc_terminal_set = _switch(False, "NMPC", "Terminal constraint",
                                 "The last predicted state must lie where the LQR law meets the torque's limits. "
                                 "Switching it compiles the solver again.", needs=_NMPC)
-    nmpc_disturbance = _switch(c.NMPC["disturbance"], "NMPC", "Predict with the estimated disturbance",
+    # Predict with the EKF's estimate of the disturbance, where it makes one, fading as in the EKF; off: the torque
+    # gets noisier and some solves of the swing-up take hundreds of iterations (2026-12-25, FINDINGS.md).
+    nmpc_disturbance = _switch(False, "NMPC", "Predict with the estimated disturbance",
                                "The EKF's, fading with its time constant. Switching it compiles the solver again.",
                                needs=_NMPC | _when(ekf_push=[True]))
 
@@ -232,6 +270,22 @@ class Config(Settings):
         return {key: getattr(self, f"{joint}_{key}") for key in c.FRICTION_ARM}
 
 
+_TO_SI = {"deg": np.deg2rad, "deg/s": np.deg2rad}
+
+
+def settings(cfg, group):
+    """The settings of one group of the form as a block takes them: one object with an attribute per setting, named as
+    on the form. A setting declared in deg or deg/s arrives in rad or rad/s; an empty one is None."""
+    held = {}
+    for name, p in type(cfg).param.objects(instance=False).items():
+        if (p.metadata or {}).get("group") == group:
+            value, to_si = getattr(cfg, name), _TO_SI.get(p.metadata.get("unit"))
+            held[name] = value if value is None or to_si is None else float(to_si(value))
+    if not held:
+        raise ValueError(f"the form has no group {group!r}")
+    return SimpleNamespace(**held)
+
+
 # ---- the run
 
 def _samples(seconds):
@@ -264,13 +318,6 @@ def _torque(cfg):
     return lambda t: 0.0
 
 
-def _output_limits(cfg):
-    """The NMPC's limits [rad] on the two angles, None for none."""
-    rad = lambda limit: None if limit is None else np.deg2rad(limit)
-    return dict(arm=dict(min=rad(cfg.nmpc_theta_min), max=rad(cfg.nmpc_theta_max)),
-                pendulum=dict(min=rad(cfg.nmpc_alpha_min), max=rad(cfg.nmpc_alpha_max)))
-
-
 def _controller(cfg):
     gains = {name: getattr(cfg, name) for name in control.GAINS}
     if cfg.controller == "open-loop":
@@ -280,18 +327,11 @@ def _controller(cfg):
     if cfg.controller == "swing-up+PID":
         return control.swing_up(gains, cfg.swing_k, np.deg2rad(cfg.swing_enter), np.deg2rad(cfg.swing_leave), c.DT,
                                 _reference(cfg))
-    return nmpc.controller(**c.NMPC | dict(
-        solver=cfg.nmpc_solver, period=cfg.nmpc_period, substeps=cfg.nmpc_substeps, horizon=cfg.nmpc_horizon,
-        control_horizon=cfg.nmpc_control_horizon, q_pendulum=cfg.nmpc_q_pendulum, q_arm=cfg.nmpc_q_arm,
-        q_pendulum_rate=cfg.nmpc_q_pendulum_rate, q_arm_rate=cfg.nmpc_q_arm_rate, r=cfg.nmpc_r,
-        r_change=cfg.nmpc_r_change, u_min=cfg.nmpc_u_min, u_max=cfg.nmpc_u_max,
-        rate=dict(on=cfg.nmpc_rate, min=cfg.nmpc_rate_min, max=cfg.nmpc_rate_max), **_output_limits(cfg),
-        soft=dict(on=cfg.nmpc_soft, linear=cfg.nmpc_soft_linear, quadratic=cfg.nmpc_soft_quadratic),
-        terminal=dict(weight=cfg.nmpc_terminal_weight, constraint=cfg.nmpc_terminal_set),
-        disturbance=cfg.nmpc_disturbance and cfg.sees == "EKF" and cfg.ekf_push,
-        preview=cfg.nmpc_preview),
-        dt=c.DT, length=cfg.sees == "EKF" and cfg.ekf_length, push_tau=cfg.ekf_push_tau,
-        reference=_reference(cfg))
+    pushes = cfg.sees == "EKF" and cfg.ekf_push                     # the EKF estimates a disturbance
+    return nmpc.controller(                                         # it predicts with the EKF's model of the friction
+        settings(cfg, "NMPC"), dt=c.DT, friction_arm=c.EKF["friction_arm"], friction_pend=c.EKF["friction_pend"],
+        reference=_reference(cfg), length=cfg.sees == "EKF" and cfg.ekf_length,
+        push_tau=cfg.ekf_push_tau if pushes else None)
 
 
 def _estimator(cfg):
@@ -331,7 +371,7 @@ def run(cfg):
     numbers = dict(failed_checks=len(failed_checks), residual=residual, motor_work=motor_work[-1],
                    friction_loss=friction_loss[-1], **_balance_numbers(cfg, t, x, u, d, finite.all()))
     if cfg.controller == "NMPC":
-        limits = np.array([list(joint.values()) for joint in _output_limits(cfg).values()], dtype=float)   # None: nan
+        limits = nmpc.limits(settings(cfg, "NMPC"))                 # rad; NaN: none
         if np.isfinite(limits).any():
             passed = np.fmax(limits[:, 0] - x[:, :2], x[:, :2] - limits[:, 1])
             numbers |= dict(limit_passed=np.rad2deg(max(0, np.nanmax(passed))))
@@ -465,9 +505,8 @@ class Record(_Record):
 
         limits = dict(arm=(), pendulum=())
         if self.config.controller == "NMPC":
-            sides = {joint: np.rad2deg(np.array(list(limit.values()), dtype=float))     # None: nan
-                     for joint, limit in _output_limits(self.config).items()}
-            limits = dict(arm=bound_refs(sides["arm"], THETA), pendulum=bound_refs(sides["pendulum"], ALPHA))
+            arm, pendulum = np.rad2deg(nmpc.limits(settings(self.config, "NMPC")))      # NaN: none
+            limits = dict(arm=bound_refs(arm, THETA), pendulum=bound_refs(pendulum, ALPHA))
 
         def line(name, title, y, quantity, group, at=t, also=(), **more):
             return Series(name=name, title=title, x=at, x_quantity=TIME, quantity=quantity,
