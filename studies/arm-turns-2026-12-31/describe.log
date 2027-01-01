@@ -1,0 +1,135 @@
+
+=== both joints times 1.0 (mismatch-lengthoff-nmpc-none-alpha0-0.0.json)
+first within 2 deg: 0.520 s; the arm at the end: -0.00 turns; approaches that fall back: 0
+  the arm's mean angular velocity in each second [rad/s]:   -0.3   +0.3   -0.0   -0.0   +0.0   +0.0   -0.0   +0.0
+  share of each second with the torque at a limit:          0.49   0.00   0.00   0.00   0.00   0.00   0.00   0.00
+  share of each second with the torque at the negative limit:   0.28   0.00   0.00   0.00   0.00   0.00   0.00   0.00
+  the EKF's estimate against the true state, largest (RMS): arm's angle 0.10 (0.035) deg; pendulum's angle 0.12 (0.041) deg; arm's angular velocity 0.33 (0.028) rad/s; pendulum's 0.52 (0.062) rad/s; the arm's largest speed 13.7 rad/s
+  IPOPT's Newton iterations per OCP: mean 2.6, largest 44; failed checks: 0; ended at 8.000 s
+
+=== both joints times 1.05 (armturns-friction1.05-alpha0-0.0.json)
+first within 2 deg: 0.561 s; the arm at the end: -0.00 turns; approaches that fall back: 0
+  the arm's mean angular velocity in each second [rad/s]:   -0.6   +0.7   -0.0   -0.0   +0.0   +0.0   -0.0   -0.0
+  share of each second with the torque at a limit:          0.66   0.00   0.00   0.00   0.00   0.00   0.00   0.00
+  share of each second with the torque at the negative limit:   0.34   0.00   0.00   0.00   0.00   0.00   0.00   0.00
+  the EKF's estimate against the true state, largest (RMS): arm's angle 0.11 (0.034) deg; pendulum's angle 0.13 (0.043) deg; arm's angular velocity 0.33 (0.031) rad/s; pendulum's 0.51 (0.064) rad/s; the arm's largest speed 19.1 rad/s
+  IPOPT's Newton iterations per OCP: mean 2.8, largest 44; failed checks: 0; ended at 8.000 s
+
+=== both joints times 1.1 (armturns-friction1.1-alpha0-0.0.json)
+first within 2 deg: never; the arm at the end: -20.70 turns; approaches that fall back: 13
+  nearest angle to the unstable equilibrium: 19.9 to 28.4 deg; time between two approaches: 0.565 to 0.595 s, mean 0.583 s
+  there: the pendulum's angular velocity within 0.04 rad/s of zero; the arm's -17.2 to -15.3 rad/s; the motor torque -50.0 to -50.0 mN m
+  between two approaches the pendulum goes back to 169 to 172 deg from the unstable equilibrium
+  each: 0.566 s, 22.3 deg; 1.161 s, 22.7 deg; 1.745 s, 22.3 deg; 2.327 s, 23.2 deg; 2.910 s, 23.0 deg; 3.498 s, 21.4 deg; 4.083 s, 22.6 deg; 4.669 s, 21.7 deg; 5.234 s, 28.4 deg; 5.805 s, 19.9 deg; 6.395 s, 21.6 deg; 6.981 s, 21.8 deg; 7.567 s, 22.1 deg
+  the arm's mean angular velocity in each second [rad/s]:   -8.3  -17.3  -16.2  -17.7  -18.5  -16.8  -16.8  -18.5
+  share of each second with the torque at a limit:          0.98   0.97   0.98   0.97   0.96   0.98   0.98   0.98
+  share of each second with the torque at the negative limit:   0.62   0.72   0.68   0.62   0.74   0.68   0.65   0.65
+  the EKF's estimate against the true state, largest (RMS): arm's angle 0.12 (0.052) deg; pendulum's angle 0.14 (0.019) deg; arm's angular velocity 0.33 (0.089) rad/s; pendulum's 0.51 (0.038) rad/s; the arm's largest speed 32.0 rad/s
+  IPOPT's Newton iterations per OCP: mean 6.8, largest 101; failed checks: 0; ended at 8.000 s
+
+=== both joints times 1.15 (armturns-friction1.15-alpha0-0.0.json)
+first within 2 deg: never; the arm at the end: -19.88 turns; approaches that fall back: 13
+  nearest angle to the unstable equilibrium: 23.4 to 35.8 deg; time between two approaches: 0.553 to 0.599 s, mean 0.576 s
+  there: the pendulum's angular velocity within 0.05 rad/s of zero; the arm's -16.0 to -10.7 rad/s; the motor torque -50.0 to -50.0 mN m
+  between two approaches the pendulum goes back to 169 to 172 deg from the unstable equilibrium
+  each: 0.516 s, 35.8 deg; 1.115 s, 25.8 deg; 1.694 s, 26.4 deg; 2.272 s, 26.9 deg; 2.848 s, 27.1 deg; 3.419 s, 27.6 deg; 3.994 s, 26.4 deg; 4.571 s, 27.2 deg; 5.124 s, 33.7 deg; 5.686 s, 23.4 deg; 6.269 s, 27.0 deg; 6.846 s, 25.8 deg; 7.424 s, 26.7 deg
+  the arm's mean angular velocity in each second [rad/s]:   -7.4  -17.4  -15.7  -16.6  -17.8  -17.2  -15.9  -16.8
+  share of each second with the torque at a limit:          0.98   0.97   0.97   0.97   0.98   0.98   0.98   0.97
+  share of each second with the torque at the negative limit:   0.59   0.77   0.68   0.64   0.67   0.76   0.69   0.64
+  the EKF's estimate against the true state, largest (RMS): arm's angle 0.16 (0.074) deg; pendulum's angle 0.10 (0.020) deg; arm's angular velocity 0.33 (0.128) rad/s; pendulum's 0.43 (0.043) rad/s; the arm's largest speed 31.3 rad/s
+  IPOPT's Newton iterations per OCP: mean 6.9, largest 92; failed checks: 0; ended at 8.000 s
+
+=== both joints times 1.2 (armturns-friction1.2-alpha0-0.0.json)
+first within 2 deg: never; the arm at the end: -19.61 turns; approaches that fall back: 14
+  nearest angle to the unstable equilibrium: 28.0 to 43.6 deg; time between two approaches: 0.556 to 0.598 s, mean 0.566 s
+  there: the pendulum's angular velocity within 0.06 rad/s of zero; the arm's -15.0 to -8.1 rad/s; the motor torque -50.0 to -50.0 mN m
+  between two approaches the pendulum goes back to 168 to 170 deg from the unstable equilibrium
+  each: 0.488 s, 43.6 deg; 1.086 s, 32.6 deg; 1.642 s, 28.1 deg; 2.220 s, 29.7 deg; 2.785 s, 31.0 deg; 3.347 s, 29.7 deg; 3.903 s, 32.0 deg; 4.460 s, 28.0 deg; 5.016 s, 31.9 deg; 5.577 s, 29.3 deg; 6.142 s, 31.0 deg; 6.706 s, 29.9 deg; 7.276 s, 30.5 deg; 7.840 s, 30.5 deg
+  the arm's mean angular velocity in each second [rad/s]:   -7.1  -17.7  -15.9  -15.8  -16.9  -17.5  -16.6  -15.7
+  share of each second with the torque at a limit:          0.98   0.98   0.98   0.98   0.97   0.97   0.97   0.97
+  share of each second with the torque at the negative limit:   0.61   0.76   0.68   0.70   0.66   0.69   0.74   0.69
+  the EKF's estimate against the true state, largest (RMS): arm's angle 0.19 (0.096) deg; pendulum's angle 0.15 (0.020) deg; arm's angular velocity 0.33 (0.167) rad/s; pendulum's 0.60 (0.051) rad/s; the arm's largest speed 30.3 rad/s
+  IPOPT's Newton iterations per OCP: mean 7.3, largest 114; failed checks: 0; ended at 8.000 s
+
+=== both joints times 1.25 (armturns-friction1.25-alpha0-0.0.json)
+first within 2 deg: 1.505 s; the arm at the end: -3.00 turns; approaches that fall back: 2
+  nearest angle to the unstable equilibrium: 48.6 to 52.8 deg; time between two approaches: 0.572 to 0.572 s, mean 0.572 s
+  there: the pendulum's angular velocity within 0.08 rad/s of zero; the arm's -17.0 to -6.3 rad/s; the motor torque -50.0 to -50.0 mN m
+  between two approaches the pendulum goes back to 169 to 169 deg from the unstable equilibrium
+  each: 0.470 s, 48.6 deg; 1.042 s, 52.8 deg
+  the arm's mean angular velocity in each second [rad/s]:   -7.1  -12.1   +0.4   -0.0   +0.0   +0.0   -0.0   -0.0
+  share of each second with the torque at a limit:          0.97   0.47   0.00   0.00   0.00   0.00   0.00   0.00
+  share of each second with the torque at the negative limit:   0.65   0.35   0.00   0.00   0.00   0.00   0.00   0.00
+  the EKF's estimate against the true state, largest (RMS): arm's angle 0.22 (0.059) deg; pendulum's angle 0.13 (0.040) deg; arm's angular velocity 0.39 (0.090) rad/s; pendulum's 0.51 (0.064) rad/s; the arm's largest speed 29.0 rad/s
+  IPOPT's Newton iterations per OCP: mean 3.3, largest 125; failed checks: 0; ended at 8.000 s
+
+=== both joints times 1.3 (mismatch-lengthoff-nmpc-friction1.3-alpha0-0.0.json)
+first within 2 deg: 2.839 s; the arm at the end: -4.00 turns; approaches that fall back: 4
+  nearest angle to the unstable equilibrium: 46.0 to 53.0 deg; time between two approaches: 0.552 to 0.697 s, mean 0.640 s
+  there: the pendulum's angular velocity within 0.09 rad/s of zero; the arm's -16.6 to -4.9 rad/s; the motor torque -50.0 to -50.0 mN m
+  between two approaches the pendulum goes back to 168 to 180 deg from the unstable equilibrium
+  each: 0.455 s, 52.4 deg; 1.125 s, 48.1 deg; 1.822 s, 46.0 deg; 2.374 s, 53.0 deg
+  the arm's mean angular velocity in each second [rad/s]:   -0.8   -8.0  -16.5   +0.2   -0.0   +0.0   -0.0   +0.0
+  share of each second with the torque at a limit:          0.96   0.94   0.81   0.00   0.00   0.00   0.00   0.00
+  share of each second with the torque at the negative limit:   0.47   0.71   0.56   0.00   0.00   0.00   0.00   0.00
+  the EKF's estimate against the true state, largest (RMS): arm's angle 0.27 (0.076) deg; pendulum's angle 0.13 (0.037) deg; arm's angular velocity 0.47 (0.127) rad/s; pendulum's 0.51 (0.068) rad/s; the arm's largest speed 28.7 rad/s
+  IPOPT's Newton iterations per OCP: mean 4.3, largest 114; failed checks: 0; ended at 8.000 s
+
+=== arm alone times 1.3 (armturns-armonly1.3-alpha0-0.0.json)
+first within 2 deg: 2.215 s; the arm at the end: -4.00 turns; approaches that fall back: 3
+  nearest angle to the unstable equilibrium: 38.7 to 52.3 deg; time between two approaches: 0.552 to 0.715 s, mean 0.633 s
+  there: the pendulum's angular velocity within 0.07 rad/s of zero; the arm's -16.9 to -6.9 rad/s; the motor torque -50.0 to -50.0 mN m
+  between two approaches the pendulum goes back to 170 to 180 deg from the unstable equilibrium
+  each: 0.475 s, 47.1 deg; 1.190 s, 38.7 deg; 1.742 s, 52.3 deg
+  the arm's mean angular velocity in each second [rad/s]:   -3.6  -15.2   -6.6   +0.3   -0.0   +0.0   -0.0   +0.0
+  share of each second with the torque at a limit:          0.94   0.93   0.18   0.00   0.00   0.00   0.00   0.00
+  share of each second with the torque at the negative limit:   0.49   0.77   0.13   0.00   0.00   0.00   0.00   0.00
+  the EKF's estimate against the true state, largest (RMS): arm's angle 0.28 (0.076) deg; pendulum's angle 0.14 (0.038) deg; arm's angular velocity 0.48 (0.123) rad/s; pendulum's 0.58 (0.067) rad/s; the arm's largest speed 29.0 rad/s
+  IPOPT's Newton iterations per OCP: mean 3.9, largest 100; failed checks: 0; ended at 8.000 s
+
+=== pendulum alone times 1.3 (armturns-pendonly1.3-alpha0-0.0.json)
+first within 2 deg: 0.685 s; the arm at the end: -1.00 turns; approaches that fall back: 0
+  the arm's mean angular velocity in each second [rad/s]:   -5.8   -0.5   +0.0   +0.0   -0.0   +0.0   -0.0   -0.0
+  share of each second with the torque at a limit:          0.54   0.00   0.00   0.00   0.00   0.00   0.00   0.00
+  share of each second with the torque at the negative limit:   0.32   0.00   0.00   0.00   0.00   0.00   0.00   0.00
+  the EKF's estimate against the true state, largest (RMS): arm's angle 0.10 (0.033) deg; pendulum's angle 0.13 (0.042) deg; arm's angular velocity 0.33 (0.028) rad/s; pendulum's 0.53 (0.063) rad/s; the arm's largest speed 17.3 rad/s
+  IPOPT's Newton iterations per OCP: mean 2.7, largest 44; failed checks: 0; ended at 8.000 s
+
+=== both joints times 1.3, model of the NMPC and of the EKF too (armturns-matched1.3-alpha0-0.0.json)
+first within 2 deg: 0.557 s; the arm at the end: -0.00 turns; approaches that fall back: 0
+  the arm's mean angular velocity in each second [rad/s]:   -0.4   +0.4   -0.0   +0.0   +0.0   +0.0   -0.0   -0.0
+  share of each second with the torque at a limit:          0.60   0.00   0.00   0.00   0.00   0.00   0.00   0.00
+  share of each second with the torque at the negative limit:   0.32   0.00   0.00   0.00   0.00   0.00   0.00   0.00
+  the EKF's estimate against the true state, largest (RMS): arm's angle 0.10 (0.035) deg; pendulum's angle 0.13 (0.042) deg; arm's angular velocity 0.33 (0.030) rad/s; pendulum's 0.57 (0.066) rad/s; the arm's largest speed 15.5 rad/s
+  IPOPT's Newton iterations per OCP: mean 3.0, largest 47; failed checks: 0; ended at 8.000 s
+
+=== both joints times 1.3, model of the NMPC alone too (armturns-nmpcmodel1.3-alpha0-0.0.json)
+first within 2 deg: 0.559 s; the arm at the end: -0.00 turns; approaches that fall back: 0
+  the arm's mean angular velocity in each second [rad/s]:   -0.4   +0.5   -0.0   -0.0   +0.0   +0.0   -0.0   +0.0
+  share of each second with the torque at a limit:          0.61   0.00   0.00   0.00   0.00   0.00   0.00   0.00
+  share of each second with the torque at the negative limit:   0.32   0.00   0.00   0.00   0.00   0.00   0.00   0.00
+  the EKF's estimate against the true state, largest (RMS): arm's angle 0.14 (0.041) deg; pendulum's angle 0.13 (0.043) deg; arm's angular velocity 0.33 (0.050) rad/s; pendulum's 0.53 (0.068) rad/s; the arm's largest speed 16.0 rad/s
+  IPOPT's Newton iterations per OCP: mean 3.0, largest 47; failed checks: 0; ended at 8.000 s
+
+=== both joints times 1.3, model of the EKF alone too (armturns-ekfmodel1.3-alpha0-0.0.json)
+first within 2 deg: 2.843 s; the arm at the end: -4.00 turns; approaches that fall back: 4
+  nearest angle to the unstable equilibrium: 44.5 to 52.8 deg; time between two approaches: 0.551 to 0.691 s, mean 0.636 s
+  there: the pendulum's angular velocity within 0.06 rad/s of zero; the arm's -16.9 to -4.9 rad/s; the motor torque -50.0 to -50.0 mN m
+  between two approaches the pendulum goes back to 169 to 180 deg from the unstable equilibrium
+  each: 0.457 s, 52.1 deg; 1.123 s, 48.5 deg; 1.814 s, 44.5 deg; 2.365 s, 52.8 deg
+  the arm's mean angular velocity in each second [rad/s]:   -0.3   -7.1  -17.6   -0.1   -0.0   +0.0   -0.0   -0.0
+  share of each second with the torque at a limit:          0.97   0.96   0.81   0.00   0.00   0.00   0.00   0.00
+  share of each second with the torque at the negative limit:   0.47   0.71   0.57   0.00   0.00   0.00   0.00   0.00
+  the EKF's estimate against the true state, largest (RMS): arm's angle 0.09 (0.027) deg; pendulum's angle 0.14 (0.035) deg; arm's angular velocity 0.33 (0.024) rad/s; pendulum's 0.51 (0.054) rad/s; the arm's largest speed 28.7 rad/s
+  IPOPT's Newton iterations per OCP: mean 4.2, largest 102; failed checks: 0; ended at 8.000 s
+
+=== both joints times 1.1, for 30 s (armturns-friction1.1-30s.json)
+first within 2 deg: never; the arm at the end: -81.71 turns; approaches that fall back: 51
+  nearest angle to the unstable equilibrium: 19.1 to 28.4 deg; time between two approaches: 0.565 to 0.595 s, mean 0.586 s
+  there: the pendulum's angular velocity within 0.05 rad/s of zero; the arm's -17.6 to -15.3 rad/s; the motor torque -50.0 to -50.0 mN m
+  between two approaches the pendulum goes back to 169 to 172 deg from the unstable equilibrium
+  from 1 s on: the arm's mean angular velocity -17.4 rad/s; the torque at a limit in 0.98 of the time; nearest angle of all 19.1 deg
+  the EKF's estimate against the true state, largest (RMS): arm's angle 0.14 (0.053) deg; pendulum's angle 0.14 (0.018) deg; arm's angular velocity 0.33 (0.090) rad/s; pendulum's 0.51 (0.034) rad/s; the arm's largest speed 32.3 rad/s
+  IPOPT's Newton iterations per OCP: mean 6.8, largest 101; failed checks: 0; ended at 30.000 s
+
+no parameter off, until the pendulum is first within 2 deg (0.520 s): the motor's work 0.0956 J; the friction takes 0.0365 J in the arm's joint and 0.0022 J in the pendulum's (94% in the arm's); the arm's largest speed 13.7 rad/s

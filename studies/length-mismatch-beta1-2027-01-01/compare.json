@@ -1,0 +1,3584 @@
+{
+ "none": {
+  "stabilized": {
+   "beta = 0, estimate on": 3,
+   "beta = 0, estimate off": 3,
+   "beta = 1, estimate on": 3,
+   "beta = 1, estimate off": 3
+  },
+  "n": {
+   "beta = 0, estimate on": 3,
+   "beta = 0, estimate off": 3,
+   "beta = 1, estimate on": 3,
+   "beta = 1, estimate off": 3
+  },
+  "ended": {
+   "beta = 0, estimate on": [
+    8.0,
+    8.0,
+    8.0
+   ],
+   "beta = 0, estimate off": [
+    8.0,
+    8.0,
+    8.0
+   ],
+   "beta = 1, estimate on": [
+    8.0,
+    8.0,
+    8.0
+   ],
+   "beta = 1, estimate off": [
+    8.0,
+    8.0,
+    8.0
+   ]
+  },
+  "failed": {
+   "beta = 0, estimate on": [
+    0,
+    0,
+    0
+   ],
+   "beta = 0, estimate off": [
+    0,
+    0,
+    0
+   ],
+   "beta = 1, estimate on": [
+    0,
+    0,
+    0
+   ],
+   "beta = 1, estimate off": [
+    0,
+    0,
+    0
+   ]
+  },
+  "commits": {
+   "beta = 0, estimate on": [
+    "d7cf8b5"
+   ],
+   "beta = 0, estimate off": [
+    "eb84e2a"
+   ],
+   "beta = 1, estimate on": [
+    "eb84e2a"
+   ],
+   "beta = 1, estimate off": [
+    "eb84e2a"
+   ]
+  },
+  "for_good": {
+   "beta = 0, estimate on": [
+    0.962,
+    0.965,
+    0.962
+   ],
+   "beta = 0, estimate off": [
+    0.964,
+    0.962,
+    0.964
+   ],
+   "beta = 1, estimate on": [
+    0.901,
+    0.901,
+    0.901
+   ],
+   "beta = 1, estimate off": [
+    0.911,
+    0.912,
+    0.913
+   ]
+  },
+  "difference": {
+   "for_good": {
+    "beta = 0": {
+     "difference": 0.0003333333333331856,
+     "floor": 0.0030000000000000027
+    },
+    "beta = 1": {
+     "difference": 0.010999999999999788,
+     "floor": 0.0020000000000000018
+    }
+   },
+   "first": {
+    "beta = 0": {
+     "difference": 0.0020000000000000018,
+     "floor": 0.0
+    },
+    "beta = 1": {
+     "difference": 0.0020000000000000018,
+     "floor": 0.0
+    }
+   },
+   "arm_swing": {
+    "beta = 0": {
+     "difference": 0.5895757268579018,
+     "floor": 8.055986882027355e-06
+    },
+    "beta = 1": {
+     "difference": 1.3929048302832427,
+     "floor": 7.723562205796952e-06
+    }
+   },
+   "turns": {
+    "beta = 0": {
+     "difference": -2.3931219321231625e-05,
+     "floor": 0.0009829116040444025
+    },
+    "beta = 1": {
+     "difference": 0.00019720873733117923,
+     "floor": 0.0007587906385597982
+    }
+   },
+   "falls": {
+    "beta = 0": {
+     "difference": 0.0,
+     "floor": 0
+    },
+    "beta = 1": {
+     "difference": 0.0,
+     "floor": 0
+    }
+   },
+   "tap_swing": {
+    "beta = 0": {
+     "difference": -0.03155399432489192,
+     "floor": 0.06817894837712579
+    },
+    "beta = 1": {
+     "difference": -0.004841408529576263,
+     "floor": 0.07559943242274159
+    }
+   },
+   "tap_recovery": {
+    "beta = 0": {
+     "difference": 0.0013333333333334918,
+     "floor": 0.004999999999999893
+    },
+    "beta = 1": {
+     "difference": 0.0030000000000001137,
+     "floor": 0.0009999999999994458
+    }
+   },
+   "speed_rms": {
+    "beta = 0": {
+     "difference": -0.11270444863108575,
+     "floor": 0.07892305792222154
+    },
+    "beta = 1": {
+     "difference": -0.37395446608846683,
+     "floor": 0.030016407770263598
+    }
+   },
+   "at_limit": {
+    "beta = 0": {
+     "difference": 0.0,
+     "floor": 0.0
+    },
+    "beta = 1": {
+     "difference": 0.0016666666666666774,
+     "floor": 0.0
+    }
+   },
+   "iterations": {
+    "beta = 0": {
+     "difference": -0.045624999999999805,
+     "floor": 0.05687500000000023
+    },
+    "beta = 1": {
+     "difference": -0.034583333333333854,
+     "floor": 0.020000000000000018
+    }
+   },
+   "most": {
+    "beta = 0": {
+     "difference": 2.0,
+     "floor": 0.0
+    },
+    "beta = 1": {
+     "difference": 0.0,
+     "floor": 0.0
+    }
+   }
+  },
+  "first": {
+   "beta = 0, estimate on": [
+    0.518,
+    0.518,
+    0.518
+   ],
+   "beta = 0, estimate off": [
+    0.52,
+    0.52,
+    0.52
+   ],
+   "beta = 1, estimate on": [
+    0.51,
+    0.51,
+    0.51
+   ],
+   "beta = 1, estimate off": [
+    0.512,
+    0.512,
+    0.512
+   ]
+  },
+  "arm_swing": {
+   "beta = 0, estimate on": [
+    89.95430087161374,
+    89.95430875357457,
+    89.95430481259396
+   ],
+   "beta = 0, estimate off": [
+    90.54387651145922,
+    90.5438845674461,
+    90.54388053945067
+   ],
+   "beta = 1, estimate on": [
+    88.09610634389945,
+    88.09611366250773,
+    88.09611000320422
+   ],
+   "beta = 1, estimate off": [
+    89.48901097170541,
+    89.48901869526762,
+    89.4890148334881
+   ]
+  },
+  "turns": {
+   "beta = 0, estimate on": [
+    -0.0001176242687079434,
+    -0.0006240668355979108,
+    0.00035884476844649186
+   ],
+   "beta = 0, estimate off": [
+    -7.063973807096932e-05,
+    -0.0002563891011268315,
+    -0.00012761115462525636
+   ],
+   "beta = 1, estimate on": [
+    -0.00013797290479708164,
+    0.00011035766164993294,
+    0.00016371997548220984
+   ],
+   "beta = 1, estimate off": [
+    0.0005186355971650412,
+    -0.000240155041394757,
+    0.0004492503885583146
+   ]
+  },
+  "falls": {
+   "beta = 0, estimate on": [
+    0,
+    0,
+    0
+   ],
+   "beta = 0, estimate off": [
+    0,
+    0,
+    0
+   ],
+   "beta = 1, estimate on": [
+    0,
+    0,
+    0
+   ],
+   "beta = 1, estimate off": [
+    0,
+    0,
+    0
+   ]
+  },
+  "tap_swing": {
+   "beta = 0, estimate on": [
+    2.5520141425032956,
+    2.514088506126555,
+    2.582267454503681
+   ],
+   "beta = 0, estimate off": [
+    2.5063987894905426,
+    2.532884714783661,
+    2.5144246158846526
+   ],
+   "beta = 1, estimate on": [
+    2.7506570041935325,
+    2.797206518910905,
+    2.826256436616274
+   ],
+   "beta = 1, estimate off": [
+    2.7928537755178167,
+    2.806965959480157,
+    2.75977599913401
+   ]
+  },
+  "tap_recovery": {
+   "beta = 0, estimate on": [
+    0.18100000000000005,
+    0.17999999999999972,
+    0.17600000000000016
+   ],
+   "beta = 0, estimate off": [
+    0.17799999999999994,
+    0.18200000000000038,
+    0.18100000000000005
+   ],
+   "beta = 1, estimate on": [
+    0.17999999999999972,
+    0.17900000000000027,
+    0.17900000000000027
+   ],
+   "beta = 1, estimate off": [
+    0.18200000000000038,
+    0.18299999999999983,
+    0.18200000000000038
+   ]
+  },
+  "speed_rms": {
+   "beta = 0, estimate on": [
+    1.9711058180723349,
+    1.9896265576951526,
+    1.9702771982593212
+   ],
+   "beta = 0, estimate off": [
+    1.9101212761758712,
+    1.8311982182536497,
+    1.8515767337040305
+   ],
+   "beta = 1, estimate on": [
+    2.461325158262727,
+    2.432702328151982,
+    2.4592496819504412
+   ],
+   "beta = 1, estimate off": [
+    2.089378173770462,
+    2.08267383032909,
+    2.0593617660001984
+   ]
+  },
+  "at_limit": {
+   "beta = 0, estimate on": [
+    0.16333333333333333,
+    0.16333333333333333,
+    0.16333333333333333
+   ],
+   "beta = 0, estimate off": [
+    0.16333333333333333,
+    0.16333333333333333,
+    0.16333333333333333
+   ],
+   "beta = 1, estimate on": [
+    0.15333333333333332,
+    0.15333333333333332,
+    0.15333333333333332
+   ],
+   "beta = 1, estimate off": [
+    0.155,
+    0.155,
+    0.155
+   ]
+  },
+  "iterations": {
+   "beta = 0, estimate on": [
+    2.715,
+    2.736875,
+    2.716875
+   ],
+   "beta = 0, estimate off": [
+    2.639375,
+    2.69625,
+    2.69625
+   ],
+   "beta = 1, estimate on": [
+    2.766875,
+    2.775625,
+    2.765
+   ],
+   "beta = 1, estimate off": [
+    2.721875,
+    2.741875,
+    2.74
+   ]
+  },
+  "most": {
+   "beta = 0, estimate on": [
+    42.0,
+    42.0,
+    42.0
+   ],
+   "beta = 0, estimate off": [
+    44.0,
+    44.0,
+    44.0
+   ],
+   "beta = 1, estimate on": [
+    42.0,
+    42.0,
+    42.0
+   ],
+   "beta = 1, estimate off": [
+    42.0,
+    42.0,
+    42.0
+   ]
+  },
+  "s_end": {
+   "beta = 0, estimate on": [
+    0.9990439806108992,
+    0.9990439806108992,
+    0.9990439806108992
+   ],
+   "beta = 0, estimate off": [
+    null,
+    null,
+    null
+   ],
+   "beta = 1, estimate on": [
+    1.0009829904368521,
+    1.0009829904368521,
+    1.0009829904368521
+   ],
+   "beta = 1, estimate off": [
+    null,
+    null,
+    null
+   ]
+  },
+  "s_low": {
+   "beta = 0, estimate on": [
+    0.9945672471868384,
+    0.9945672471868384,
+    0.9945672471868384
+   ],
+   "beta = 0, estimate off": [
+    null,
+    null,
+    null
+   ],
+   "beta = 1, estimate on": [
+    0.9973747607939173,
+    0.9973747607939173,
+    0.9973747607939173
+   ],
+   "beta = 1, estimate off": [
+    null,
+    null,
+    null
+   ]
+  },
+  "s_high": {
+   "beta = 0, estimate on": [
+    1.0013900892808705,
+    1.0013900892808705,
+    1.0013900892808705
+   ],
+   "beta = 0, estimate off": [
+    null,
+    null,
+    null
+   ],
+   "beta = 1, estimate on": [
+    1.0009829904368521,
+    1.0009829904368521,
+    1.0009829904368521
+   ],
+   "beta = 1, estimate off": [
+    null,
+    null,
+    null
+   ]
+  },
+  "s_still": {
+   "beta = 0, estimate on": [
+    0.47500000000000003,
+    0.47500000000000003,
+    0.47500000000000003
+   ],
+   "beta = 0, estimate off": [
+    null,
+    null,
+    null
+   ],
+   "beta = 1, estimate on": [
+    0.466,
+    0.466,
+    0.466
+   ],
+   "beta = 1, estimate off": [
+    null,
+    null,
+    null
+   ]
+  }
+ },
+ "motor0.7": {
+  "stabilized": {
+   "beta = 0, estimate on": 3,
+   "beta = 0, estimate off": 3,
+   "beta = 1, estimate on": 3,
+   "beta = 1, estimate off": 3
+  },
+  "n": {
+   "beta = 0, estimate on": 3,
+   "beta = 0, estimate off": 3,
+   "beta = 1, estimate on": 3,
+   "beta = 1, estimate off": 3
+  },
+  "ended": {
+   "beta = 0, estimate on": [
+    8.0,
+    8.0,
+    8.0
+   ],
+   "beta = 0, estimate off": [
+    8.0,
+    8.0,
+    8.0
+   ],
+   "beta = 1, estimate on": [
+    8.0,
+    8.0,
+    8.0
+   ],
+   "beta = 1, estimate off": [
+    8.0,
+    8.0,
+    8.0
+   ]
+  },
+  "failed": {
+   "beta = 0, estimate on": [
+    0,
+    0,
+    0
+   ],
+   "beta = 0, estimate off": [
+    0,
+    0,
+    0
+   ],
+   "beta = 1, estimate on": [
+    0,
+    0,
+    0
+   ],
+   "beta = 1, estimate off": [
+    0,
+    0,
+    0
+   ]
+  },
+  "commits": {
+   "beta = 0, estimate on": [
+    "d7cf8b5"
+   ],
+   "beta = 0, estimate off": [
+    "eb84e2a"
+   ],
+   "beta = 1, estimate on": [
+    "eb84e2a"
+   ],
+   "beta = 1, estimate off": [
+    "eb84e2a"
+   ]
+  },
+  "for_good": {
+   "beta = 0, estimate on": [
+    1.558,
+    1.556,
+    1.555
+   ],
+   "beta = 0, estimate off": [
+    1.058,
+    1.058,
+    1.058
+   ],
+   "beta = 1, estimate on": [
+    1.352,
+    1.351,
+    1.353
+   ],
+   "beta = 1, estimate off": [
+    1.181,
+    1.18,
+    1.18
+   ]
+  },
+  "difference": {
+   "for_good": {
+    "beta = 0": {
+     "difference": -0.4983333333333331,
+     "floor": 0.0030000000000001137
+    },
+    "beta = 1": {
+     "difference": -0.17166666666666686,
+     "floor": 0.0020000000000000018
+    }
+   },
+   "first": {
+    "beta = 0": {
+     "difference": -0.10399999999999998,
+     "floor": 0.0
+    },
+    "beta = 1": {
+     "difference": -0.025000000000000133,
+     "floor": 0.0
+    }
+   },
+   "arm_swing": {
+    "beta = 0": {
+     "difference": -48.659168957890785,
+     "floor": 8.985384937432173e-06
+    },
+    "beta = 1": {
+     "difference": -6.889949671657604,
+     "floor": 3.0299309102588268e-05
+    }
+   },
+   "turns": {
+    "beta = 0": {
+     "difference": -0.00047553593061127654,
+     "floor": 0.000856152558015775
+    },
+    "beta = 1": {
+     "difference": -0.000327974976982278,
+     "floor": 0.0006108253352529376
+    }
+   },
+   "falls": {
+    "beta = 0": {
+     "difference": -1.0,
+     "floor": 0
+    },
+    "beta = 1": {
+     "difference": -1.0,
+     "floor": 0
+    }
+   },
+   "tap_swing": {
+    "beta = 0": {
+     "difference": -0.12957116940521418,
+     "floor": 0.08912777248655956
+    },
+    "beta = 1": {
+     "difference": 0.30363461039958617,
+     "floor": 0.19483057192327458
+    }
+   },
+   "tap_recovery": {
+    "beta = 0": {
+     "difference": -0.0016666666666669272,
+     "floor": 0.0030000000000001137
+    },
+    "beta = 1": {
+     "difference": 0.005333333333333329,
+     "floor": 0.001000000000000334
+    }
+   },
+   "speed_rms": {
+    "beta = 0": {
+     "difference": -7.499969748459227,
+     "floor": 0.00427971216932832
+    },
+    "beta = 1": {
+     "difference": -1.766006282255928,
+     "floor": 0.005266262348827766
+    }
+   },
+   "at_limit": {
+    "beta = 0": {
+     "difference": 0.023333333333333317,
+     "floor": 0.0
+    },
+    "beta = 1": {
+     "difference": 0.021666666666666667,
+     "floor": 0.0
+    }
+   },
+   "iterations": {
+    "beta = 0": {
+     "difference": -0.2991666666666668,
+     "floor": 0.03937500000000016
+    },
+    "beta = 1": {
+     "difference": -0.35000000000000053,
+     "floor": 0.03937500000000016
+    }
+   },
+   "most": {
+    "beta = 0": {
+     "difference": -98.0,
+     "floor": 0.0
+    },
+    "beta = 1": {
+     "difference": -182.0,
+     "floor": 0.0
+    }
+   }
+  },
+  "first": {
+   "beta = 0, estimate on": [
+    0.89,
+    0.89,
+    0.89
+   ],
+   "beta = 0, estimate off": [
+    0.786,
+    0.786,
+    0.786
+   ],
+   "beta = 1, estimate on": [
+    0.8160000000000001,
+    0.8160000000000001,
+    0.8160000000000001
+   ],
+   "beta = 1, estimate off": [
+    0.791,
+    0.791,
+    0.791
+   ]
+  },
+  "arm_swing": {
+   "beta = 0, estimate on": [
+    133.84333918907456,
+    133.84333020368962,
+    133.84333469638165
+   ],
+   "beta = 0, estimate off": [
+    85.1841698057061,
+    85.18416167126885,
+    85.18416573849858
+   ],
+   "beta = 1, estimate on": [
+    92.14641937014115,
+    92.14638907083204,
+    92.14640422051009
+   ],
+   "beta = 1, estimate off": [
+    85.2564601398513,
+    85.25644895781637,
+    85.25645454884281
+   ]
+  },
+  "turns": {
+   "beta = 0, estimate on": [
+    0.00048045289165559856,
+    0.0006835690036524411,
+    8.757482279109558e-05
+   ],
+   "beta = 0, estimate off": [
+    -0.0006033553484800559,
+    0.00017554706520964255,
+    0.0002527972095357191
+   ],
+   "beta = 1, estimate on": [
+    0.00035536418440479406,
+    0.00015854582108427878,
+    -0.00025546115084814356
+   ],
+   "beta = 1, estimate off": [
+    -0.0002363935758626782,
+    -0.00042651008080500506,
+    -6.257241963822136e-05
+   ]
+  },
+  "falls": {
+   "beta = 0, estimate on": [
+    2,
+    2,
+    2
+   ],
+   "beta = 0, estimate off": [
+    1,
+    1,
+    1
+   ],
+   "beta = 1, estimate on": [
+    2,
+    2,
+    2
+   ],
+   "beta = 1, estimate off": [
+    1,
+    1,
+    1
+   ]
+  },
+  "tap_swing": {
+   "beta = 0, estimate on": [
+    3.3790277785531093,
+    3.42102133508185,
+    3.3773879560399465
+   ],
+   "beta = 0, estimate off": [
+    3.3051075433577064,
+    3.2676362472304095,
+    3.215979770871147
+   ],
+   "beta = 1, estimate on": [
+    3.3604409270050057,
+    3.366519529313045,
+    3.260890869405445
+   ],
+   "beta = 1, estimate off": [
+    3.5645596076733614,
+    3.759390179596636,
+    3.5748053696522573
+   ]
+  },
+  "tap_recovery": {
+   "beta = 0, estimate on": [
+    0.19200000000000017,
+    0.19500000000000028,
+    0.1930000000000005
+   ],
+   "beta = 0, estimate off": [
+    0.19099999999999984,
+    0.19200000000000017,
+    0.19200000000000017
+   ],
+   "beta = 1, estimate on": [
+    0.17900000000000027,
+    0.17900000000000027,
+    0.17900000000000027
+   ],
+   "beta = 1, estimate off": [
+    0.1850000000000005,
+    0.18400000000000016,
+    0.18400000000000016
+   ]
+  },
+  "speed_rms": {
+   "beta = 0, estimate on": [
+    20.54792423791004,
+    20.551816134824854,
+    20.547536422655526
+   ],
+   "beta = 0, estimate off": [
+    13.049790662880488,
+    13.048454485665145,
+    13.0491224014671
+   ],
+   "beta = 1, estimate on": [
+    14.670641095188149,
+    14.67034454149174,
+    14.670492734447748
+   ],
+   "beta = 1, estimate off": [
+    12.903170785645933,
+    12.907777500531376,
+    12.902511238182548
+   ]
+  },
+  "at_limit": {
+   "beta = 0, estimate on": [
+    0.255,
+    0.255,
+    0.255
+   ],
+   "beta = 0, estimate off": [
+    0.2783333333333333,
+    0.2783333333333333,
+    0.2783333333333333
+   ],
+   "beta = 1, estimate on": [
+    0.25666666666666665,
+    0.25666666666666665,
+    0.25666666666666665
+   ],
+   "beta = 1, estimate off": [
+    0.2783333333333333,
+    0.2783333333333333,
+    0.2783333333333333
+   ]
+  },
+  "iterations": {
+   "beta = 0, estimate on": [
+    3.62125,
+    3.6225,
+    3.583125
+   ],
+   "beta = 0, estimate off": [
+    3.30125,
+    3.32625,
+    3.301875
+   ],
+   "beta = 1, estimate on": [
+    3.743125,
+    3.76375,
+    3.7825
+   ],
+   "beta = 1, estimate off": [
+    3.403125,
+    3.42125,
+    3.415
+   ]
+  },
+  "most": {
+   "beta = 0, estimate on": [
+    315.0,
+    315.0,
+    315.0
+   ],
+   "beta = 0, estimate off": [
+    217.0,
+    217.0,
+    217.0
+   ],
+   "beta = 1, estimate on": [
+    340.0,
+    340.0,
+    340.0
+   ],
+   "beta = 1, estimate off": [
+    158.0,
+    158.0,
+    158.0
+   ]
+  },
+  "s_end": {
+   "beta = 0, estimate on": [
+    0.9752748795573003,
+    0.9752707279666115,
+    0.9752748795573003
+   ],
+   "beta = 0, estimate off": [
+    null,
+    null,
+    null
+   ],
+   "beta = 1, estimate on": [
+    1.074863492927265,
+    1.074863492927265,
+    1.074863492927265
+   ],
+   "beta = 1, estimate off": [
+    null,
+    null,
+    null
+   ]
+  },
+  "s_low": {
+   "beta = 0, estimate on": [
+    0.7021101382761659,
+    0.7021101382761659,
+    0.7021101382761659
+   ],
+   "beta = 0, estimate off": [
+    null,
+    null,
+    null
+   ],
+   "beta = 1, estimate on": [
+    0.7021101379246949,
+    0.7021101379246949,
+    0.7021101379246949
+   ],
+   "beta = 1, estimate off": [
+    null,
+    null,
+    null
+   ]
+  },
+  "s_high": {
+   "beta = 0, estimate on": [
+    1.0922002429150202,
+    1.0922002429150202,
+    1.0922002429150202
+   ],
+   "beta = 0, estimate off": [
+    null,
+    null,
+    null
+   ],
+   "beta = 1, estimate on": [
+    1.0922002438505751,
+    1.0922002438505751,
+    1.0922002438505751
+   ],
+   "beta = 1, estimate off": [
+    null,
+    null,
+    null
+   ]
+  },
+  "s_still": {
+   "beta = 0, estimate on": [
+    0.8170000000000001,
+    0.8170000000000001,
+    0.8170000000000001
+   ],
+   "beta = 0, estimate off": [
+    null,
+    null,
+    null
+   ],
+   "beta = 1, estimate on": [
+    0.773,
+    0.773,
+    0.773
+   ],
+   "beta = 1, estimate off": [
+    null,
+    null,
+    null
+   ]
+  }
+ },
+ "motor1.3": {
+  "stabilized": {
+   "beta = 0, estimate on": 3,
+   "beta = 0, estimate off": 3,
+   "beta = 1, estimate on": 3,
+   "beta = 1, estimate off": 3
+  },
+  "n": {
+   "beta = 0, estimate on": 3,
+   "beta = 0, estimate off": 3,
+   "beta = 1, estimate on": 3,
+   "beta = 1, estimate off": 3
+  },
+  "ended": {
+   "beta = 0, estimate on": [
+    8.0,
+    8.0,
+    8.0
+   ],
+   "beta = 0, estimate off": [
+    8.0,
+    8.0,
+    8.0
+   ],
+   "beta = 1, estimate on": [
+    8.0,
+    8.0,
+    8.0
+   ],
+   "beta = 1, estimate off": [
+    8.0,
+    8.0,
+    8.0
+   ]
+  },
+  "failed": {
+   "beta = 0, estimate on": [
+    0,
+    0,
+    0
+   ],
+   "beta = 0, estimate off": [
+    0,
+    0,
+    0
+   ],
+   "beta = 1, estimate on": [
+    0,
+    0,
+    0
+   ],
+   "beta = 1, estimate off": [
+    0,
+    0,
+    0
+   ]
+  },
+  "commits": {
+   "beta = 0, estimate on": [
+    "d7cf8b5"
+   ],
+   "beta = 0, estimate off": [
+    "eb84e2a"
+   ],
+   "beta = 1, estimate on": [
+    "eb84e2a"
+   ],
+   "beta = 1, estimate off": [
+    "eb84e2a"
+   ]
+  },
+  "for_good": {
+   "beta = 0, estimate on": [
+    0.592,
+    0.593,
+    0.593
+   ],
+   "beta = 0, estimate off": [
+    0.584,
+    0.585,
+    0.584
+   ],
+   "beta = 1, estimate on": [
+    0.661,
+    0.671,
+    0.662
+   ],
+   "beta = 1, estimate off": [
+    0.627,
+    0.624,
+    0.627
+   ]
+  },
+  "difference": {
+   "for_good": {
+    "beta = 0": {
+     "difference": -0.008333333333333304,
+     "floor": 0.0010000000000000009
+    },
+    "beta = 1": {
+     "difference": -0.03866666666666674,
+     "floor": 0.010000000000000009
+    }
+   },
+   "first": {
+    "beta = 0": {
+     "difference": -0.008333333333333304,
+     "floor": 0.0010000000000000009
+    },
+    "beta = 1": {
+     "difference": -0.016000000000000014,
+     "floor": 0.0
+    }
+   },
+   "arm_swing": {
+    "beta = 0": {
+     "difference": -2.5280456445368458,
+     "floor": 1.6153922729245096e-05
+    },
+    "beta = 1": {
+     "difference": 16.292727806884876,
+     "floor": 1.6259362638493258e-05
+    }
+   },
+   "turns": {
+    "beta = 0": {
+     "difference": -0.00047547612241322616,
+     "floor": 0.0005839397046032522
+    },
+    "beta = 1": {
+     "difference": 0.0003673944081787503,
+     "floor": 0.0006448315699465647
+    }
+   },
+   "falls": {
+    "beta = 0": {
+     "difference": 0.0,
+     "floor": 0
+    },
+    "beta = 1": {
+     "difference": 0.0,
+     "floor": 0
+    }
+   },
+   "tap_swing": {
+    "beta = 0": {
+     "difference": -0.18685578961232885,
+     "floor": 0.037111987147585346
+    },
+    "beta = 1": {
+     "difference": -0.1641056135573904,
+     "floor": 0.03626071059773883
+    }
+   },
+   "tap_recovery": {
+    "beta = 0": {
+     "difference": -0.00833333333333286,
+     "floor": 0.009999999999999787
+    },
+    "beta = 1": {
+     "difference": -0.0016666666666666219,
+     "floor": 0.0030000000000001137
+    }
+   },
+   "speed_rms": {
+    "beta = 0": {
+     "difference": -3.4131762131044567,
+     "floor": 0.03296578891060342
+    },
+    "beta = 1": {
+     "difference": -2.9527847824798794,
+     "floor": 0.06207409850905066
+    }
+   },
+   "at_limit": {
+    "beta = 0": {
+     "difference": 0.003333333333333341,
+     "floor": 0.0
+    },
+    "beta = 1": {
+     "difference": 0.0,
+     "floor": 0.0
+    }
+   },
+   "iterations": {
+    "beta = 0": {
+     "difference": -0.0625,
+     "floor": 0.05624999999999991
+    },
+    "beta = 1": {
+     "difference": -0.003541666666666554,
+     "floor": 0.020624999999999893
+    }
+   },
+   "most": {
+    "beta = 0": {
+     "difference": 2.0,
+     "floor": 0.0
+    },
+    "beta = 1": {
+     "difference": 0.0,
+     "floor": 0.0
+    }
+   }
+  },
+  "first": {
+   "beta = 0, estimate on": [
+    0.592,
+    0.593,
+    0.593
+   ],
+   "beta = 0, estimate off": [
+    0.584,
+    0.585,
+    0.584
+   ],
+   "beta = 1, estimate on": [
+    0.43,
+    0.43,
+    0.43
+   ],
+   "beta = 1, estimate off": [
+    0.41400000000000003,
+    0.41400000000000003,
+    0.41400000000000003
+   ]
+  },
+  "arm_swing": {
+   "beta = 0, estimate on": [
+    76.6690138264003,
+    76.66902941796572,
+    76.66902162219615
+   ],
+   "beta = 0, estimate off": [
+    74.1409679006836,
+    74.14098405460634,
+    74.14097597766171
+   ],
+   "beta = 1, estimate on": [
+    55.6348810116127,
+    55.63488866432297,
+    55.63488483798362
+   ],
+   "beta = 1, estimate off": [
+    71.92760451517086,
+    71.9276207745335,
+    71.9276126448696
+   ]
+  },
+  "turns": {
+   "beta = 0, estimate on": [
+    -0.00015595500987801387,
+    0.0004279846947252383,
+    0.00013714744331888167
+   ],
+   "beta = 0, estimate off": [
+    -0.0006135663707136429,
+    -4.407267763916765e-05,
+    -0.0003596121907207617
+   ],
+   "beta = 1, estimate on": [
+    -0.0002653678999983467,
+    -0.00026195585613001987,
+    3.5728263494026715e-05
+   ],
+   "beta = 1, estimate off": [
+    0.0004971648799711637,
+    0.0002610895419061482,
+    -0.000147666689975401
+   ]
+  },
+  "falls": {
+   "beta = 0, estimate on": [
+    0,
+    0,
+    0
+   ],
+   "beta = 0, estimate off": [
+    0,
+    0,
+    0
+   ],
+   "beta = 1, estimate on": [
+    0,
+    0,
+    0
+   ],
+   "beta = 1, estimate off": [
+    0,
+    0,
+    0
+   ]
+  },
+  "tap_swing": {
+   "beta = 0, estimate on": [
+    2.4560110593995583,
+    2.4411853610671317,
+    2.4620749203733743
+   ],
+   "beta = 0, estimate off": [
+    2.2563020634128765,
+    2.2897569478688933,
+    2.252644960721308
+   ],
+   "beta = 1, estimate on": [
+    2.67014540322141,
+    2.6939615088190303,
+    2.6577007982212915
+   ],
+   "beta = 1, estimate off": [
+    2.5072220892021715,
+    2.4954208197252274,
+    2.526847960662162
+   ]
+  },
+  "tap_recovery": {
+   "beta = 0, estimate on": [
+    0.17999999999999972,
+    0.17799999999999994,
+    0.17999999999999972
+   ],
+   "beta = 0, estimate off": [
+    0.17100000000000026,
+    0.17600000000000016,
+    0.16600000000000037
+   ],
+   "beta = 1, estimate on": [
+    0.18200000000000038,
+    0.17999999999999972,
+    0.18100000000000005
+   ],
+   "beta = 1, estimate off": [
+    0.17799999999999994,
+    0.18100000000000005,
+    0.17900000000000027
+   ]
+  },
+  "speed_rms": {
+   "beta = 0, estimate on": [
+    13.02481536766769,
+    13.018402249620426,
+    13.00648254764881
+   ],
+   "beta = 0, estimate off": [
+    9.623111015437159,
+    9.596915283659834,
+    9.590145226526555
+   ],
+   "beta = 1, estimate on": [
+    11.995777409541905,
+    12.031548561983396,
+    12.00167852898244
+   ],
+   "beta = 1, estimate off": [
+    9.069421791628782,
+    9.019577131465134,
+    9.081651229974185
+   ]
+  },
+  "at_limit": {
+   "beta = 0, estimate on": [
+    0.12,
+    0.12,
+    0.12
+   ],
+   "beta = 0, estimate off": [
+    0.12333333333333334,
+    0.12333333333333334,
+    0.12333333333333334
+   ],
+   "beta = 1, estimate on": [
+    0.11833333333333333,
+    0.11833333333333333,
+    0.11833333333333333
+   ],
+   "beta = 1, estimate off": [
+    0.11833333333333333,
+    0.11833333333333333,
+    0.11833333333333333
+   ]
+  },
+  "iterations": {
+   "beta = 0, estimate on": [
+    2.92875,
+    2.89,
+    2.94625
+   ],
+   "beta = 0, estimate off": [
+    2.863125,
+    2.858125,
+    2.85625
+   ],
+   "beta = 1, estimate on": [
+    2.978125,
+    2.99875,
+    2.998125
+   ],
+   "beta = 1, estimate off": [
+    2.995,
+    2.993125,
+    2.97625
+   ]
+  },
+  "most": {
+   "beta = 0, estimate on": [
+    42.0,
+    42.0,
+    42.0
+   ],
+   "beta = 0, estimate off": [
+    44.0,
+    44.0,
+    44.0
+   ],
+   "beta = 1, estimate on": [
+    42.0,
+    42.0,
+    42.0
+   ],
+   "beta = 1, estimate off": [
+    42.0,
+    42.0,
+    42.0
+   ]
+  },
+  "s_end": {
+   "beta = 0, estimate on": [
+    0.9217552095391034,
+    0.9217552095391034,
+    0.9217552095391034
+   ],
+   "beta = 0, estimate off": [
+    null,
+    null,
+    null
+   ],
+   "beta = 1, estimate on": [
+    0.9518555988639954,
+    0.9518555988639954,
+    0.9518555988639954
+   ],
+   "beta = 1, estimate off": [
+    null,
+    null,
+    null
+   ]
+  },
+  "s_low": {
+   "beta = 0, estimate on": [
+    0.9217552095391034,
+    0.9217552095391034,
+    0.9217552095391034
+   ],
+   "beta = 0, estimate off": [
+    null,
+    null,
+    null
+   ],
+   "beta = 1, estimate on": [
+    0.9518555988639954,
+    0.9518555988639954,
+    0.9518555988639954
+   ],
+   "beta = 1, estimate off": [
+    null,
+    null,
+    null
+   ]
+  },
+  "s_high": {
+   "beta = 0, estimate on": [
+    1.0971276726511205,
+    1.0971276726511205,
+    1.0971276726511205
+   ],
+   "beta = 0, estimate off": [
+    null,
+    null,
+    null
+   ],
+   "beta = 1, estimate on": [
+    1.163474568820441,
+    1.163474568820441,
+    1.163474568820441
+   ],
+   "beta = 1, estimate off": [
+    null,
+    null,
+    null
+   ]
+  },
+  "s_still": {
+   "beta = 0, estimate on": [
+    0.361,
+    0.361,
+    0.361
+   ],
+   "beta = 0, estimate off": [
+    null,
+    null,
+    null
+   ],
+   "beta = 1, estimate on": [
+    0.395,
+    0.395,
+    0.395
+   ],
+   "beta = 1, estimate off": [
+    null,
+    null,
+    null
+   ]
+  }
+ },
+ "mass0.7": {
+  "stabilized": {
+   "beta = 0, estimate on": 3,
+   "beta = 0, estimate off": 3,
+   "beta = 1, estimate on": 3,
+   "beta = 1, estimate off": 3
+  },
+  "n": {
+   "beta = 0, estimate on": 3,
+   "beta = 0, estimate off": 3,
+   "beta = 1, estimate on": 3,
+   "beta = 1, estimate off": 3
+  },
+  "ended": {
+   "beta = 0, estimate on": [
+    8.0,
+    8.0,
+    8.0
+   ],
+   "beta = 0, estimate off": [
+    8.0,
+    8.0,
+    8.0
+   ],
+   "beta = 1, estimate on": [
+    8.0,
+    8.0,
+    8.0
+   ],
+   "beta = 1, estimate off": [
+    8.0,
+    8.0,
+    8.0
+   ]
+  },
+  "failed": {
+   "beta = 0, estimate on": [
+    0,
+    0,
+    0
+   ],
+   "beta = 0, estimate off": [
+    0,
+    0,
+    0
+   ],
+   "beta = 1, estimate on": [
+    0,
+    0,
+    0
+   ],
+   "beta = 1, estimate off": [
+    0,
+    0,
+    0
+   ]
+  },
+  "commits": {
+   "beta = 0, estimate on": [
+    "d7cf8b5"
+   ],
+   "beta = 0, estimate off": [
+    "eb84e2a"
+   ],
+   "beta = 1, estimate on": [
+    "eb84e2a"
+   ],
+   "beta = 1, estimate off": [
+    "eb84e2a"
+   ]
+  },
+  "for_good": {
+   "beta = 0, estimate on": [
+    1.188,
+    1.189,
+    1.189
+   ],
+   "beta = 0, estimate off": [
+    0.656,
+    0.656,
+    0.655
+   ],
+   "beta = 1, estimate on": [
+    1.07,
+    1.073,
+    1.093
+   ],
+   "beta = 1, estimate off": [
+    0.61,
+    0.61,
+    0.611
+   ]
+  },
+  "difference": {
+   "for_good": {
+    "beta = 0": {
+     "difference": -0.5329999999999998,
+     "floor": 0.001000000000000112
+    },
+    "beta = 1": {
+     "difference": -0.4683333333333334,
+     "floor": 0.02299999999999991
+    }
+   },
+   "first": {
+    "beta = 0": {
+     "difference": 0.023666666666666725,
+     "floor": 0.0010000000000000009
+    },
+    "beta = 1": {
+     "difference": -0.013666666666666716,
+     "floor": 0.0010000000000000009
+    }
+   },
+   "arm_swing": {
+    "beta = 0": {
+     "difference": -15.565338366473654,
+     "floor": 0.0003582276711568966
+    },
+    "beta = 1": {
+     "difference": -13.02549175123599,
+     "floor": 0.00011344665455226277
+    }
+   },
+   "turns": {
+    "beta = 0": {
+     "difference": -0.0003607092320524403,
+     "floor": 0.0009152427430981191
+    },
+    "beta = 1": {
+     "difference": 2.8280353490433356e-05,
+     "floor": 0.0003087135064574069
+    }
+   },
+   "falls": {
+    "beta = 0": {
+     "difference": 0.0,
+     "floor": 0
+    },
+    "beta = 1": {
+     "difference": 0.0,
+     "floor": 0
+    }
+   },
+   "tap_swing": {
+    "beta = 0": {
+     "difference": -0.7287459247982784,
+     "floor": 0.10825183419674556
+    },
+    "beta = 1": {
+     "difference": -0.7698032007496356,
+     "floor": 0.09396792142552624
+    }
+   },
+   "tap_recovery": {
+    "beta = 0": {
+     "difference": 0.033333333333333215,
+     "floor": 0.0030000000000001137
+    },
+    "beta = 1": {
+     "difference": 0.0283333333333336,
+     "floor": 0.006999999999999673
+    }
+   },
+   "speed_rms": {
+    "beta = 0": {
+     "difference": -2.76222119683091,
+     "floor": 0.06997326883304389
+    },
+    "beta = 1": {
+     "difference": -2.408407614236472,
+     "floor": 0.10908316746213575
+    }
+   },
+   "at_limit": {
+    "beta = 0": {
+     "difference": -0.033333333333333326,
+     "floor": 0.0
+    },
+    "beta = 1": {
+     "difference": -0.033333333333333354,
+     "floor": 0.0
+    }
+   },
+   "iterations": {
+    "beta = 0": {
+     "difference": -0.017708333333333215,
+     "floor": 0.0506249999999997
+    },
+    "beta = 1": {
+     "difference": -0.07354166666666595,
+     "floor": 0.054999999999999716
+    }
+   },
+   "most": {
+    "beta = 0": {
+     "difference": 2.0,
+     "floor": 0.0
+    },
+    "beta = 1": {
+     "difference": 0.0,
+     "floor": 0.0
+    }
+   }
+  },
+  "first": {
+   "beta = 0, estimate on": [
+    0.632,
+    0.632,
+    0.632
+   ],
+   "beta = 0, estimate off": [
+    0.656,
+    0.656,
+    0.655
+   ],
+   "beta = 1, estimate on": [
+    0.624,
+    0.624,
+    0.624
+   ],
+   "beta = 1, estimate off": [
+    0.61,
+    0.61,
+    0.611
+   ]
+  },
+  "arm_swing": {
+   "beta = 0, estimate on": [
+    93.04879179940279,
+    93.0486767497643,
+    93.04873427484164
+   ],
+   "beta = 0, estimate off": [
+    77.48327584537292,
+    77.48363407304407,
+    77.48327780617082
+   ],
+   "beta = 1, estimate on": [
+    87.66326825878893,
+    87.66315481213438,
+    87.66321153568585
+   ],
+   "beta = 1, estimate off": [
+    74.63771810186327,
+    74.6377214667307,
+    74.63771978430722
+   ]
+  },
+  "turns": {
+   "beta = 0, estimate on": [
+    -3.0241110222610977e-05,
+    0.00011477775452526714,
+    0.00038224793408318965
+   ],
+   "beta = 0, estimate off": [
+    -0.0005951224656472106,
+    -0.0003403409295751731,
+    0.0003201202774509085
+   ],
+   "beta = 1, estimate on": [
+    -0.0001918772363455223,
+    -0.00012089569988897355,
+    1.2513357774076136e-05
+   ],
+   "beta = 1, estimate off": [
+    -0.00021266862154854202,
+    -9.879478134944253e-05,
+    9.604488490886487e-05
+   ]
+  },
+  "falls": {
+   "beta = 0, estimate on": [
+    0,
+    0,
+    0
+   ],
+   "beta = 0, estimate off": [
+    0,
+    0,
+    0
+   ],
+   "beta = 1, estimate on": [
+    0,
+    0,
+    0
+   ],
+   "beta = 1, estimate off": [
+    0,
+    0,
+    0
+   ]
+  },
+  "tap_swing": {
+   "beta = 0, estimate on": [
+    4.210207991118823,
+    4.300043648585356,
+    4.19179181438861
+   ],
+   "beta = 0, estimate off": [
+    3.491314133727049,
+    3.4902947302176246,
+    3.5341968157532806
+   ],
+   "beta = 1, estimate on": [
+    4.693844101721158,
+    4.692374260179664,
+    4.612934794629697
+   ],
+   "beta = 1, estimate off": [
+    3.9150947095829207,
+    3.934308383062109,
+    3.8403404616365826
+   ]
+  },
+  "tap_recovery": {
+   "beta = 0, estimate on": [
+    0.2160000000000002,
+    0.2160000000000002,
+    0.21700000000000053
+   ],
+   "beta = 0, estimate off": [
+    0.24800000000000022,
+    0.25100000000000033,
+    0.25
+   ],
+   "beta = 1, estimate on": [
+    0.2030000000000003,
+    0.20399999999999974,
+    0.20500000000000007
+   ],
+   "beta = 1, estimate off": [
+    0.23000000000000043,
+    0.23000000000000043,
+    0.2370000000000001
+   ]
+  },
+  "speed_rms": {
+   "beta = 0, estimate on": [
+    6.7163417990311745,
+    6.684861863048316,
+    6.75483513188136
+   ],
+   "beta = 0, estimate off": [
+    3.959468476623693,
+    3.9622970911050546,
+    3.94760963573937
+   ],
+   "beta = 1, estimate on": [
+    6.489911461509168,
+    6.5912165371226275,
+    6.598994628971304
+   ],
+   "beta = 1, estimate off": [
+    4.173858017983232,
+    4.136117003899663,
+    4.144924763010789
+   ]
+  },
+  "at_limit": {
+   "beta = 0, estimate on": [
+    0.17333333333333334,
+    0.17333333333333334,
+    0.17333333333333334
+   ],
+   "beta = 0, estimate off": [
+    0.14,
+    0.14,
+    0.14
+   ],
+   "beta = 1, estimate on": [
+    0.17,
+    0.17,
+    0.17
+   ],
+   "beta = 1, estimate off": [
+    0.13666666666666666,
+    0.13666666666666666,
+    0.13666666666666666
+   ]
+  },
+  "iterations": {
+   "beta = 0, estimate on": [
+    2.804375,
+    2.776875,
+    2.765
+   ],
+   "beta = 0, estimate off": [
+    2.7625,
+    2.790625,
+    2.74
+   ],
+   "beta = 1, estimate on": [
+    2.91125,
+    2.9175,
+    2.898125
+   ],
+   "beta = 1, estimate off": [
+    2.8325,
+    2.864375,
+    2.809375
+   ]
+  },
+  "most": {
+   "beta = 0, estimate on": [
+    42.0,
+    42.0,
+    42.0
+   ],
+   "beta = 0, estimate off": [
+    44.0,
+    44.0,
+    44.0
+   ],
+   "beta = 1, estimate on": [
+    42.0,
+    42.0,
+    42.0
+   ],
+   "beta = 1, estimate off": [
+    42.0,
+    42.0,
+    42.0
+   ]
+  },
+  "s_end": {
+   "beta = 0, estimate on": [
+    0.865340296398064,
+    0.865340296398064,
+    0.865340296398064
+   ],
+   "beta = 0, estimate off": [
+    null,
+    null,
+    null
+   ],
+   "beta = 1, estimate on": [
+    0.8675899418031952,
+    0.8675899418031952,
+    0.8675899418031952
+   ],
+   "beta = 1, estimate off": [
+    null,
+    null,
+    null
+   ]
+  },
+  "s_low": {
+   "beta = 0, estimate on": [
+    0.865340296398064,
+    0.865340296398064,
+    0.865340296398064
+   ],
+   "beta = 0, estimate off": [
+    null,
+    null,
+    null
+   ],
+   "beta = 1, estimate on": [
+    0.8675899418031952,
+    0.8675899418031952,
+    0.8675899418031952
+   ],
+   "beta = 1, estimate off": [
+    null,
+    null,
+    null
+   ]
+  },
+  "s_high": {
+   "beta = 0, estimate on": [
+    1.033575597553491,
+    1.033575597553491,
+    1.033575597553491
+   ],
+   "beta = 0, estimate off": [
+    null,
+    null,
+    null
+   ],
+   "beta = 1, estimate on": [
+    1.033004710137273,
+    1.033004710137273,
+    1.033004710137273
+   ],
+   "beta = 1, estimate off": [
+    null,
+    null,
+    null
+   ]
+  },
+  "s_still": {
+   "beta = 0, estimate on": [
+    0.4,
+    0.4,
+    0.4
+   ],
+   "beta = 0, estimate off": [
+    null,
+    null,
+    null
+   ],
+   "beta = 1, estimate on": [
+    0.401,
+    0.401,
+    0.401
+   ],
+   "beta = 1, estimate off": [
+    null,
+    null,
+    null
+   ]
+  }
+ },
+ "mass1.3": {
+  "stabilized": {
+   "beta = 0, estimate on": 0,
+   "beta = 0, estimate off": 0,
+   "beta = 1, estimate on": 3,
+   "beta = 1, estimate off": 3
+  },
+  "n": {
+   "beta = 0, estimate on": 3,
+   "beta = 0, estimate off": 3,
+   "beta = 1, estimate on": 3,
+   "beta = 1, estimate off": 3
+  },
+  "ended": {
+   "beta = 0, estimate on": [
+    8.0,
+    8.0,
+    8.0
+   ],
+   "beta = 0, estimate off": [
+    1.3800000000000001,
+    1.3800000000000001,
+    1.3800000000000001
+   ],
+   "beta = 1, estimate on": [
+    8.0,
+    8.0,
+    8.0
+   ],
+   "beta = 1, estimate off": [
+    8.0,
+    8.0,
+    8.0
+   ]
+  },
+  "failed": {
+   "beta = 0, estimate on": [
+    0,
+    0,
+    0
+   ],
+   "beta = 0, estimate off": [
+    2,
+    2,
+    2
+   ],
+   "beta = 1, estimate on": [
+    0,
+    0,
+    0
+   ],
+   "beta = 1, estimate off": [
+    0,
+    0,
+    0
+   ]
+  },
+  "commits": {
+   "beta = 0, estimate on": [
+    "d7cf8b5"
+   ],
+   "beta = 0, estimate off": [
+    "eb84e2a"
+   ],
+   "beta = 1, estimate on": [
+    "eb84e2a"
+   ],
+   "beta = 1, estimate off": [
+    "eb84e2a"
+   ]
+  },
+  "for_good": {
+   "beta = 0, estimate on": [
+    null,
+    null,
+    null
+   ],
+   "beta = 0, estimate off": [
+    null,
+    null,
+    null
+   ],
+   "beta = 1, estimate on": [
+    1.428,
+    1.425,
+    1.427
+   ],
+   "beta = 1, estimate off": [
+    1.299,
+    1.303,
+    1.298
+   ]
+  },
+  "difference": {
+   "for_good": {
+    "beta = 1": {
+     "difference": -0.12666666666666648,
+     "floor": 0.004999999999999893
+    }
+   },
+   "first": {
+    "beta = 1": {
+     "difference": -0.7086666666666666,
+     "floor": 0.0029999999999998916
+    }
+   },
+   "arm_swing": {
+    "beta = 0": {
+     "difference": -1201.4187995999291,
+     "floor": 10.404121816761062
+    },
+    "beta = 1": {
+     "difference": 19.879961587242803,
+     "floor": 8.07837787419885e-06
+    }
+   },
+   "turns": {
+    "beta = 0": {
+     "difference": -3.6493348495204554,
+     "floor": 0.026757094469349152
+    },
+    "beta = 1": {
+     "difference": -2.553171271695743e-05,
+     "floor": 0.0009758707426947614
+    }
+   },
+   "falls": {
+    "beta = 0": {
+     "difference": -11.0,
+     "floor": 0
+    },
+    "beta = 1": {
+     "difference": 0.0,
+     "floor": 0
+    }
+   },
+   "tap_swing": {
+    "beta = 1": {
+     "difference": 0.364503065901183,
+     "floor": 0.08516801290483089
+    }
+   },
+   "tap_recovery": {
+    "beta = 1": {
+     "difference": 0.14700000000000024,
+     "floor": 0.0039999999999995595
+    }
+   },
+   "speed_rms": {
+    "beta = 0": {
+     "difference": -4.642864384537275,
+     "floor": 0.00042255754454600947
+    },
+    "beta = 1": {
+     "difference": -2.81867015598667,
+     "floor": 0.006417744575029971
+    }
+   },
+   "at_limit": {
+    "beta = 0": {
+     "difference": 0.015845410628019252,
+     "floor": 0.0016666666666667052
+    },
+    "beta = 1": {
+     "difference": 0.06833333333333333,
+     "floor": 0.0
+    }
+   },
+   "iterations": {
+    "beta = 0": {
+     "difference": 7.788825210589653,
+     "floor": 0.4729241877256314
+    },
+    "beta = 1": {
+     "difference": -0.6491666666666664,
+     "floor": 0.027499999999999858
+    }
+   },
+   "most": {
+    "beta = 0": {
+     "difference": 659.6666666666666,
+     "floor": 181.0
+    },
+    "beta = 1": {
+     "difference": -325.0,
+     "floor": 0.0
+    }
+   }
+  },
+  "first": {
+   "beta = 0, estimate on": [
+    null,
+    null,
+    null
+   ],
+   "beta = 0, estimate off": [
+    null,
+    null,
+    null
+   ],
+   "beta = 1, estimate on": [
+    1.428,
+    1.425,
+    1.427
+   ],
+   "beta = 1, estimate off": [
+    0.718,
+    0.718,
+    0.718
+   ]
+  },
+  "arm_swing": {
+   "beta = 0, estimate on": [
+    1327.6137552754258,
+    1317.2096334586647,
+    1319.0494884127604
+   ],
+   "beta = 0, estimate off": [
+    119.87216002030605,
+    119.87215887772527,
+    119.8721594490312
+   ],
+   "beta = 1, estimate on": [
+    143.1896261551434,
+    143.1896227394075,
+    143.18962444730167
+   ],
+   "beta = 1, estimate off": [
+    163.06959007370702,
+    163.06958199532914,
+    163.06958603454476
+   ]
+  },
+  "turns": {
+   "beta = 0, estimate on": [
+    3.6826368572968566,
+    3.6558797628275075,
+    3.6595992011676515
+   ],
+   "beta = 0, estimate off": [
+    0.016694234059932957,
+    0.016722168969758713,
+    0.01669486970095783
+   ],
+   "beta = 1, estimate on": [
+    0.0004161149891623222,
+    -0.0005597557535324392,
+    0.0003876992467813108
+   ],
+   "beta = 1, estimate off": [
+    0.0004970226933833259,
+    4.1550313045114665e-05,
+    -0.0003711096621681191
+   ]
+  },
+  "falls": {
+   "beta = 0, estimate on": [
+    13,
+    13,
+    13
+   ],
+   "beta = 0, estimate off": [
+    2,
+    2,
+    2
+   ],
+   "beta = 1, estimate on": [
+    1,
+    1,
+    1
+   ],
+   "beta = 1, estimate off": [
+    1,
+    1,
+    1
+   ]
+  },
+  "tap_swing": {
+   "beta = 0, estimate on": [
+    null,
+    null,
+    null
+   ],
+   "beta = 0, estimate off": [
+    null,
+    null,
+    null
+   ],
+   "beta = 1, estimate on": [
+    1.9221501096967817,
+    1.8885287919348248,
+    1.9736968048396557
+   ],
+   "beta = 1, estimate off": [
+    2.2887549032624355,
+    2.300651802361495,
+    2.288478198550881
+   ]
+  },
+  "tap_recovery": {
+   "beta = 0, estimate on": [
+    null,
+    null,
+    null
+   ],
+   "beta = 0, estimate off": [
+    null,
+    null,
+    null
+   ],
+   "beta = 1, estimate on": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "beta = 1, estimate off": [
+    0.14700000000000024,
+    0.14900000000000002,
+    0.14500000000000046
+   ]
+  },
+  "speed_rms": {
+   "beta = 0, estimate on": [
+    9.25846960350067,
+    9.258892161045216,
+    9.258680874590292
+   ],
+   "beta = 0, estimate off": [
+    4.61588340974119,
+    4.615749594816571,
+    4.615816480966594
+   ],
+   "beta = 1, estimate on": [
+    7.972200067170323,
+    7.975600883793046,
+    7.975607930400833
+   ],
+   "beta = 1, estimate off": [
+    5.156908399222195,
+    5.152036134803484,
+    5.158453879378514
+   ]
+  },
+  "at_limit": {
+   "beta = 0, estimate on": [
+    0.905,
+    0.905,
+    0.9033333333333333
+   ],
+   "beta = 0, estimate off": [
+    0.9202898550724637,
+    0.9202898550724637,
+    0.9202898550724637
+   ],
+   "beta = 1, estimate on": [
+    0.195,
+    0.195,
+    0.195
+   ],
+   "beta = 1, estimate off": [
+    0.2633333333333333,
+    0.2633333333333333,
+    0.2633333333333333
+   ]
+  },
+  "iterations": {
+   "beta = 0, estimate on": [
+    9.200625,
+    9.430625,
+    9.19
+   ],
+   "beta = 0, estimate off": [
+    17.09025270758123,
+    16.812274368231048,
+    17.28519855595668
+   ],
+   "beta = 1, estimate on": [
+    4.36125,
+    4.350625,
+    4.373125
+   ],
+   "beta = 1, estimate off": [
+    3.72375,
+    3.7175,
+    3.69625
+   ]
+  },
+  "most": {
+   "beta = 0, estimate on": [
+    682.0,
+    725.0,
+    544.0
+   ],
+   "beta = 0, estimate off": [
+    1310.0,
+    1310.0,
+    1310.0
+   ],
+   "beta = 1, estimate on": [
+    815.0,
+    815.0,
+    815.0
+   ],
+   "beta = 1, estimate off": [
+    490.0,
+    490.0,
+    490.0
+   ]
+  },
+  "s_end": {
+   "beta = 0, estimate on": [
+    1.1324617870568219,
+    1.1319558894578816,
+    1.1323483475723268
+   ],
+   "beta = 0, estimate off": [
+    null,
+    null,
+    null
+   ],
+   "beta = 1, estimate on": [
+    1.112381450134816,
+    1.112381450134816,
+    1.112381450134816
+   ],
+   "beta = 1, estimate off": [
+    null,
+    null,
+    null
+   ]
+  },
+  "s_low": {
+   "beta = 0, estimate on": [
+    0.9691193902689837,
+    0.9691193902689837,
+    0.9691193902689837
+   ],
+   "beta = 0, estimate off": [
+    null,
+    null,
+    null
+   ],
+   "beta = 1, estimate on": [
+    0.9699391622210514,
+    0.9699391622210514,
+    0.9699391622210514
+   ],
+   "beta = 1, estimate off": [
+    null,
+    null,
+    null
+   ]
+  },
+  "s_high": {
+   "beta = 0, estimate on": [
+    1.1341553561490623,
+    1.1341553561490623,
+    1.1341553561490623
+   ],
+   "beta = 0, estimate off": [
+    null,
+    null,
+    null
+   ],
+   "beta = 1, estimate on": [
+    1.112381450134816,
+    1.112381450134816,
+    1.112381450134816
+   ],
+   "beta = 1, estimate off": [
+    null,
+    null,
+    null
+   ]
+  },
+  "s_still": {
+   "beta = 0, estimate on": [
+    null,
+    null,
+    null
+   ],
+   "beta = 0, estimate off": [
+    null,
+    null,
+    null
+   ],
+   "beta = 1, estimate on": [
+    0.704,
+    0.704,
+    0.704
+   ],
+   "beta = 1, estimate off": [
+    null,
+    null,
+    null
+   ]
+  }
+ },
+ "friction0.7": {
+  "stabilized": {
+   "beta = 0, estimate on": 3,
+   "beta = 0, estimate off": 3,
+   "beta = 1, estimate on": 3,
+   "beta = 1, estimate off": 3
+  },
+  "n": {
+   "beta = 0, estimate on": 3,
+   "beta = 0, estimate off": 3,
+   "beta = 1, estimate on": 3,
+   "beta = 1, estimate off": 3
+  },
+  "ended": {
+   "beta = 0, estimate on": [
+    8.0,
+    8.0,
+    8.0
+   ],
+   "beta = 0, estimate off": [
+    8.0,
+    8.0,
+    8.0
+   ],
+   "beta = 1, estimate on": [
+    8.0,
+    8.0,
+    8.0
+   ],
+   "beta = 1, estimate off": [
+    8.0,
+    8.0,
+    8.0
+   ]
+  },
+  "failed": {
+   "beta = 0, estimate on": [
+    0,
+    0,
+    0
+   ],
+   "beta = 0, estimate off": [
+    0,
+    0,
+    0
+   ],
+   "beta = 1, estimate on": [
+    0,
+    0,
+    0
+   ],
+   "beta = 1, estimate off": [
+    0,
+    0,
+    0
+   ]
+  },
+  "commits": {
+   "beta = 0, estimate on": [
+    "d7cf8b5"
+   ],
+   "beta = 0, estimate off": [
+    "eb84e2a"
+   ],
+   "beta = 1, estimate on": [
+    "eb84e2a"
+   ],
+   "beta = 1, estimate off": [
+    "eb84e2a"
+   ]
+  },
+  "for_good": {
+   "beta = 0, estimate on": [
+    1.099,
+    1.123,
+    1.114
+   ],
+   "beta = 0, estimate off": [
+    0.6910000000000001,
+    0.6910000000000001,
+    0.6910000000000001
+   ],
+   "beta = 1, estimate on": [
+    0.648,
+    0.648,
+    0.648
+   ],
+   "beta = 1, estimate off": [
+    0.674,
+    0.674,
+    0.674
+   ]
+  },
+  "difference": {
+   "for_good": {
+    "beta = 0": {
+     "difference": -0.42099999999999993,
+     "floor": 0.02400000000000002
+    },
+    "beta = 1": {
+     "difference": 0.026000000000000023,
+     "floor": 0.0
+    }
+   },
+   "first": {
+    "beta = 0": {
+     "difference": 0.0,
+     "floor": 0.0050000000000000044
+    },
+    "beta = 1": {
+     "difference": 0.026000000000000023,
+     "floor": 0.0
+    }
+   },
+   "arm_swing": {
+    "beta = 0": {
+     "difference": -2.111653979176893,
+     "floor": 0.002413875995870285
+    },
+    "beta = 1": {
+     "difference": -2.8048188984531066,
+     "floor": 7.253143579077914e-06
+    }
+   },
+   "turns": {
+    "beta = 0": {
+     "difference": 3.18420476502707e-05,
+     "floor": 0.0011648426798553276
+    },
+    "beta = 1": {
+     "difference": -0.00013894477456988664,
+     "floor": 0.0005300660497155555
+    }
+   },
+   "falls": {
+    "beta = 0": {
+     "difference": 0.0,
+     "floor": 0
+    },
+    "beta = 1": {
+     "difference": 0.0,
+     "floor": 0
+    }
+   },
+   "tap_swing": {
+    "beta = 0": {
+     "difference": -0.06583874224849895,
+     "floor": 0.03651725276488049
+    },
+    "beta = 1": {
+     "difference": -0.1577495692867057,
+     "floor": 0.09616039318930492
+    }
+   },
+   "tap_recovery": {
+    "beta = 0": {
+     "difference": 0.000999999999999751,
+     "floor": 0.004999999999999893
+    },
+    "beta = 1": {
+     "difference": 0.0016666666666666219,
+     "floor": 0.0039999999999995595
+    }
+   },
+   "speed_rms": {
+    "beta = 0": {
+     "difference": -0.35853256168311676,
+     "floor": 0.06472795914552698
+    },
+    "beta = 1": {
+     "difference": -0.3301876311299554,
+     "floor": 0.13639716863790552
+    }
+   },
+   "at_limit": {
+    "beta = 0": {
+     "difference": -0.0050000000000000044,
+     "floor": 0.0
+    },
+    "beta = 1": {
+     "difference": -0.015000000000000013,
+     "floor": 0.0
+    }
+   },
+   "iterations": {
+    "beta = 0": {
+     "difference": 0.009791666666666643,
+     "floor": 0.027499999999999858
+    },
+    "beta = 1": {
+     "difference": -0.04229166666666728,
+     "floor": 0.03562500000000002
+    }
+   },
+   "most": {
+    "beta = 0": {
+     "difference": 2.0,
+     "floor": 0.0
+    },
+    "beta = 1": {
+     "difference": 0.0,
+     "floor": 0.0
+    }
+   }
+  },
+  "first": {
+   "beta = 0, estimate on": [
+    0.6880000000000001,
+    0.6920000000000001,
+    0.6930000000000001
+   ],
+   "beta = 0, estimate off": [
+    0.6910000000000001,
+    0.6910000000000001,
+    0.6910000000000001
+   ],
+   "beta = 1, estimate on": [
+    0.648,
+    0.648,
+    0.648
+   ],
+   "beta = 1, estimate off": [
+    0.674,
+    0.674,
+    0.674
+   ]
+  },
+  "arm_swing": {
+   "beta = 0, estimate on": [
+    81.8374013532963,
+    81.83499158840402,
+    81.83498747730043
+   ],
+   "beta = 0, estimate off": [
+    79.7241356339934,
+    79.72414335365104,
+    79.72413949382565
+   ],
+   "beta = 1, estimate on": [
+    79.02173187389668,
+    79.02173912704026,
+    79.02173550047445
+   ],
+   "beta = 1, estimate off": [
+    76.21691328883455,
+    76.21691991519617,
+    76.21691660202139
+   ]
+  },
+  "turns": {
+   "beta = 0, estimate on": [
+    -0.0004497265613693312,
+    9.548633486709571e-05,
+    0.00037615652280022373
+   ],
+   "beta = 0, estimate off": [
+    0.0006756339120881995,
+    -6.898270507227092e-05,
+    -0.0004892087677671282
+   ],
+   "beta = 1, estimate on": [
+    -0.0002837427265337736,
+    -3.0717089151369674e-05,
+    1.4601366513716142e-05
+   ],
+   "beta = 1, estimate off": [
+    -0.0002918550520017477,
+    5.261416441810805e-05,
+    -0.00047745188529744743
+   ]
+  },
+  "falls": {
+   "beta = 0, estimate on": [
+    0,
+    0,
+    0
+   ],
+   "beta = 0, estimate off": [
+    0,
+    0,
+    0
+   ],
+   "beta = 1, estimate on": [
+    0,
+    0,
+    0
+   ],
+   "beta = 1, estimate off": [
+    0,
+    0,
+    0
+   ]
+  },
+  "tap_swing": {
+   "beta = 0, estimate on": [
+    2.647984976458511,
+    2.666202925503329,
+    2.6562548763787994
+   ],
+   "beta = 0, estimate off": [
+    2.603880200084868,
+    2.601683404190288,
+    2.5673629473199875
+   ],
+   "beta = 1, estimate on": [
+    2.9966682542877354,
+    2.974469755673132,
+    2.936569728237678
+   ],
+   "beta = 1, estimate off": [
+    2.7618789676750874,
+    2.8580393608643924,
+    2.8145407017989483
+   ]
+  },
+  "tap_recovery": {
+   "beta = 0, estimate on": [
+    0.17499999999999982,
+    0.17400000000000038,
+    0.1770000000000005
+   ],
+   "beta = 0, estimate off": [
+    0.17799999999999994,
+    0.17799999999999994,
+    0.17300000000000004
+   ],
+   "beta = 1, estimate on": [
+    0.17400000000000038,
+    0.17799999999999994,
+    0.17600000000000016
+   ],
+   "beta = 1, estimate off": [
+    0.17799999999999994,
+    0.17600000000000016,
+    0.17900000000000027
+   ]
+  },
+  "speed_rms": {
+   "beta = 0, estimate on": [
+    3.0960171074744403,
+    3.1607450666199672,
+    3.160043521616987
+   ],
+   "beta = 0, estimate off": [
+    2.7740552163380845,
+    2.762708638922483,
+    2.8044441554014767
+   ],
+   "beta = 1, estimate on": [
+    3.2641140586474195,
+    3.2947277424203127,
+    3.3065244562036806
+   ],
+   "beta = 1, estimate off": [
+    2.930054178096019,
+    2.904176008573811,
+    3.0405731772117166
+   ]
+  },
+  "at_limit": {
+   "beta = 0, estimate on": [
+    0.155,
+    0.155,
+    0.155
+   ],
+   "beta = 0, estimate off": [
+    0.15,
+    0.15,
+    0.15
+   ],
+   "beta = 1, estimate on": [
+    0.165,
+    0.165,
+    0.165
+   ],
+   "beta = 1, estimate off": [
+    0.15,
+    0.15,
+    0.15
+   ]
+  },
+  "iterations": {
+   "beta = 0, estimate on": [
+    2.774375,
+    2.7525,
+    2.76375
+   ],
+   "beta = 0, estimate off": [
+    2.758125,
+    2.77625,
+    2.785625
+   ],
+   "beta = 1, estimate on": [
+    2.809375,
+    2.825,
+    2.845
+   ],
+   "beta = 1, estimate off": [
+    2.793125,
+    2.785625,
+    2.77375
+   ]
+  },
+  "most": {
+   "beta = 0, estimate on": [
+    42.0,
+    42.0,
+    42.0
+   ],
+   "beta = 0, estimate off": [
+    44.0,
+    44.0,
+    44.0
+   ],
+   "beta = 1, estimate on": [
+    42.0,
+    42.0,
+    42.0
+   ],
+   "beta = 1, estimate off": [
+    42.0,
+    42.0,
+    42.0
+   ]
+  },
+  "s_end": {
+   "beta = 0, estimate on": [
+    0.9750500662489934,
+    0.975048858631489,
+    0.975048858631489
+   ],
+   "beta = 0, estimate off": [
+    null,
+    null,
+    null
+   ],
+   "beta = 1, estimate on": [
+    0.972386881771345,
+    0.972386881771345,
+    0.972386881771345
+   ],
+   "beta = 1, estimate off": [
+    null,
+    null,
+    null
+   ]
+  },
+  "s_low": {
+   "beta = 0, estimate on": [
+    0.9657766602359276,
+    0.9657973381718155,
+    0.9657973381718155
+   ],
+   "beta = 0, estimate off": [
+    null,
+    null,
+    null
+   ],
+   "beta = 1, estimate on": [
+    0.9645117485599871,
+    0.9645117485599871,
+    0.9645117485599871
+   ],
+   "beta = 1, estimate off": [
+    null,
+    null,
+    null
+   ]
+  },
+  "s_high": {
+   "beta = 0, estimate on": [
+    1.0059188486786732,
+    1.0057291537831503,
+    1.0057291537831503
+   ],
+   "beta = 0, estimate off": [
+    null,
+    null,
+    null
+   ],
+   "beta = 1, estimate on": [
+    1.0022701906670048,
+    1.0022701906670048,
+    1.0022701906670048
+   ],
+   "beta = 1, estimate off": [
+    null,
+    null,
+    null
+   ]
+  },
+  "s_still": {
+   "beta = 0, estimate on": [
+    0.424,
+    0.424,
+    0.424
+   ],
+   "beta = 0, estimate off": [
+    null,
+    null,
+    null
+   ],
+   "beta = 1, estimate on": [
+    0.423,
+    0.423,
+    0.423
+   ],
+   "beta = 1, estimate off": [
+    null,
+    null,
+    null
+   ]
+  }
+ },
+ "friction1.3": {
+  "stabilized": {
+   "beta = 0, estimate on": 3,
+   "beta = 0, estimate off": 3,
+   "beta = 1, estimate on": 3,
+   "beta = 1, estimate off": 3
+  },
+  "n": {
+   "beta = 0, estimate on": 3,
+   "beta = 0, estimate off": 3,
+   "beta = 1, estimate on": 3,
+   "beta = 1, estimate off": 3
+  },
+  "ended": {
+   "beta = 0, estimate on": [
+    8.0,
+    8.0,
+    8.0
+   ],
+   "beta = 0, estimate off": [
+    8.0,
+    8.0,
+    8.0
+   ],
+   "beta = 1, estimate on": [
+    8.0,
+    8.0,
+    8.0
+   ],
+   "beta = 1, estimate off": [
+    8.0,
+    8.0,
+    8.0
+   ]
+  },
+  "failed": {
+   "beta = 0, estimate on": [
+    0,
+    0,
+    0
+   ],
+   "beta = 0, estimate off": [
+    0,
+    0,
+    0
+   ],
+   "beta = 1, estimate on": [
+    0,
+    0,
+    0
+   ],
+   "beta = 1, estimate off": [
+    0,
+    0,
+    0
+   ]
+  },
+  "commits": {
+   "beta = 0, estimate on": [
+    "d7cf8b5"
+   ],
+   "beta = 0, estimate off": [
+    "eb84e2a"
+   ],
+   "beta = 1, estimate on": [
+    "eb84e2a"
+   ],
+   "beta = 1, estimate off": [
+    "eb84e2a"
+   ]
+  },
+  "for_good": {
+   "beta = 0, estimate on": [
+    2.1630000000000003,
+    2.164,
+    2.1630000000000003
+   ],
+   "beta = 0, estimate off": [
+    3.359,
+    3.368,
+    3.361
+   ],
+   "beta = 1, estimate on": [
+    1.356,
+    1.355,
+    1.353
+   ],
+   "beta = 1, estimate off": [
+    1.315,
+    1.315,
+    1.317
+   ]
+  },
+  "difference": {
+   "for_good": {
+    "beta = 0": {
+     "difference": 1.1993333333333336,
+     "floor": 0.008999999999999897
+    },
+    "beta = 1": {
+     "difference": -0.038999999999999924,
+     "floor": 0.0030000000000001137
+    }
+   },
+   "first": {
+    "beta = 0": {
+     "difference": 1.2756666666666667,
+     "floor": 0.0019999999999997797
+    },
+    "beta = 1": {
+     "difference": 0.4726666666666668,
+     "floor": 0.0020000000000000018
+    }
+   },
+   "arm_swing": {
+    "beta = 0": {
+     "difference": 363.8461279194544,
+     "floor": 1.8018751348624846
+    },
+    "beta = 1": {
+     "difference": 67.43217585884183,
+     "floor": 7.0592254530765786e-06
+    }
+   },
+   "turns": {
+    "beta = 0": {
+     "difference": -1.0000262447126613,
+     "floor": 0.0006460944826414128
+    },
+    "beta = 1": {
+     "difference": -9.179584965390978e-05,
+     "floor": 0.000645504311895006
+    }
+   },
+   "falls": {
+    "beta = 0": {
+     "difference": 2.0,
+     "floor": 0
+    },
+    "beta = 1": {
+     "difference": 0.0,
+     "floor": 0
+    }
+   },
+   "tap_swing": {
+    "beta = 0": {
+     "difference": 0.049754725350617424,
+     "floor": 0.0996753508953887
+    },
+    "beta = 1": {
+     "difference": 0.08386766893404163,
+     "floor": 0.1106508120068499
+    }
+   },
+   "tap_recovery": {
+    "beta = 0": {
+     "difference": 0.0036666666666669845,
+     "floor": 0.006000000000000227
+    },
+    "beta = 1": {
+     "difference": -0.0010000000000000564,
+     "floor": 0.0039999999999995595
+    }
+   },
+   "speed_rms": {
+    "beta = 0": {
+     "difference": -0.055610291232513376,
+     "floor": 0.00026722284041502675
+    },
+    "beta = 1": {
+     "difference": -0.23031563533049626,
+     "floor": 0.002716481718076036
+    }
+   },
+   "at_limit": {
+    "beta = 0": {
+     "difference": 0.39944444444444444,
+     "floor": 0.010000000000000009
+    },
+    "beta = 1": {
+     "difference": -0.018333333333333313,
+     "floor": 0.0
+    }
+   },
+   "iterations": {
+    "beta = 0": {
+     "difference": 0.6533333333333329,
+     "floor": 0.04812499999999975
+    },
+    "beta = 1": {
+     "difference": -0.2091666666666665,
+     "floor": 0.05125000000000002
+    }
+   },
+   "most": {
+    "beta = 0": {
+     "difference": -86.0,
+     "floor": 0.0
+    },
+    "beta = 1": {
+     "difference": -216.0,
+     "floor": 0.0
+    }
+   }
+  },
+  "first": {
+   "beta = 0, estimate on": [
+    1.562,
+    1.562,
+    1.562
+   ],
+   "beta = 0, estimate off": [
+    2.839,
+    2.837,
+    2.837
+   ],
+   "beta = 1, estimate on": [
+    0.843,
+    0.843,
+    0.843
+   ],
+   "beta = 1, estimate off": [
+    1.315,
+    1.315,
+    1.317
+   ]
+  },
+  "arm_swing": {
+   "beta = 0, estimate on": [
+    1102.91949736285,
+    1102.9248220194997,
+    1102.886342679456
+   ],
+   "beta = 0, estimate off": [
+    1467.6924931082815,
+    1465.890617973419,
+    1466.6859347384675
+   ],
+   "beta = 1, estimate on": [
+    84.275796129558,
+    84.27580018195728,
+    84.27579815575892
+   ],
+   "beta = 1, estimate off": [
+    151.70797048498122,
+    151.70797754420667,
+    151.70797401461172
+   ]
+  },
+  "turns": {
+   "beta = 0, estimate on": [
+    -2.9997156002871805,
+    -3.000361694769822,
+    -2.999766809292487
+   ],
+   "beta = 0, estimate off": [
+    -4.0000374653271615,
+    -3.999949784195735,
+    -3.999935588964577
+   ],
+   "beta = 1, estimate on": [
+    0.00022386352789904943,
+    -0.0002691382477343827,
+    0.0003461372992870762
+   ],
+   "beta = 1, estimate off": [
+    -0.00020458716973474302,
+    -0.00020772105583512473,
+    0.0004377832560598813
+   ]
+  },
+  "falls": {
+   "beta = 0, estimate on": [
+    2,
+    2,
+    2
+   ],
+   "beta = 0, estimate off": [
+    4,
+    4,
+    4
+   ],
+   "beta = 1, estimate on": [
+    1,
+    1,
+    1
+   ],
+   "beta = 1, estimate off": [
+    1,
+    1,
+    1
+   ]
+  },
+  "tap_swing": {
+   "beta = 0, estimate on": [
+    2.4691659314537886,
+    2.5688412823491773,
+    2.487244915819389
+   ],
+   "beta = 0, estimate off": [
+    2.5773783825179897,
+    2.5067429346051426,
+    2.5903949885510733
+   ],
+   "beta = 1, estimate on": [
+    2.722569055295408,
+    2.6756776771305923,
+    2.7863284891374422
+   ],
+   "beta = 1, estimate off": [
+    2.8088021858221763,
+    2.8341334617621228,
+    2.7932425807812686
+   ]
+  },
+  "tap_recovery": {
+   "beta = 0, estimate on": [
+    0.17999999999999972,
+    0.18400000000000016,
+    0.17799999999999994
+   ],
+   "beta = 0, estimate off": [
+    0.18400000000000016,
+    0.18400000000000016,
+    0.1850000000000005
+   ],
+   "beta = 1, estimate on": [
+    0.18700000000000028,
+    0.18400000000000016,
+    0.1850000000000005
+   ],
+   "beta = 1, estimate off": [
+    0.1850000000000005,
+    0.18200000000000038,
+    0.18599999999999994
+   ]
+  },
+  "speed_rms": {
+   "beta = 0, estimate on": [
+    3.5236102044094246,
+    3.523603866773473,
+    3.52360702487113
+   ],
+   "beta = 0, estimate off": [
+    3.4681303600043765,
+    3.4678631371639614,
+    3.4679967251881503
+   ],
+   "beta = 1, estimate on": [
+    3.405712975731006,
+    3.405475935348848,
+    3.405594376016828
+   ],
+   "beta = 1, estimate off": [
+    3.174115083476028,
+    3.176831565194104,
+    3.174889732435062
+   ]
+  },
+  "at_limit": {
+   "beta = 0, estimate on": [
+    0.49833333333333335,
+    0.49833333333333335,
+    0.49833333333333335
+   ],
+   "beta = 0, estimate off": [
+    0.9033333333333333,
+    0.8966666666666666,
+    0.8933333333333333
+   ],
+   "beta = 1, estimate on": [
+    0.24666666666666667,
+    0.24666666666666667,
+    0.24666666666666667
+   ],
+   "beta = 1, estimate off": [
+    0.22833333333333333,
+    0.22833333333333333,
+    0.22833333333333333
+   ]
+  },
+  "iterations": {
+   "beta = 0, estimate on": [
+    3.5975,
+    3.62625,
+    3.616875
+   ],
+   "beta = 0, estimate off": [
+    4.295,
+    4.246875,
+    4.25875
+   ],
+   "beta = 1, estimate on": [
+    3.78375,
+    3.811875,
+    3.761875
+   ],
+   "beta = 1, estimate off": [
+    3.5475,
+    3.58375,
+    3.59875
+   ]
+  },
+  "most": {
+   "beta = 0, estimate on": [
+    200.0,
+    200.0,
+    200.0
+   ],
+   "beta = 0, estimate off": [
+    114.0,
+    114.0,
+    114.0
+   ],
+   "beta = 1, estimate on": [
+    691.0,
+    691.0,
+    691.0
+   ],
+   "beta = 1, estimate off": [
+    475.0,
+    475.0,
+    475.0
+   ]
+  },
+  "s_end": {
+   "beta = 0, estimate on": [
+    1.0020379604427392,
+    1.0020379604427392,
+    1.0020379604427392
+   ],
+   "beta = 0, estimate off": [
+    null,
+    null,
+    null
+   ],
+   "beta = 1, estimate on": [
+    1.0156125487014127,
+    1.0156125487014127,
+    1.0156125487014127
+   ],
+   "beta = 1, estimate off": [
+    null,
+    null,
+    null
+   ]
+  },
+  "s_low": {
+   "beta = 0, estimate on": [
+    0.9948478765801955,
+    0.9948478765801955,
+    0.9948478765801955
+   ],
+   "beta = 0, estimate off": [
+    null,
+    null,
+    null
+   ],
+   "beta = 1, estimate on": [
+    0.9992318465174371,
+    0.9992318465174371,
+    0.9992318465174371
+   ],
+   "beta = 1, estimate off": [
+    null,
+    null,
+    null
+   ]
+  },
+  "s_high": {
+   "beta = 0, estimate on": [
+    1.0337859495383364,
+    1.0337859495383364,
+    1.0337859495383364
+   ],
+   "beta = 0, estimate off": [
+    null,
+    null,
+    null
+   ],
+   "beta = 1, estimate on": [
+    1.0313284328467354,
+    1.0313284328467354,
+    1.0313284328467354
+   ],
+   "beta = 1, estimate off": [
+    null,
+    null,
+    null
+   ]
+  },
+  "s_still": {
+   "beta = 0, estimate on": [
+    1.486,
+    1.486,
+    1.486
+   ],
+   "beta = 0, estimate off": [
+    null,
+    null,
+    null
+   ],
+   "beta = 1, estimate on": [
+    0.781,
+    0.781,
+    0.781
+   ],
+   "beta = 1, estimate off": [
+    null,
+    null,
+    null
+   ]
+  }
+ }
+}

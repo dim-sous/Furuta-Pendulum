@@ -1,0 +1,15 @@
+=== armturns-horizon1s-probe: exit 0, 4.5 s; the largest resident memory of a process so far 158 MB
+/tmp/claude-1000/s/866681969438/scratchpad/tch-out/simulation/armturns-horizon1s-probe.json
+  failed_checks = 0
+  residual = 4.71559e-14
+  motor_work = 0.0104003
+  friction_loss = 0.0012002
+  arm_swing = 11.9178
+  rms_theta = 0.0195435
+  rms_alpha = 0.0194731
+  rms_theta_rate = 3.70781
+  rms_alpha_rate = 3.63547
+  nees_inside = 0.897959
+  nis_inside = 0.979592
+  solve_time_mean = 53.0703
+  solve_time_max = 408.985

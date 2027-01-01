@@ -112,8 +112,10 @@ push to it (`.github/workflows/checks.yml`).
 | `sysid.py` | friction identification: steady speeds with least squares, and the EKF's likelihood |
 | `viz.py` | the 3D scene, and the figures of the friction identification |
 | `docs/math.md` | model, numerics and controllers, with references |
-| `docs/project/` | the decisions and why; what went wrong |
+| `docs/project/` | where the work stands (`status.md`); the events with no pull request; the decisions and why; what went wrong |
 | `docs/design/` | the design pages, one per design: what was compared, what was chosen and why |
+| `FINDINGS.md` | the log of results: each investigation, dated, with its conditions |
+| `studies/` | the scripts, logs and figures of each investigation, as they ran |
 | `tests/` | the checks on the documents, the linter, the energies written by hand, the EKF, the NMPC's OCP and its real-time iteration, and the bench |
 | `media/` | the GIF above |
 

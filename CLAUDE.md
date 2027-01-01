@@ -8,10 +8,10 @@ incident in `docs/project/failures.md` (tagged `F` and a number), a decision, or
 
 | Kind | Its one home |
 |---|---|
-| Where the work stands; what waits for the developer; what is left | dim-sous/project-notes (private), `furuta/status.md` |
+| Where the work stands; what waits for the developer; what is left | `docs/project/status.md`, rewritten in the branch |
 | Finished work | the pull requests and `git log --first-parent` |
-| Events with no pull request | dim-sous/project-notes, `furuta/log.md`, one line each |
-| The developer's exercises; each investigation, dated, with its conditions | dim-sous/project-notes, folder furuta: `FINDINGS.md`. On the developer's computer this folder holds a link to it, which git ignores `[F1]` |
+| Events with no pull request | `docs/project/log.md`, one line each |
+| The developer's exercises; each investigation, dated, with its conditions | `FINDINGS.md`, tracked by git `[F1]`; its scripts, logs and figures as they ran, in `studies/`, which the linter leaves out |
 | How to talk to the developer | dim-sous/project-notes, `how-we-work.md` |
 | How to work here | this file, its length held by `test_claude_md_stays_within_its_heft_budget`; a checked rule in its test; a procedure in a skill (the `notes` plugin's) |
 | What it is, how it works, how to run it | `README.md`; each equation with its source in `docs/math.md` |
@@ -21,12 +21,12 @@ incident in `docs/project/failures.md` (tagged `F` and a number), a decision, or
 | What was measured | the run's record, `results/simulation/<name>.json`; what it showed, in `FINDINGS.md` |
 | What went wrong | `docs/project/failures.md`; a rule cites its incident |
 | Plans | the plan file: the work in progress; gone when merged |
-| The project explained | dim-sous/project-notes, `furuta/explained.html`, made when asked (`/notes:explain`) |
+| The project explained | `explained.html` in `docs/`, made when asked (`/notes:explain`) |
 | Claude's memory | facts about the machines only |
 
 Changing this table is a decision, entered in `decisions.md`. Every session reads `status.md` first
-(the `notes` plugin shows it; a cloud session attaches dim-sous/project-notes), or says at the
-start that it cannot reach it. A branch ends with `/notes:close-branch`.
+(the `notes` plugin shows it), or says at the start that it cannot reach it. A branch ends with
+`/notes:close-branch`: the status is rewritten in the branch and lands with its pull request.
 
 ## How we work
 

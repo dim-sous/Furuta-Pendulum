@@ -1,0 +1,123 @@
+the copy as built. The files that the tests import:
+/tmp/claude-1000/s/866681969438/scratchpad/step24/breaks/copy/bench.py
+/tmp/claude-1000/s/866681969438/scratchpad/step24/breaks/copy/estimator.py
+the new test: 4 passed in 1.52s | the tests there were before, of the bench and of the EKF: 11 passed, 1 deselected, 3 warnings in 9.34s
+
+check 2: each of 35 mistakes, made alone in estimator.py
+- spectral densities of the process noise of the two joints swapped
+    the new test fails in 4 of 4 cases (the four states, with the disturbance, with the length factor, with both); first: AssertionError: at update step 1 of 12: {'estimate': 0.00024540948824083376, 'covariance': 0.0006662226263616546, 'NIS': 1.4239937008083657e-05, 'log 
+    the tests there were before: 11 passed, 1 deselected, 3 warnings in 9.37s
+- variances of the measurement noise of the two angles swapped
+    the new test fails in 4 of 4 cases (the four states, with the disturbance, with the length factor, with both); first: AssertionError: at update step 1 of 12: {'estimate': 0.8067307522112006, 'covariance': 0.7841828849214698, 'NIS': 0.09549196216372306, 'log p': 0.0555
+    the tests there were before: 11 passed, 1 deselected, 3 warnings in 9.94s
+- initial standard deviations of the angles and of the angular velocities swapped
+    the new test fails in 4 of 4 cases (the four states, with the disturbance, with the length factor, with both); first: AssertionError: at the start: {'covariance': 89999.0}
+    the tests there were before: 11 passed, 1 deselected, 3 warnings in 11.04s
+- spectral density of the disturbance's noise: half its value
+    the new test fails in 2 of 4 cases (with the disturbance, with both); first: AssertionError: at update step 1 of 12: {'estimate': 9.414389104085176e-05, 'covariance': 0.012345328139841885}
+    the tests there were before: 11 passed, 1 deselected, 3 warnings in 14.69s
+- spectral density of the disturbance's noise: standard deviation not squared
+    the new test fails in 2 of 4 cases (with the disturbance, with both); first: AssertionError: at update step 1 of 12: {'estimate': 0.04687953621677009, 'covariance': 6.147673614292205, 'NIS': 7.416077736756627e-05, 'log p': 3.72
+    the tests there were before: 11 passed, 1 deselected, 3 warnings in 10.43s
+- time constant τ of the disturbance doubled
+    the new test fails in 2 of 4 cases (with the disturbance, with both); first: AssertionError: at update step 1 of 12: {'estimate': 0.00018932715826786101, 'covariance': 0.012421895378488375}
+    the tests there were before: 11 passed, 1 deselected, 3 warnings in 10.06s
+- initial standard deviation of the disturbance doubled
+    the new test fails in 2 of 4 cases (with the disturbance, with both); first: AssertionError: at the start: {'covariance': 3.0}
+    the tests there were before: 11 passed, 1 deselected, 3 warnings in 8.64s
+- noise of the disturbance also added on the joint of the pendulum
+    the new test fails in 2 of 4 cases (with the disturbance, with both); first: AssertionError: at update step 1 of 12: {'estimate': 10.231317943977642, 'covariance': 45.45774468653826, 'NIS': 0.5948319675787607, 'log p': 0.264469
+    the tests there were before: 11 passed, 1 deselected, 3 warnings in 8.45s
+- length factor's initial estimate 1.05, not 1
+    the new test fails in 2 of 4 cases (with the length factor, with both); first: AssertionError: at the start: {'estimate': 0.2500000000000002}
+    the tests there were before: 11 passed, 1 deselected, 3 warnings in 8.38s
+- initial standard deviation of the length factor doubled
+    the new test fails in 2 of 4 cases (with the length factor, with both); first: AssertionError: at the start: {'covariance': 3.0}
+    the tests there were before: 11 passed, 1 deselected, 3 warnings in 8.52s
+- angle of the Schmidt-Kalman update read in degrees as radians
+    the new test fails in 2 of 4 cases (with the length factor, with both); first: AssertionError: at update step 1 of 12: {'estimate': 0.01051391090737439, 'covariance': 1.4402032086737625e-05}
+    the tests there were before: 11 passed, 1 deselected, 3 warnings in 8.89s
+- Schmidt-Kalman update outside its angle, not inside
+    the new test fails in 2 of 4 cases (with the length factor, with both); first: AssertionError: at update step 1 of 12: {'estimate': 0.01051391090737439, 'covariance': 1.4402032086737625e-05}
+    the tests there were before: 11 passed, 1 deselected, 3 warnings in 8.43s
+- Schmidt-Kalman update decided by the angle of the arm
+    the new test fails in 2 of 4 cases (with the length factor, with both); first: AssertionError: at update step 5 of 12: {'estimate': 0.22045081737529565, 'covariance': 0.0018632694007781614}
+    the tests there were before: 11 passed, 1 deselected, 3 warnings in 8.30s
+- Schmidt-Kalman update decided by the estimate after the update step
+    the new test fails in 2 of 4 cases (with the length factor, with both); first: AssertionError: at update step 4 of 12: {'estimate': 0.24559910425901638, 'covariance': 0.0013091797328901092}
+    the tests there were before: 11 passed, 1 deselected, 3 warnings in 9.06s
+- Schmidt-Kalman update decided by the measurement
+    the new test fails in 2 of 4 cases (with the length factor, with both); first: AssertionError: at update step 4 of 12: {'estimate': 0.24559910425901638, 'covariance': 0.0013091797328901092}
+    the tests there were before: 11 passed, 1 deselected, 3 warnings in 9.46s
+- Schmidt-Kalman update on the disturbance's row of the Kalman gain
+    the new test fails in 1 of 4 cases (with both); first: AssertionError: at update step 5 of 12: {'estimate': 0.6475535369846609, 'covariance': 0.015756617775360863}
+    the tests there were before: 11 passed, 1 deselected, 3 warnings in 9.62s
+- Schmidt-Kalman update never applied
+    the new test fails in 2 of 4 cases (with the length factor, with both); first: AssertionError: at update step 5 of 12: {'estimate': 0.22045081737529565, 'covariance': 0.0018632694007781614}
+    the tests there were before: 1 failed, 10 passed, 1 deselected, 3 warnings in 8.63s
+- covariance after the update step in the short form, (I − K H) P
+    the new test fails in 2 of 4 cases (with the length factor, with both); first: AssertionError: at update step 5 of 12: {'covariance': 0.0459621385328602}
+    the tests there were before: 11 passed, 1 deselected, 4 warnings in 9.37s
+- Joseph form without the term of the measurement noise, K R Kᵀ
+    the new test fails in 4 of 4 cases (the four states, with the disturbance, with the length factor, with both); first: AssertionError: at update step 1 of 12: {'covariance': 0.8790387083824366}
+    the tests there were before: 11 passed, 1 deselected, 3 warnings in 9.92s
+- Joseph form with the innovation's covariance S for the measurement noise's R
+    the new test fails in 4 of 4 cases (the four states, with the disturbance, with the length factor, with both); first: AssertionError: at update step 1 of 12: {'covariance': 6.388071980060182}
+    the tests there were before: 11 passed, 1 deselected, 3 warnings in 9.14s
+- Jacobians of the system model evaluated once per integration step, not at each stage of RK4
+    the new test fails in 4 of 4 cases (the four states, with the disturbance, with the length factor, with both); first: AssertionError: at update step 1 of 12: {'estimate': 0.002086039373056313, 'covariance': 0.024706551864596193, 'NIS': 4.219239952685449e-06, 'log p': 
+    the tests there were before: 11 passed, 1 deselected, 3 warnings in 8.61s
+- derivative of the covariance without the term of the process noise
+    the new test fails in 4 of 4 cases (the four states, with the disturbance, with the length factor, with both); first: AssertionError: at update step 1 of 12: {'estimate': 0.00019558293144549175, 'covariance': 0.0005310126598765436, 'NIS': 1.1353993697448747e-05, 'log 
+    the tests there were before: 11 passed, 1 deselected, 3 warnings in 8.99s
+- derivative of the covariance P without its term P Aᵀ
+    the new test fails in 4 of 4 cases (the four states, with the disturbance, with the length factor, with both); first: AssertionError: at update step 1 of 12: {'estimate': 0.7756282529394106, 'covariance': 0.1364751063877465, 'NIS': 0.06927131964784587, 'log p': 0.0308
+    the tests there were before: 11 passed, 1 deselected, 3 warnings in 8.91s
+- one integration step per sampling time, whatever the setting
+    the new test fails in 4 of 4 cases (the four states, with the disturbance, with the length factor, with both); first: AssertionError: at update step 1 of 12: {'estimate': 0.00028441706974614535, 'covariance': 0.0006573731865221822, 'log p': 4.405649893119734e-06}
+    the tests there were before: 11 passed, 1 deselected, 3 warnings in 8.35s
+- one integration step too few per sampling time
+    the new test fails in 4 of 4 cases (the four states, with the disturbance, with the length factor, with both); first: AssertionError: at update step 1 of 12: {'estimate': 1.1245428196311499e-06}
+    the tests there were before: 11 passed, 1 deselected, 3 warnings in 8.47s
+- fourth stage of RK4 weighted twice
+    the new test fails in 4 of 4 cases (the four states, with the disturbance, with the length factor, with both); first: AssertionError: at update step 1 of 12: {'estimate': 0.02158606422847375, 'covariance': 0.002848836101684237, 'NIS': 0.004124232132812663, 'log p': 0.
+    the tests there were before: 11 passed, 1 deselected, 3 warnings in 8.37s
+- sign of the innovation turned
+    the new test fails in 4 of 4 cases (the four states, with the disturbance, with the length factor, with both); first: AssertionError: at update step 1 of 12: {'estimate': 14.952101068262635}
+    the tests there were before: 1 failed, 10 passed, 1 deselected, 3 warnings in 8.18s
+- covariance of the innovation without the measurement noise's
+    the new test fails in 4 of 4 cases (the four states, with the disturbance, with the length factor, with both); first: AssertionError: at update step 1 of 12: {'estimate': 1.0287529578824812, 'covariance': 0.27578577699130175, 'NIS': 0.12177396898227204, 'log p': 0.045
+    the tests there were before: 11 passed, 1 deselected, 3 warnings in 8.48s
+- NIS without the inverse of the innovation's covariance
+    the new test fails in 4 of 4 cases (the four states, with the disturbance, with the length factor, with both); first: AssertionError: at update step 1 of 12: {'NIS': 0.8849344206052224, 'log p': 0.5144899674860887}
+    the tests there were before: 11 passed, 1 deselected, 3 warnings in 9.97s
+- log-density of the measurement, log p, without its 2π
+    the new test fails in 4 of 4 cases (the four states, with the disturbance, with the length factor, with both); first: AssertionError: at update step 1 of 12: {'log p': 0.24589015327477504}
+    the tests there were before: 11 passed, 1 deselected, 3 warnings in 9.92s
+- an update step at the first sampling instant
+    the new test fails in 4 of 4 cases (the four states, with the disturbance, with the length factor, with both); first: AssertionError: at the start: {'covariance': 0.8695652173913043}
+    the tests there were before: 11 passed, 1 deselected, 3 warnings in 11.09s
+- friction of the arm and friction of the pendulum swapped
+    the new test fails in 4 of 4 cases (the four states, with the disturbance, with the length factor, with both); first: AssertionError: at update step 1 of 12: {'estimate': 0.024086256845368085, 'covariance': 0.0388567856439179, 'NIS': 0.001807765464237084, 'log p': 0.0
+    the tests there were before: 11 passed, 1 deselected, 3 warnings in 8.71s
+- system model without friction
+    the new test fails in 4 of 4 cases (the four states, with the disturbance, with the length factor, with both); first: AssertionError: at update step 1 of 12: {'estimate': 0.006789183228214646, 'covariance': 0.03895368015265688, 'NIS': 6.741393446740895e-06, 'log p': 0
+    the tests there were before: 11 passed, 1 deselected, 3 warnings in 8.31s
+- prediction step with the input u = 0
+    the new test fails in 4 of 4 cases (the four states, with the disturbance, with the length factor, with both); first: AssertionError: at update step 1 of 12: {'estimate': 0.00488496016611351, 'covariance': 0.004457919271215569, 'NIS': 0.00036209310167755436, 'log p': 
+    the tests there were before: 11 passed, 1 deselected, 3 warnings in 8.32s
+- prediction step without the estimate of the disturbance
+    the new test fails in 2 of 4 cases (with the disturbance, with both); first: AssertionError: at update step 1 of 12: {'estimate': 0.022679023197198625, 'covariance': 0.060743945222163344, 'NIS': 5.997914125693914e-05, 'log p': 
+    the tests there were before: 11 passed, 1 deselected, 3 warnings in 8.51s
+the new test fails for 35 of 35 mistakes
+the copy put back: 4 passed in 1.42s
+
+check 3: the refusal taken out of bench.settings
+1 failed in 1.97s
+['FAILED tests/test_bench.py::test_a_group_that_the_form_does_not_have_is_refused - Failed: DID NOT RAISE ValueError']
+
+check 4: the angle of the hold set to 35 deg in the new test
+2 failed, 2 passed in 1.46s
+['FAILED tests/test_estimator.py::test_the_ekf_is_the_one_of_the_maths_page[with the length factor] - AssertionError: the record no longer tells which angle decides the hold', 'FAILED tests/test_estimator.py::test_the_ekf_is_the_one_of_the_maths_page[with both] - AssertionError: the record no longer tells which angle decides the hold']
+
+the copy put back, the whole of the two files: 16 passed, 3 warnings in 9.32s

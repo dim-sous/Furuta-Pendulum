@@ -1,0 +1,39 @@
+
+=== the pendulum's length times 0.7, estimate on (lengthwrong-beta1-nmpc-length0.7-alpha0-0.0); ended at 8.000 s; failed checks 0
+  first within 2 deg: 0.440 s; approaches that fall back: none; nearest to the unstable equilibrium: 0.00 deg at 2.865 s
+  outside 2 deg again after the first time within it: 0.456 to 0.744 s, at most 4.01 deg; 5.068 to 5.227 s, at most 4.11 deg
+  s at 0.02, 0.05, 0.1, 0.2, 0.3, 0.5, 1, 2, 4, 4.99, 5.5, 7.99 s: 0.696 0.694 0.703 0.701 0.701 0.701 0.701 0.701 0.701 0.701 0.701 0.701
+  s is within 5% of the true factor for good from 0.018 s
+  s is within 1% of the true factor for good from 0.055 s
+  s no longer changes from 0.403 s; the pendulum is first within 20 deg at 0.404 s; s is 0.639 to 1.009 over the whole record, and 0.7007 at its end, where the filter's own standard deviation of s is 0.0024
+  the arm's largest angle from its start between 2 s and the disturbance at 5 s: 0.3 deg; after the disturbance: 10.9 deg
+  the arm's furthest angle from its start 62 deg; its largest speed 11.6 rad/s; share of each of the first three seconds with the torque at a limit: 0.40 0.00 0.00
+  IPOPT's Newton iterations for one OCP: mean 2.9, largest 42 at the OCP of t = 0.000 s; OCPs with more than 50: 0 of 1600; the last five: 2 3 3 3 3
+
+=== the pendulum's length times 0.7, estimate off (lengthwrong-beta1-lengthoff-nmpc-length0.7-alpha0-0.0); ended at 8.000 s; failed checks 0
+  first within 2 deg: 0.679 s; approaches that fall back: 0.346 s, 61.7 deg; nearest to the unstable equilibrium: 0.00 deg at 4.292 s
+  outside 2 deg again after the first time within it: 0.696 to 0.919 s, at most 7.43 deg; 1.056 to 1.503 s, at most 3.62 deg; 5.062 to 5.271 s, at most 3.15 deg
+  the arm's largest angle from its start between 2 s and the disturbance at 5 s: 1.8 deg; after the disturbance: 12.3 deg
+  the arm's furthest angle from its start 106 deg; its largest speed 10.3 rad/s; share of each of the first three seconds with the torque at a limit: 0.45 0.00 0.00
+  IPOPT's Newton iterations for one OCP: mean 4.1, largest 491 at the OCP of t = 0.285 s; OCPs with more than 50: 10 of 1600; the last five: 4 2 2 3 2
+
+=== the pendulum's length times 1.3, estimate on (lengthwrong-beta1-nmpc-length1.3-alpha0-0.0); ended at 8.000 s; failed checks 0
+  first within 2 deg: 0.563 s; approaches that fall back: none; nearest to the unstable equilibrium: 0.00 deg at 3.811 s
+  outside 2 deg again after the first time within it: 0.581 to 0.979 s, at most 4.97 deg; 5.115 to 5.145 s, at most 2.09 deg
+  s at 0.02, 0.05, 0.1, 0.2, 0.3, 0.5, 1, 2, 4, 4.99, 5.5, 7.99 s: 1.204 1.294 1.294 1.299 1.303 1.300 1.300 1.300 1.300 1.300 1.300 1.300
+  s is within 5% of the true factor for good from 0.022 s
+  s is within 1% of the true factor for good from 0.108 s
+  s no longer changes from 0.512 s; the pendulum is first within 20 deg at 0.513 s; s is 0.927 to 1.347 over the whole record, and 1.2999 at its end, where the filter's own standard deviation of s is 0.0024
+  the arm's largest angle from its start between 2 s and the disturbance at 5 s: 0.4 deg; after the disturbance: 6.9 deg
+  the arm's furthest angle from its start 105 deg; its largest speed 14.8 rad/s; share of each of the first three seconds with the torque at a limit: 0.51 0.00 0.00
+  IPOPT's Newton iterations for one OCP: mean 3.2, largest 42 at the OCP of t = 0.000 s; OCPs with more than 50: 0 of 1600; the last five: 4 3 3 3 3
+
+=== the pendulum's length times 1.3, estimate off (lengthwrong-beta1-lengthoff-nmpc-length1.3-alpha0-0.0); ended at 0.645 s; failed checks 2
+  failed check: the NMPC's solve at t = 0.645 s did not converge (IPOPT: Infeasible_Problem_Detected); the controller gives NaN from there
+  failed check: the state blew up at t = 0.646 s; the results end there
+  first within 2 deg: never; approaches that fall back: none; nearest to the unstable equilibrium: 8.48 deg at 0.548 s
+  the arm's furthest angle from its start 158 deg; its largest speed 16.3 rad/s; share of each of the first three seconds with the torque at a limit: 0.89
+  IPOPT's Newton iterations for one OCP: mean 15.7, largest 989 at the OCP of t = 0.645 s; OCPs with more than 50: 2 of 130; the last five: 10 9 18 65 989
+  the repeat 0.0: ended at 0.645 s; nearest to the unstable equilibrium 8.48 deg at 0.548 s, where the pendulum's angular velocity is -1 deg/s; at 0.644 s: the pendulum 27.4 deg from the unstable equilibrium with 134 deg/s, the arm 158 deg from its start with 197 deg/s; estimation errors there: the two angles 0.08 and -0.09 deg, the two angular velocities 3 and -11 deg/s; IPOPT's Newton iterations at the last four OCPs: 9 18 65 989
+  the repeat 5.729577951308232e-05: ended at 0.645 s; nearest to the unstable equilibrium 8.48 deg at 0.548 s, where the pendulum's angular velocity is -1 deg/s; at 0.644 s: the pendulum 27.4 deg from the unstable equilibrium with 134 deg/s, the arm 158 deg from its start with 197 deg/s; estimation errors there: the two angles 0.08 and -0.09 deg, the two angular velocities 3 and -11 deg/s; IPOPT's Newton iterations at the last four OCPs: 9 18 65 989
+  the repeat 0.00011459155902616463: ended at 0.645 s; nearest to the unstable equilibrium 8.48 deg at 0.548 s, where the pendulum's angular velocity is -1 deg/s; at 0.644 s: the pendulum 27.4 deg from the unstable equilibrium with 134 deg/s, the arm 158 deg from its start with 197 deg/s; estimation errors there: the two angles 0.08 and -0.09 deg, the two angular velocities 3 and -11 deg/s; IPOPT's Newton iterations at the last four OCPs: 9 18 65 989

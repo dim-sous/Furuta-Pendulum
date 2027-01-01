@@ -1,0 +1,150 @@
+
+=== none: stabilized 3 of 3 (beta = 0, estimate on); 3 of 3 (beta = 0, estimate off); 3 of 3 (beta = 1, estimate on); 3 of 3 (beta = 1, estimate off)
+| number | beta = 0, estimate on | beta = 0, estimate off | beta = 1, estimate on | beta = 1, estimate off | beta = 0: off minus on (floor) | beta = 1: off minus on (floor) |
+|---|---|---|---|---|---|---|
+| within 2 deg for good [s] | 0.962 to 0.965 | 0.962 to 0.964 | 0.901 | 0.911 to 0.913 | +0.0003 (0.0030) | +0.0110 (0.0020) above |
+| first within 2 deg [s] | 0.518 | 0.520 | 0.510 | 0.512 | +0.0020 (0.0000) above | +0.0020 (0.0000) above |
+| arm's furthest angle [deg] | 90 | 91 | 88 | 89 | +0.6 (0.0) above | +1.4 (0.0) above |
+| arm at the end [turns] | -0.00 | -0.00 | -0.00 | -0.00 | -0.000 (0.001) | +0.000 (0.001) |
+| approaches that fall back | 0 | 0 | 0 | 0 | +0.0 (0.0) | +0.0 (0.0) |
+| largest angle after the disturbance [deg] | 2.51 to 2.58 | 2.51 to 2.53 | 2.75 to 2.83 | 2.76 to 2.81 | -0.032 (0.068) | -0.005 (0.076) |
+| back within 2 deg after the disturbance [s] | 0.176 to 0.181 | 0.178 to 0.182 | 0.179 to 0.180 | 0.182 to 0.183 | +0.0013 (0.0050) | +0.0030 (0.0010) above |
+| RMS estimation error of the pendulum's angular velocity, first second [deg/s] | 2.0 | 1.8 to 1.9 | 2.4 to 2.5 | 2.1 | -0.11 (0.08) above | -0.37 (0.03) above |
+| share of the first 3 s with the motor torque at a limit | 0.16 | 0.16 | 0.15 | 0.15 | +0.000 (0.000) | +0.002 (0.000) above |
+| IPOPT's Newton iterations per OCP, mean | 2.7 | 2.6 to 2.7 | 2.8 | 2.7 | -0.05 (0.06) | -0.03 (0.02) above |
+| the largest | 42 | 44 | 42 | 42 | +2.0 (0.0) above | +0.0 (0.0) |
+| s at 8 s | 0.9990 | - | 1.0010 | - | - | - |
+| s, lowest at the times read | 0.995 | - | 0.997 | - | - | - |
+| s, highest at the times read | 1.001 | - | 1.001 | - | - | - |
+| s no longer changes from [s] | 0.475 | - | 0.466 | - | - | - |
+
+=== motor0.7: stabilized 3 of 3 (beta = 0, estimate on); 3 of 3 (beta = 0, estimate off); 3 of 3 (beta = 1, estimate on); 3 of 3 (beta = 1, estimate off)
+| number | beta = 0, estimate on | beta = 0, estimate off | beta = 1, estimate on | beta = 1, estimate off | beta = 0: off minus on (floor) | beta = 1: off minus on (floor) |
+|---|---|---|---|---|---|---|
+| within 2 deg for good [s] | 1.555 to 1.558 | 1.058 | 1.351 to 1.353 | 1.180 to 1.181 | -0.4983 (0.0030) above | -0.1717 (0.0020) above |
+| first within 2 deg [s] | 0.890 | 0.786 | 0.816 | 0.791 | -0.1040 (0.0000) above | -0.0250 (0.0000) above |
+| arm's furthest angle [deg] | 134 | 85 | 92 | 85 | -48.7 (0.0) above | -6.9 (0.0) above |
+| arm at the end [turns] | 0.00 | -0.00 | -0.00 | -0.00 | -0.000 (0.001) | -0.000 (0.001) |
+| approaches that fall back | 2 | 1 | 2 | 1 | -1.0 (0.0) above | -1.0 (0.0) above |
+| largest angle after the disturbance [deg] | 3.38 to 3.42 | 3.22 to 3.31 | 3.26 to 3.37 | 3.56 to 3.76 | -0.130 (0.089) above | +0.304 (0.195) above |
+| back within 2 deg after the disturbance [s] | 0.192 to 0.195 | 0.191 to 0.192 | 0.179 | 0.184 to 0.185 | -0.0017 (0.0030) | +0.0053 (0.0010) above |
+| RMS estimation error of the pendulum's angular velocity, first second [deg/s] | 20.5 to 20.6 | 13.0 | 14.7 | 12.9 | -7.50 (0.00) above | -1.77 (0.01) above |
+| share of the first 3 s with the motor torque at a limit | 0.26 | 0.28 | 0.26 | 0.28 | +0.023 (0.000) above | +0.022 (0.000) above |
+| IPOPT's Newton iterations per OCP, mean | 3.6 | 3.3 | 3.7 to 3.8 | 3.4 | -0.30 (0.04) above | -0.35 (0.04) above |
+| the largest | 315 | 217 | 340 | 158 | -98.0 (0.0) above | -182.0 (0.0) above |
+| s at 8 s | 0.9753 | - | 1.0749 | - | - | - |
+| s, lowest at the times read | 0.702 | - | 0.702 | - | - | - |
+| s, highest at the times read | 1.092 | - | 1.092 | - | - | - |
+| s no longer changes from [s] | 0.817 | - | 0.773 | - | - | - |
+
+=== motor1.3: stabilized 3 of 3 (beta = 0, estimate on); 3 of 3 (beta = 0, estimate off); 3 of 3 (beta = 1, estimate on); 3 of 3 (beta = 1, estimate off)
+| number | beta = 0, estimate on | beta = 0, estimate off | beta = 1, estimate on | beta = 1, estimate off | beta = 0: off minus on (floor) | beta = 1: off minus on (floor) |
+|---|---|---|---|---|---|---|
+| within 2 deg for good [s] | 0.592 to 0.593 | 0.584 to 0.585 | 0.661 to 0.671 | 0.624 to 0.627 | -0.0083 (0.0010) above | -0.0387 (0.0100) above |
+| first within 2 deg [s] | 0.592 to 0.593 | 0.584 to 0.585 | 0.430 | 0.414 | -0.0083 (0.0010) above | -0.0160 (0.0000) above |
+| arm's furthest angle [deg] | 77 | 74 | 56 | 72 | -2.5 (0.0) above | +16.3 (0.0) above |
+| arm at the end [turns] | -0.00 | -0.00 | -0.00 | -0.00 | -0.000 (0.001) | +0.000 (0.001) |
+| approaches that fall back | 0 | 0 | 0 | 0 | +0.0 (0.0) | +0.0 (0.0) |
+| largest angle after the disturbance [deg] | 2.44 to 2.46 | 2.25 to 2.29 | 2.66 to 2.69 | 2.50 to 2.53 | -0.187 (0.037) above | -0.164 (0.036) above |
+| back within 2 deg after the disturbance [s] | 0.178 to 0.180 | 0.166 to 0.176 | 0.180 to 0.182 | 0.178 to 0.181 | -0.0083 (0.0100) | -0.0017 (0.0030) |
+| RMS estimation error of the pendulum's angular velocity, first second [deg/s] | 13.0 | 9.6 | 12.0 | 9.0 to 9.1 | -3.41 (0.03) above | -2.95 (0.06) above |
+| share of the first 3 s with the motor torque at a limit | 0.12 | 0.12 | 0.12 | 0.12 | +0.003 (0.000) above | +0.000 (0.000) |
+| IPOPT's Newton iterations per OCP, mean | 2.9 | 2.9 | 3.0 | 3.0 | -0.06 (0.06) above | -0.00 (0.02) |
+| the largest | 42 | 44 | 42 | 42 | +2.0 (0.0) above | +0.0 (0.0) |
+| s at 8 s | 0.9218 | - | 0.9519 | - | - | - |
+| s, lowest at the times read | 0.922 | - | 0.952 | - | - | - |
+| s, highest at the times read | 1.097 | - | 1.163 | - | - | - |
+| s no longer changes from [s] | 0.361 | - | 0.395 | - | - | - |
+
+=== mass0.7: stabilized 3 of 3 (beta = 0, estimate on); 3 of 3 (beta = 0, estimate off); 3 of 3 (beta = 1, estimate on); 3 of 3 (beta = 1, estimate off)
+| number | beta = 0, estimate on | beta = 0, estimate off | beta = 1, estimate on | beta = 1, estimate off | beta = 0: off minus on (floor) | beta = 1: off minus on (floor) |
+|---|---|---|---|---|---|---|
+| within 2 deg for good [s] | 1.188 to 1.189 | 0.655 to 0.656 | 1.070 to 1.093 | 0.610 to 0.611 | -0.5330 (0.0010) above | -0.4683 (0.0230) above |
+| first within 2 deg [s] | 0.632 | 0.655 to 0.656 | 0.624 | 0.610 to 0.611 | +0.0237 (0.0010) above | -0.0137 (0.0010) above |
+| arm's furthest angle [deg] | 93 | 77 | 88 | 75 | -15.6 (0.0) above | -13.0 (0.0) above |
+| arm at the end [turns] | -0.00 | -0.00 | -0.00 | -0.00 | -0.000 (0.001) | +0.000 (0.000) |
+| approaches that fall back | 0 | 0 | 0 | 0 | +0.0 (0.0) | +0.0 (0.0) |
+| largest angle after the disturbance [deg] | 4.19 to 4.30 | 3.49 to 3.53 | 4.61 to 4.69 | 3.84 to 3.93 | -0.729 (0.108) above | -0.770 (0.094) above |
+| back within 2 deg after the disturbance [s] | 0.216 to 0.217 | 0.248 to 0.251 | 0.203 to 0.205 | 0.230 to 0.237 | +0.0333 (0.0030) above | +0.0283 (0.0070) above |
+| RMS estimation error of the pendulum's angular velocity, first second [deg/s] | 6.7 to 6.8 | 3.9 to 4.0 | 6.5 to 6.6 | 4.1 to 4.2 | -2.76 (0.07) above | -2.41 (0.11) above |
+| share of the first 3 s with the motor torque at a limit | 0.17 | 0.14 | 0.17 | 0.14 | -0.033 (0.000) above | -0.033 (0.000) above |
+| IPOPT's Newton iterations per OCP, mean | 2.8 | 2.7 to 2.8 | 2.9 | 2.8 to 2.9 | -0.02 (0.05) | -0.07 (0.05) above |
+| the largest | 42 | 44 | 42 | 42 | +2.0 (0.0) above | +0.0 (0.0) |
+| s at 8 s | 0.8653 | - | 0.8676 | - | - | - |
+| s, lowest at the times read | 0.865 | - | 0.868 | - | - | - |
+| s, highest at the times read | 1.034 | - | 1.033 | - | - | - |
+| s no longer changes from [s] | 0.400 | - | 0.401 | - | - | - |
+
+=== mass1.3: stabilized 0 of 3 (beta = 0, estimate on); 0 of 3 (beta = 0, estimate off); 3 of 3 (beta = 1, estimate on); 3 of 3 (beta = 1, estimate off)
+  beta = 0, estimate off, mismatch-lengthoff-nmpc-mass1.3-alpha0-0.0: ended at 1.380 s; the NMPC's solve at t = 1.380 s did not converge (IPOPT: Infeasible_Problem_Detected); the controller gives NaN from there
+  beta = 0, estimate off, mismatch-lengthoff-nmpc-mass1.3-alpha0-0.0: ended at 1.380 s; the state blew up at t = 1.381 s; the results end there
+  beta = 0, estimate off, mismatch-lengthoff-nmpc-mass1.3-alpha0-0.00011459155902616463: ended at 1.380 s; the NMPC's solve at t = 1.380 s did not converge (IPOPT: Infeasible_Problem_Detected); the controller gives NaN from there
+  beta = 0, estimate off, mismatch-lengthoff-nmpc-mass1.3-alpha0-0.00011459155902616463: ended at 1.380 s; the state blew up at t = 1.381 s; the results end there
+  beta = 0, estimate off, mismatch-lengthoff-nmpc-mass1.3-alpha0-5.729577951308232e-05: ended at 1.380 s; the NMPC's solve at t = 1.380 s did not converge (IPOPT: Infeasible_Problem_Detected); the controller gives NaN from there
+  beta = 0, estimate off, mismatch-lengthoff-nmpc-mass1.3-alpha0-5.729577951308232e-05: ended at 1.380 s; the state blew up at t = 1.381 s; the results end there
+| number | beta = 0, estimate on | beta = 0, estimate off | beta = 1, estimate on | beta = 1, estimate off | beta = 0: off minus on (floor) | beta = 1: off minus on (floor) |
+|---|---|---|---|---|---|---|
+| within 2 deg for good [s] | - | - | 1.425 to 1.428 | 1.298 to 1.303 | - | -0.1267 (0.0050) above |
+| first within 2 deg [s] | - | - | 1.425 to 1.428 | 0.718 | - | -0.7087 (0.0030) above |
+| arm's furthest angle [deg] | 1317 to 1328 | 120 | 143 | 163 | -1201.4 (10.4) above | +19.9 (0.0) above |
+| arm at the end [turns] | 3.66 to 3.68 | 0.02 | -0.00 | -0.00 | -3.649 (0.027) above | -0.000 (0.001) |
+| approaches that fall back | 13 | 2 | 1 | 1 | -11.0 (0.0) above | +0.0 (0.0) |
+| largest angle after the disturbance [deg] | - | - | 1.89 to 1.97 | 2.29 to 2.30 | - | +0.365 (0.085) above |
+| back within 2 deg after the disturbance [s] | - | - | 0.000 | 0.145 to 0.149 | - | +0.1470 (0.0040) above |
+| RMS estimation error of the pendulum's angular velocity, first second [deg/s] | 9.3 | 4.6 | 8.0 | 5.2 | -4.64 (0.00) above | -2.82 (0.01) above |
+| share of the first 3 s with the motor torque at a limit | 0.90 to 0.91 | 0.92 | 0.20 | 0.26 | +0.016 (0.002) above | +0.068 (0.000) above |
+| IPOPT's Newton iterations per OCP, mean | 9.2 to 9.4 | 16.8 to 17.3 | 4.4 | 3.7 | +7.79 (0.47) above | -0.65 (0.03) above |
+| the largest | 544 to 725 | 1310 | 815 | 490 | +659.7 (181.0) above | -325.0 (0.0) above |
+| s at 8 s | 1.1320 to 1.1325 | - | 1.1124 | - | - | - |
+| s, lowest at the times read | 0.969 | - | 0.970 | - | - | - |
+| s, highest at the times read | 1.134 | - | 1.112 | - | - | - |
+| s no longer changes from [s] | - | - | 0.704 | - | - | - |
+
+=== friction0.7: stabilized 3 of 3 (beta = 0, estimate on); 3 of 3 (beta = 0, estimate off); 3 of 3 (beta = 1, estimate on); 3 of 3 (beta = 1, estimate off)
+| number | beta = 0, estimate on | beta = 0, estimate off | beta = 1, estimate on | beta = 1, estimate off | beta = 0: off minus on (floor) | beta = 1: off minus on (floor) |
+|---|---|---|---|---|---|---|
+| within 2 deg for good [s] | 1.099 to 1.123 | 0.691 | 0.648 | 0.674 | -0.4210 (0.0240) above | +0.0260 (0.0000) above |
+| first within 2 deg [s] | 0.688 to 0.693 | 0.691 | 0.648 | 0.674 | +0.0000 (0.0050) | +0.0260 (0.0000) above |
+| arm's furthest angle [deg] | 82 | 80 | 79 | 76 | -2.1 (0.0) above | -2.8 (0.0) above |
+| arm at the end [turns] | -0.00 | -0.00 | -0.00 | -0.00 | +0.000 (0.001) | -0.000 (0.001) |
+| approaches that fall back | 0 | 0 | 0 | 0 | +0.0 (0.0) | +0.0 (0.0) |
+| largest angle after the disturbance [deg] | 2.65 to 2.67 | 2.57 to 2.60 | 2.94 to 3.00 | 2.76 to 2.86 | -0.066 (0.037) above | -0.158 (0.096) above |
+| back within 2 deg after the disturbance [s] | 0.174 to 0.177 | 0.173 to 0.178 | 0.174 to 0.178 | 0.176 to 0.179 | +0.0010 (0.0050) | +0.0017 (0.0040) |
+| RMS estimation error of the pendulum's angular velocity, first second [deg/s] | 3.1 to 3.2 | 2.8 | 3.3 | 2.9 to 3.0 | -0.36 (0.06) above | -0.33 (0.14) above |
+| share of the first 3 s with the motor torque at a limit | 0.15 | 0.15 | 0.17 | 0.15 | -0.005 (0.000) above | -0.015 (0.000) above |
+| IPOPT's Newton iterations per OCP, mean | 2.8 | 2.8 | 2.8 | 2.8 | +0.01 (0.03) | -0.04 (0.04) above |
+| the largest | 42 | 44 | 42 | 42 | +2.0 (0.0) above | +0.0 (0.0) |
+| s at 8 s | 0.9750 to 0.9751 | - | 0.9724 | - | - | - |
+| s, lowest at the times read | 0.966 | - | 0.965 | - | - | - |
+| s, highest at the times read | 1.006 | - | 1.002 | - | - | - |
+| s no longer changes from [s] | 0.424 | - | 0.423 | - | - | - |
+
+=== friction1.3: stabilized 3 of 3 (beta = 0, estimate on); 3 of 3 (beta = 0, estimate off); 3 of 3 (beta = 1, estimate on); 3 of 3 (beta = 1, estimate off)
+| number | beta = 0, estimate on | beta = 0, estimate off | beta = 1, estimate on | beta = 1, estimate off | beta = 0: off minus on (floor) | beta = 1: off minus on (floor) |
+|---|---|---|---|---|---|---|
+| within 2 deg for good [s] | 2.163 to 2.164 | 3.359 to 3.368 | 1.353 to 1.356 | 1.315 to 1.317 | +1.1993 (0.0090) above | -0.0390 (0.0030) above |
+| first within 2 deg [s] | 1.562 | 2.837 to 2.839 | 0.843 | 1.315 to 1.317 | +1.2757 (0.0020) above | +0.4727 (0.0020) above |
+| arm's furthest angle [deg] | 1103 | 1466 to 1468 | 84 | 152 | +363.8 (1.8) above | +67.4 (0.0) above |
+| arm at the end [turns] | -3.00 | -4.00 | -0.00 | -0.00 | -1.000 (0.001) above | -0.000 (0.001) |
+| approaches that fall back | 2 | 4 | 1 | 1 | +2.0 (0.0) above | +0.0 (0.0) |
+| largest angle after the disturbance [deg] | 2.47 to 2.57 | 2.51 to 2.59 | 2.68 to 2.79 | 2.79 to 2.83 | +0.050 (0.100) | +0.084 (0.111) |
+| back within 2 deg after the disturbance [s] | 0.178 to 0.184 | 0.184 to 0.185 | 0.184 to 0.187 | 0.182 to 0.186 | +0.0037 (0.0060) | -0.0010 (0.0040) |
+| RMS estimation error of the pendulum's angular velocity, first second [deg/s] | 3.5 | 3.5 | 3.4 | 3.2 | -0.06 (0.00) above | -0.23 (0.00) above |
+| share of the first 3 s with the motor torque at a limit | 0.50 | 0.89 to 0.90 | 0.25 | 0.23 | +0.399 (0.010) above | -0.018 (0.000) above |
+| IPOPT's Newton iterations per OCP, mean | 3.6 | 4.2 to 4.3 | 3.8 | 3.5 to 3.6 | +0.65 (0.05) above | -0.21 (0.05) above |
+| the largest | 200 | 114 | 691 | 475 | -86.0 (0.0) above | -216.0 (0.0) above |
+| s at 8 s | 1.0020 | - | 1.0156 | - | - | - |
+| s, lowest at the times read | 0.995 | - | 0.999 | - | - | - |
+| s, highest at the times read | 1.034 | - | 1.031 | - | - | - |
+| s no longer changes from [s] | 1.486 | - | 0.781 | - | - | - |
+
+in the 84 records: failed checks 6; commits ['d7cf8b5', 'eb84e2a']
+in the 42 records with beta = 1: failed checks 0; commits ['eb84e2a']; the largest residual of the energy balance 2.4e-12 J; the largest count of IPOPT's Newton iterations for one OCP 815
+
+the control, a record made twice from the same settings:
+  mismatch-beta1-lengthoff-nmpc-none-alpha0-0.0 against armturns-terminal1-friction1.0-alpha0-0.0: states, inputs and estimates equal, bit for bit
+  mismatch-beta1-lengthoff-nmpc-none-alpha0-0.00011459155902616463 against armturns-terminal1-friction1.0-alpha0-0.00011459155902616463: states, inputs and estimates equal, bit for bit
+  mismatch-beta1-lengthoff-nmpc-none-alpha0-5.729577951308232e-05 against armturns-terminal1-friction1.0-alpha0-5.729577951308232e-05: states, inputs and estimates equal, bit for bit
+  mismatch-beta1-lengthoff-nmpc-friction1.3-alpha0-0.0 against armturns-terminal1-friction1.3-alpha0-0.0: states, inputs and estimates equal, bit for bit
+  mismatch-beta1-lengthoff-nmpc-friction1.3-alpha0-0.00011459155902616463 against armturns-terminal1-friction1.3-alpha0-0.00011459155902616463: states, inputs and estimates equal, bit for bit
+  mismatch-beta1-lengthoff-nmpc-friction1.3-alpha0-5.729577951308232e-05 against armturns-terminal1-friction1.3-alpha0-5.729577951308232e-05: states, inputs and estimates equal, bit for bit

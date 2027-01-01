@@ -1,0 +1,13 @@
+| set | length of the pendulum | largest difference of the angle of the pendulum [deg] | the two estimates agree to 1e-3 until [s] | until then: first OCP with the two costs more than 1 % apart [s] | the two costs there | IPOPT's Newton iterations there | the two estimates there differ by at most | until then: first OCP with the two inputs more than 1 mN m apart [s] | the two inputs there [mN m] | the two estimates there differ by at most |
+|---|---|---|---|---|---|---|---|---|---|---|
+| on | times 0.7 | 0.3 | 0.595 | none |  |  |  | none |  |  |
+| on | times 1.3 | 0.3 | 0.230 | none |  |  |  | none |  |  |
+| off | times 0.7 | 0.3 | 0.690 | none |  |  |  | none |  |  |
+| off | times 1.3 | 0.0 | 0.625 | none |  |  |  | none |  |  |
+
+off, times 1.3, 4 integration steps per ms: the NMPC's solve at t = 0.645 s did not converge (IPOPT: Infeasible_Problem_Detected); the controller gives NaN from there
+off, times 1.3, 4 integration steps per ms: the state blew up at t = 0.646 s; the results end there
+off, times 1.3, 4 integration steps per ms: IPOPT's Newton iterations at the last four OCPs, at 0.630, 0.635, 0.640, 0.645 s: 9 18 65 989
+off, times 1.3, 8 integration steps per ms: the NMPC's solve at t = 0.650 s did not converge (IPOPT: Infeasible_Problem_Detected); the controller gives NaN from there
+off, times 1.3, 8 integration steps per ms: the state blew up at t = 0.651 s; the results end there
+off, times 1.3, 8 integration steps per ms: IPOPT's Newton iterations at the last four OCPs, at 0.635, 0.640, 0.645, 0.650 s: 17 63 191 114

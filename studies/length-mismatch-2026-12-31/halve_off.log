@@ -1,0 +1,16 @@
+| simulated plant | integration steps per ms | s at 8 s | after the disturbance [deg] | first within 2 deg [s] | stabilized | failed checks | within 2 deg for good [s] | arm's furthest angle [deg] |
+|---|---|---|---|---|---|---|---|---|
+| none | 4 | nan | 2.51 | 0.520 | yes | 0 | 0.964 | 91 |
+| none | 8 | nan | 2.50 | 0.520 | yes | 0 | 0.963 | 91 |
+| motor0.7 | 4 | nan | 3.31 | 0.786 | yes | 0 | 1.058 | 85 |
+| motor0.7 | 8 | nan | 3.23 | 0.786 | yes | 0 | 1.058 | 85 |
+| mass0.7 | 4 | nan | 3.49 | 0.656 | yes | 0 | 0.656 | 77 |
+| mass0.7 | 8 | nan | 3.54 | 0.656 | yes | 0 | 0.656 | 77 |
+| friction0.7 | 4 | nan | 2.60 | 0.691 | yes | 0 | 0.691 | 80 |
+| friction0.7 | 8 | nan | 2.50 | 0.691 | yes | 0 | 0.691 | 80 |
+| motor1.3 | 4 | nan | 2.26 | 0.584 | yes | 0 | 0.584 | 74 |
+| motor1.3 | 8 | nan | 2.27 | 0.584 | yes | 0 | 0.584 | 74 |
+| mass1.3 | 4 | nan | nan | nan | no | 2 | nan | 120 |
+| mass1.3 | 8 | nan | nan | nan | no | 2 | nan | 120 |
+| friction1.3 | 4 | nan | 2.58 | 2.839 | yes | 0 | 3.359 | 1468 |
+| friction1.3 | 8 | nan | 2.54 | 2.838 | yes | 0 | 3.367 | 1466 |

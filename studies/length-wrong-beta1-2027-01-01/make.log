@@ -1,0 +1,68 @@
+=== lengthwrong-beta1-nmpc-length0.7: exit 0, 51.2 s; the largest resident memory of a process so far 174 MB; set: l_pend=0.09029999999999999
+279419
+  arm_swing = 62.2128
+  first_upright = 0.44
+  upright_for_good = 0.744
+  tap_swing = 4.21188
+  tap_arm_swing = 10.775
+  tap_recovery = 0.227
+  rms_theta = 0.0398288
+  rms_alpha = 0.0460467
+  rms_theta_rate = 1.86392
+  rms_alpha_rate = 5.61862
+  nees_inside = 0.493062
+  nis_inside = 0.848356
+  length = 0.700668
+  length_std = 0.00242858
+  solve_time_mean = 9.08848
+  solve_time_max = 74.9751
+=== lengthwrong-beta1-nmpc-length1.3: exit 0, 55.1 s; the largest resident memory of a process so far 175 MB; set: l_pend=0.16770000000000002
+.0482817
+  arm_swing = 104.713
+  first_upright = 0.563
+  upright_for_good = 0.978
+  tap_swing = 2.10235
+  tap_arm_swing = 7.01849
+  tap_recovery = 0.148
+  rms_theta = 0.0323702
+  rms_alpha = 0.040003
+  rms_theta_rate = 1.59374
+  rms_alpha_rate = 2.78883
+  nees_inside = 0.56107
+  nis_inside = 0.794974
+  length = 1.29995
+  length_std = 0.00235328
+  solve_time_mean = 9.87399
+  solve_time_max = 89.243
+=== lengthwrong-beta1-lengthoff-nmpc-length0.7: exit 0, 55.0 s; the largest resident memory of a process so far 175 MB; set: l_pend=0.09029999999999999
+  motor_work = 0.0578394
+  friction_loss = 0.0366811
+  arm_swing = 105.912
+  first_upright = 0.679
+  upright_for_good = 1.501
+  tap_swing = 3.13035
+  tap_arm_swing = 12.0113
+  tap_recovery = 0.272
+  rms_theta = 0.0863722
+  rms_alpha = 0.0699467
+  rms_theta_rate = 7.7249
+  rms_alpha_rate = 11.5589
+  nees_inside = 0.47606
+  nis_inside = 0.788974
+  solve_time_mean = 9.70886
+  solve_time_max = 907.873
+=== lengthwrong-beta1-lengthoff-nmpc-length1.3: exit 0, 18.4 s; the largest resident memory of a process so far 175 MB; set: l_pend=0.16770000000000002
+/lengthwrong-beta1-lengthoff-nmpc-length1.3-alpha0-0.00011459155902616463.json
+  failed_checks = 2
+  residual = 3.5022e-13
+  motor_work = 0.0910264
+  friction_loss = 0.0518557
+  arm_swing = 158.341
+  rms_theta = 0.220371
+  rms_alpha = 0.10979
+  rms_theta_rate = 20.1796
+  rms_alpha_rate = 19.4479
+  nees_inside = 0.0124224
+  nis_inside = 0.28882
+  solve_time_mean = 38.4086
+  solve_time_max = 2036.28

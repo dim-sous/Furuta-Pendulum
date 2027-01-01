@@ -23,7 +23,16 @@ def test_the_simulation_plugs_into_the_bench(tmp_path):
         main(["run", "simulation", "--name", name, "--out-dir", str(tmp_path),
               *(word for setting in settings for word in ("--set", setting))])
     paths = {name: tmp_path / "simulation" / f"{name}.json" for name in RUNS}
-    check_project(runs=list(paths.values()))
+    # RunLab reads the imports of every Python file under the folders it is given, and it is given all of the
+    # repository but `studies/`: those scripts are dated records and stay as they ran, and seven of them read RunLab's
+    # internals of their day (`studies/redesign-2026-12-29/`), which RunLab refuses in a project's code. The root's
+    # own files are gathered as links, because RunLab takes folders.
+    own = tmp_path / "own"
+    own.mkdir()
+    for path in bench.ROOT.glob("*.py"):
+        (own / path.name).symlink_to(path)
+    folders = [p for p in bench.ROOT.iterdir() if p.is_dir() and p.name != "studies" and not p.name.startswith(".")]
+    check_project(runs=list(paths.values()), sources=[own, *folders])
     said = {name: [m.text for m in bench.Record.load(path).messages()] for name, path in paths.items()}
     assert not said["ekf"]
     assert "energy balance off" in said["unbalanced"][0]

@@ -1,0 +1,56 @@
+dt = 0.002 s, substeps = 3; 12 calls after the start in each of 4 cases
+the code as it is, the model's derivatives by casadi:
+  disturbance False length False: x_hat 3.4e-14  P 7.1e-16  nis 1.6e-15  log_p 3.2e-16   held in 0 of 12 calls; 37.0 to 25.7 deg from upright; arm rate 0.35 to 0.77 rad/s; nis 0.035 to 108
+  disturbance True  length False: x_hat 1.3e-14  P 1.2e-15  nis 1.4e-16  log_p 1.7e-16   held in 0 of 12 calls; 37.0 to 25.7 deg from upright; arm rate 0.35 to 0.77 rad/s; nis 1.2 to 106
+    calls at which the predicted estimate is outside the hold and the updated estimate and the measurement inside: [2]
+  disturbance False length True : x_hat 2.1e-15  P 9.3e-16  nis 2.8e-16  log_p 3.6e-16   held in 10 of 12 calls; 37.0 to 25.7 deg from upright; arm rate 0.35 to 0.77 rad/s; nis 0.067 to 108
+    calls at which the predicted estimate is outside the hold and the updated estimate and the measurement inside: [2]
+  disturbance True  length True : x_hat 3.2e-15  P 9.4e-16  nis 3.1e-16  log_p 3.3e-16   held in 10 of 12 calls; 37.0 to 25.7 deg from upright; arm rate 0.35 to 0.77 rad/s; nis 1.4 to 106
+  the largest difference: {'x_hat': '3.4e-14', 'P': '1.2e-15', 'nis': '1.6e-15', 'log_p': '3.6e-16'} in 0.08 s
+  over 20 records (seeds 0 to 19): the largest difference of any output 8.8e-13
+the code as it is, the model's derivatives by differences:
+  disturbance False length False: x_hat 6.7e-10  P 3.4e-10  nis 3.9e-10  log_p 2.4e-10   held in 0 of 12 calls; 37.0 to 25.7 deg from upright; arm rate 0.35 to 0.77 rad/s; nis 0.035 to 108
+  disturbance True  length False: x_hat 2.8e-09  P 8.6e-10  nis 7.8e-10  log_p 9.9e-11   held in 0 of 12 calls; 37.0 to 25.7 deg from upright; arm rate 0.35 to 0.77 rad/s; nis 1.2 to 106
+    calls at which the predicted estimate is outside the hold and the updated estimate and the measurement inside: [2]
+  disturbance False length True : x_hat 6.8e-10  P 6.9e-10  nis 4.0e-10  log_p 2.0e-10   held in 10 of 12 calls; 37.0 to 25.7 deg from upright; arm rate 0.35 to 0.77 rad/s; nis 0.067 to 108
+    calls at which the predicted estimate is outside the hold and the updated estimate and the measurement inside: [2]
+  disturbance True  length True : x_hat 2.8e-09  P 8.4e-10  nis 8.0e-10  log_p 1.1e-10   held in 10 of 12 calls; 37.0 to 25.7 deg from upright; arm rate 0.35 to 0.77 rad/s; nis 1.4 to 106
+  the largest difference: {'x_hat': '2.8e-09', 'P': '8.6e-10', 'nis': '8.0e-10', 'log_p': '2.4e-10'} in 0.32 s
+  over 20 records (seeds 0 to 19): the largest difference of any output 3.5e-09
+each mistake made on purpose: the largest difference per output, then the largest of the four, against the reference with CasADi's derivatives | with differences
+  the process noise of the two joints swapped                    | x_hat 2.0e-01  P 6.5e-01  nis 5.0e-02  log_p 1.4e-02  -> 6.5e-01 | x_hat 2.0e-01  P 6.5e-01  nis 5.0e-02  log_p 1.4e-02  -> 6.5e-01
+  the measurement noise of the two angles swapped                | x_hat 3.4e+00  P 9.4e-01  nis 1.9e+00  log_p 4.9e-01  -> 3.4e+00 | x_hat 3.4e+00  P 9.4e-01  nis 1.9e+00  log_p 4.9e-01  -> 3.4e+00
+  the initial std of angles and rates swapped                    | x_hat 8.9e+01  P 9.0e+04  nis 3.0e+03  log_p 2.5e+02  -> 9.0e+04 | x_hat 8.9e+01  P 9.0e+04  nis 3.0e+03  log_p 2.5e+02  -> 9.0e+04
+  the disturbance's noise intensity std^2/tau for 2 std^2/tau    | x_hat 3.3e-01  P 3.9e-01  nis 1.5e-01  log_p 1.9e-02  -> 3.9e-01 | x_hat 3.3e-01  P 3.9e-01  nis 1.5e-01  log_p 1.9e-02  -> 3.9e-01
+  the disturbance's noise intensity with std for std^2           | x_hat 2.3e+01  P 9.0e+01  nis 2.7e+00  log_p 1.0e+00  -> 9.0e+01 | x_hat 2.3e+01  P 9.0e+01  nis 2.7e+00  log_p 1.0e+00  -> 9.0e+01
+  the disturbance fades twice as slowly                          | x_hat 3.4e-01  P 2.2e-01  nis 8.9e-02  log_p 1.9e-02  -> 3.4e-01 | x_hat 3.4e-01  P 2.2e-01  nis 8.9e-02  log_p 1.9e-02  -> 3.4e-01
+  the disturbance's initial std doubled                          | x_hat 6.8e+00  P 3.0e+00  nis 3.8e+00  log_p 4.6e-01  -> 6.8e+00 | x_hat 6.8e+00  P 3.0e+00  nis 3.8e+00  log_p 4.6e-01  -> 6.8e+00
+  the disturbance's own noise enters the pendulum's joint too    | x_hat 1.7e+01  P 1.3e+03  nis 9.8e-01  log_p 1.5e+00  -> 1.3e+03 | x_hat 1.7e+01  P 1.3e+03  nis 9.8e-01  log_p 1.5e+00  -> 1.3e+03
+  the length factor starts at 1.05                               | x_hat 3.8e-01  P 1.4e-01  nis 1.6e-01  log_p 3.6e-02  -> 3.8e-01 | x_hat 3.8e-01  P 1.4e-01  nis 1.6e-01  log_p 3.6e-02  -> 3.8e-01
+  the length factor's initial std doubled                        | x_hat 1.3e+00  P 3.0e+00  nis 4.5e-01  log_p 9.5e-02  -> 3.0e+00 | x_hat 1.3e+00  P 3.0e+00  nis 4.5e-01  log_p 9.5e-02  -> 3.0e+00
+  the hold taken in degrees for radians                          | x_hat 4.5e-01  P 2.5e-01  nis 1.9e-01  log_p 3.1e-02  -> 4.5e-01 | x_hat 4.5e-01  P 2.5e-01  nis 1.9e-01  log_p 3.1e-02  -> 4.5e-01
+  the hold turned round: held outside it                         | x_hat 1.4e+00  P 5.4e-01  nis 4.4e-01  log_p 2.2e-02  -> 1.4e+00 | x_hat 1.4e+00  P 5.4e-01  nis 4.4e-01  log_p 2.2e-02  -> 1.4e+00
+  the hold decided by the arm's angle                            | x_hat 1.6e+00  P 4.9e-01  nis 5.5e-01  log_p 1.8e-02  -> 1.6e+00 | x_hat 1.6e+00  P 4.9e-01  nis 5.5e-01  log_p 1.8e-02  -> 1.6e+00
+  the hold decided by the estimate after the update              | x_hat 3.2e-01  P 1.8e-01  nis 1.3e-01  log_p 2.0e-02  -> 3.2e-01 | x_hat 3.2e-01  P 1.8e-01  nis 1.3e-01  log_p 2.0e-02  -> 3.2e-01
+  the hold decided by the measurement                            | x_hat 3.2e-01  P 1.8e-01  nis 1.3e-01  log_p 2.0e-02  -> 3.2e-01 | x_hat 3.2e-01  P 1.8e-01  nis 1.3e-01  log_p 2.0e-02  -> 3.2e-01
+  the hold zeroes the gain's row of the disturbance              | x_hat 2.5e+00  P 1.4e+00  nis 4.9e-01  log_p 1.6e-01  -> 2.5e+00 | x_hat 2.5e+00  P 1.4e+00  nis 4.9e-01  log_p 1.6e-01  -> 2.5e+00
+  the hold never applied                                         | x_hat 1.6e+00  P 4.9e-01  nis 5.5e-01  log_p 1.8e-02  -> 1.6e+00 | x_hat 1.6e+00  P 4.9e-01  nis 5.5e-01  log_p 1.8e-02  -> 1.6e+00
+  the covariance update in the short form (I - K H) P            | x_hat 8.0e-01  P 6.3e+00  nis 2.2e-01  log_p 5.3e-02  -> 6.3e+00 | x_hat 8.0e-01  P 6.3e+00  nis 2.2e-01  log_p 5.3e-02  -> 6.3e+00
+  K R K^T left out of the covariance update                      | x_hat 3.9e+00  P 9.0e-01  nis 5.5e+00  log_p 1.7e+00  -> 5.5e+00 | x_hat 3.9e+00  P 9.0e-01  nis 5.5e+00  log_p 1.7e+00  -> 5.5e+00
+  K S K^T for K R K^T in the covariance update                   | x_hat 2.0e+01  P 9.4e+02  nis 8.8e-01  log_p 1.2e+00  -> 9.4e+02 | x_hat 2.0e+01  P 9.4e+02  nis 8.8e-01  log_p 1.2e+00  -> 9.4e+02
+  A and G taken at the start of the RK4 step, not at each stage  | x_hat 1.8e-01  P 7.3e-02  nis 4.0e-02  log_p 1.8e-02  -> 1.8e-01 | x_hat 1.8e-01  P 7.3e-02  nis 4.0e-02  log_p 1.8e-02  -> 1.8e-01
+  G W G^T left out: no process noise                             | x_hat 8.0e-01  P 8.2e-01  nis 3.9e-01  log_p 4.7e-02  -> 8.2e-01 | x_hat 8.0e-01  P 8.2e-01  nis 3.9e-01  log_p 4.7e-02  -> 8.2e-01
+  P A^T left out of the covariance's derivative                  | x_hat 2.3e+02  P 1.7e+02  nis 1.5e+04  log_p 7.9e+02  -> 1.5e+04 | x_hat 2.3e+02  P 1.7e+02  nis 1.5e+04  log_p 7.9e+02  -> 1.5e+04
+  one RK4 step over the sampling time, whatever substeps says    | x_hat 9.2e-02  P 4.3e-02  nis 3.6e-02  log_p 1.8e-02  -> 9.2e-02 | x_hat 9.2e-02  P 4.3e-02  nis 3.6e-02  log_p 1.8e-02  -> 9.2e-02
+  one RK4 sub-step too few                                       | x_hat 4.2e-02  P 2.0e-02  nis 7.3e-03  log_p 3.3e-03  -> 4.2e-02 | x_hat 4.2e-02  P 2.0e-02  nis 7.3e-03  log_p 3.3e-03  -> 4.2e-02
+  RK4's last weight wrong: k4 counted twice                      | x_hat 2.3e+01  P 4.4e-01  nis 1.1e+00  log_p 5.9e-01  -> 2.3e+01 | x_hat 2.3e+01  P 4.4e-01  nis 1.1e+00  log_p 5.9e-01  -> 2.3e+01
+  the innovation's sign turned                                   | x_hat 3.0e+70  P 7.5e+118  nis 5.9e+21  log_p 8.2e+06  -> 7.5e+118 | x_hat 3.0e+70  P 7.5e+118  nis 5.9e+21  log_p 8.2e+06  -> 7.5e+118
+  S without R                                                    | x_hat 5.8e+00  P 2.5e+00  nis 1.7e+00  log_p 1.1e+00  -> 5.8e+00 | x_hat 5.8e+00  P 2.5e+00  nis 1.7e+00  log_p 1.1e+00  -> 5.8e+00
+  NIS without S^-1                                               | x_hat 3.4e-14  P 1.2e-15  nis 9.9e-01  log_p 1.9e+00  -> 1.9e+00 | x_hat 2.8e-09  P 8.6e-10  nis 9.9e-01  log_p 1.9e+00  -> 1.9e+00
+  the log-density without its 2 pi                               | x_hat 3.4e-14  P 1.2e-15  nis 1.6e-15  log_p 3.0e-01  -> 3.0e-01 | x_hat 2.8e-09  P 8.6e-10  nis 8.0e-10  log_p 3.0e-01  -> 3.0e-01
+  the first call updates with the first reading                  | x_hat 4.8e+00  P 8.7e-01  nis 1.3e+00  log_p 2.4e+00  -> 4.8e+00 | x_hat 4.8e+00  P 8.7e-01  nis 1.3e+00  log_p 2.4e+00  -> 4.8e+00
+  the model's friction of the arm for the pendulum's             | x_hat 1.4e+01  P 1.8e+00  nis 1.3e+01  log_p 7.5e-01  -> 1.4e+01 | x_hat 1.4e+01  P 1.8e+00  nis 1.3e+01  log_p 7.5e-01  -> 1.4e+01
+  the model without friction                                     | x_hat 1.1e+00  P 1.3e-01  nis 2.0e-01  log_p 6.8e-02  -> 1.1e+00 | x_hat 1.1e+00  P 1.3e-01  nis 2.0e-01  log_p 6.8e-02  -> 1.1e+00
+  the motor torque of the period before not used: u = 0          | x_hat 3.0e+00  P 4.7e-01  nis 5.2e-01  log_p 1.6e-01  -> 3.0e+00 | x_hat 3.0e+00  P 4.7e-01  nis 5.2e-01  log_p 1.6e-01  -> 3.0e+00
+  the estimated disturbance not fed to the model                 | x_hat 4.4e+00  P 3.1e+00  nis 1.8e+00  log_p 4.7e-01  -> 4.4e+00 | x_hat 4.4e+00  P 3.1e+00  nis 1.8e+00  log_p 4.7e-01  -> 4.4e+00
+the smallest of those largest differences: {'casadi': '4.2e-02', 'differences': '4.2e-02'} over 35 mistakes

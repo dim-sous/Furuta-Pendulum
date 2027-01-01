@@ -1,0 +1,20 @@
+| set | simulated plant | largest difference of the angle of the pendulum [deg] | the two estimates agree to 1e-3 until [s] | until then: first OCP with the two costs more than 1 % apart [s] | the two costs there | IPOPT's Newton iterations there | the two estimates there differ by at most | until then: first OCP with the two inputs more than 1 mN m apart [s] | the two inputs there [mN m] | the two estimates there differ by at most |
+|---|---|---|---|---|---|---|---|---|---|---|
+| on | none | 0.3 | 0.665 | none |  |  |  | none |  |  |
+| on | motor0.7 | 0.4 | 0.575 | none |  |  |  | none |  |  |
+| on | mass0.7 | 0.3 | 0.540 | none |  |  |  | none |  |  |
+| on | friction0.7 | 0.3 | 0.615 | none |  |  |  | none |  |  |
+| on | motor1.3 | 0.3 | 0.410 | none |  |  |  | none |  |  |
+| on | mass1.3 | 285.8 | 0.300 | 0.250 | 123.6 and 168.6 | 815 and 234 | 2e-05 | 0.300 | -41.6 and 50.0 | 5e-06 |
+| on | friction1.3 | 3.4 | 0.460 | none |  |  |  | 0.460 | -38.1 and -1.5 | 2e-07 |
+| off | none | 0.3 | 0.645 | none |  |  |  | none |  |  |
+| off | motor0.7 | 0.3 | 1.080 | none |  |  |  | none |  |  |
+| off | mass0.7 | 0.3 | 0.585 | none |  |  |  | none |  |  |
+| off | friction0.7 | 0.3 | 0.720 | none |  |  |  | none |  |  |
+| off | motor1.3 | 0.3 | 0.585 | none |  |  |  | none |  |  |
+| off | mass1.3 | 0.3 | 0.300 | none |  |  |  | 0.300 | 21.3 and 20.0 | 4e-08 |
+| off | friction1.3 | 0.4 | 1.015 | none |  |  |  | none |  |  |
+
+the conditions in which the time at which the pendulum is first within 2 deg moves by more than 0.01 s:
+on, mass1.3: with 4 integration steps per ms it is first within 2 deg at 1.428 s, 1 approaches fall back, and in the first second it is nearest at 0.790 s, 2.23 deg away; with 8 integration steps per ms it is first within 2 deg at 2.026 s, 2 approaches fall back, and in the first second it is nearest at 0.450 s, 55.18 deg away
+on, friction1.3: with 4 integration steps per ms it is first within 2 deg at 0.843 s, 1 approaches fall back, and in the first second it is nearest at 0.848 s, 1.94 deg away; with 8 integration steps per ms it is first within 2 deg at 1.357 s, 1 approaches fall back, and in the first second it is nearest at 0.845 s, 2.10 deg away

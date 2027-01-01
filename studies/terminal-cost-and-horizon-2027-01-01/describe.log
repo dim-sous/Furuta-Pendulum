@@ -1,0 +1,107 @@
+
+=== terminal weight 0, horizon 0.5 s; friction times 1.0 (mismatch-lengthoff-nmpc-none-alpha0-0.0); ended at 8.000 s
+  first within 2 deg: 0.520 s; approaches that fall back: none
+  outside 2 deg again after the first time within it: 0.529 to 0.963 s, at most 12.68 deg; 5.094 to 5.177 s, at most 2.51 deg
+  the pendulum's nearest angle to the unstable equilibrium in the record: 0.0 deg, at 3.556 s; the arm's largest speed 13.7 rad/s; the arm at the end -0 deg
+  share of each of the first seconds with the torque at a limit: 0.49 0.00 0.00
+  IPOPT's Newton iterations for one OCP: mean 2.6, largest 44 at the OCP of t = 0.000 s; OCPs with more than 50: 0 of 1600
+
+=== terminal weight 0, horizon 0.5 s; friction times 1.1 (armturns-friction1.1-alpha0-0.0); ended at 8.000 s
+  first within 2 deg: never; approaches that fall back: 0.566 s, 22.3 deg; 1.161 s, 22.7 deg; 1.745 s, 22.3 deg; 2.327 s, 23.2 deg; 2.910 s, 23.0 deg; 3.498 s, 21.4 deg ...
+  the pendulum's nearest angle to the unstable equilibrium in the record: 19.9 deg, at 5.805 s; the arm's largest speed 32.0 rad/s; the arm at the end -7453 deg
+  share of each of the first seconds with the torque at a limit: 0.98 0.97 0.98
+  IPOPT's Newton iterations for one OCP: mean 6.8, largest 101 at the OCP of t = 4.775 s; OCPs with more than 50: 14 of 1600
+
+=== terminal weight 0, horizon 0.5 s; friction times 1.2 (armturns-friction1.2-alpha0-0.0); ended at 8.000 s
+  first within 2 deg: never; approaches that fall back: 0.488 s, 43.6 deg; 1.086 s, 32.6 deg; 1.642 s, 28.1 deg; 2.220 s, 29.7 deg; 2.785 s, 31.0 deg; 3.347 s, 29.7 deg ...
+  the pendulum's nearest angle to the unstable equilibrium in the record: 28.0 deg, at 4.460 s; the arm's largest speed 30.3 rad/s; the arm at the end -7060 deg
+  share of each of the first seconds with the torque at a limit: 0.98 0.98 0.98
+  IPOPT's Newton iterations for one OCP: mean 7.3, largest 114 at the OCP of t = 0.225 s; OCPs with more than 50: 14 of 1600
+
+=== terminal weight 0, horizon 0.5 s; friction times 1.3 (mismatch-lengthoff-nmpc-friction1.3-alpha0-0.0); ended at 8.000 s
+  first within 2 deg: 2.839 s; approaches that fall back: 0.455 s, 52.4 deg; 1.125 s, 48.1 deg; 1.822 s, 46.0 deg; 2.374 s, 53.0 deg
+  outside 2 deg again after the first time within it: 2.850 to 3.358 s, at most 21.27 deg; 5.092 to 5.183 s, at most 2.58 deg
+  the pendulum's nearest angle to the unstable equilibrium in the record: 0.0 deg, at 7.634 s; the arm's largest speed 28.7 rad/s; the arm at the end -1440 deg
+  share of each of the first seconds with the torque at a limit: 0.96 0.94 0.81
+  IPOPT's Newton iterations for one OCP: mean 4.3, largest 114 at the OCP of t = 1.305 s; OCPs with more than 50: 4 of 1600
+
+=== terminal weight 1, horizon 0.5 s; friction times 1.0 (armturns-terminal1-friction1.0-alpha0-0.0); ended at 8.000 s
+  first within 2 deg: 0.512 s; approaches that fall back: none
+  outside 2 deg again after the first time within it: 0.525 to 0.910 s, at most 6.50 deg; 5.085 to 5.181 s, at most 2.79 deg
+  the pendulum's nearest angle to the unstable equilibrium in the record: 0.0 deg, at 7.447 s; the arm's largest speed 13.4 rad/s; the arm at the end +0 deg
+  share of each of the first seconds with the torque at a limit: 0.47 0.00 0.00
+  IPOPT's Newton iterations for one OCP: mean 2.7, largest 42 at the OCP of t = 0.000 s; OCPs with more than 50: 0 of 1600
+
+=== terminal weight 1, horizon 0.5 s; friction times 1.1 (armturns-terminal1-friction1.1-alpha0-0.0); ended at 8.000 s
+  first within 2 deg: 0.570 s; approaches that fall back: none
+  outside 2 deg again after the first time within it: 0.580 to 0.901 s, at most 25.02 deg; 5.085 to 5.180 s, at most 2.85 deg
+  the pendulum's nearest angle to the unstable equilibrium in the record: 0.0 deg, at 7.663 s; the arm's largest speed 19.4 rad/s; the arm at the end -0 deg
+  share of each of the first seconds with the torque at a limit: 0.67 0.00 0.00
+  IPOPT's Newton iterations for one OCP: mean 2.9, largest 63 at the OCP of t = 0.250 s; OCPs with more than 50: 1 of 1600
+
+=== terminal weight 1, horizon 0.5 s; friction times 1.2 (armturns-terminal1-friction1.2-alpha0-0.0); ended at 8.000 s
+  first within 2 deg: 0.848 s; approaches that fall back: 0.499 s, 38.4 deg
+  outside 2 deg again after the first time within it: 0.895 to 1.278 s, at most 4.84 deg; 5.086 to 5.182 s, at most 2.79 deg
+  the pendulum's nearest angle to the unstable equilibrium in the record: 0.0 deg, at 2.697 s; the arm's largest speed 12.9 rad/s; the arm at the end -0 deg
+  share of each of the first seconds with the torque at a limit: 0.80 0.00 0.00
+  IPOPT's Newton iterations for one OCP: mean 3.8, largest 1080 at the OCP of t = 0.240 s; OCPs with more than 50: 2 of 1600
+
+=== terminal weight 1, horizon 0.5 s; friction times 1.3 (armturns-terminal1-friction1.3-alpha0-0.0); ended at 8.000 s
+  first within 2 deg: 1.315 s; approaches that fall back: 0.387 s, 61.7 deg
+  outside 2 deg again after the first time within it: 5.087 to 5.184 s, at most 2.81 deg
+  the pendulum's nearest angle to the unstable equilibrium in the record: 0.0 deg, at 4.897 s; the arm's largest speed 13.1 rad/s; the arm at the end -0 deg
+  share of each of the first seconds with the torque at a limit: 0.69 0.00 0.00
+  IPOPT's Newton iterations for one OCP: mean 3.5, largest 475 at the OCP of t = 0.225 s; OCPs with more than 50: 3 of 1600
+
+=== terminal weight 0, horizon 1 s; friction times 1.0 (armturns-horizon1s-friction1.0-alpha0-0.0); ended at 8.000 s
+  first within 2 deg: 0.512 s; approaches that fall back: none
+  outside 2 deg again after the first time within it: 0.525 to 0.911 s, at most 6.77 deg; 5.085 to 5.179 s, at most 2.75 deg
+  the pendulum's nearest angle to the unstable equilibrium in the record: 0.0 deg, at 2.807 s; the arm's largest speed 13.3 rad/s; the arm at the end +0 deg
+  share of each of the first seconds with the torque at a limit: 0.47 0.00 0.00
+  IPOPT's Newton iterations for one OCP: mean 2.8, largest 104 at the OCP of t = 0.000 s; OCPs with more than 50: 1 of 1600
+
+=== terminal weight 0, horizon 1 s; friction times 1.1 (armturns-horizon1s-friction1.1-alpha0-0.0); ended at 8.000 s
+  first within 2 deg: 0.573 s; approaches that fall back: none
+  outside 2 deg again after the first time within it: 0.583 to 0.903 s, at most 25.52 deg; 5.084 to 5.178 s, at most 2.76 deg
+  the pendulum's nearest angle to the unstable equilibrium in the record: 0.0 deg, at 7.192 s; the arm's largest speed 19.6 rad/s; the arm at the end -0 deg
+  share of each of the first seconds with the torque at a limit: 0.69 0.00 0.00
+  IPOPT's Newton iterations for one OCP: mean 3.0, largest 104 at the OCP of t = 0.000 s; OCPs with more than 50: 2 of 1600
+
+=== terminal weight 0, horizon 1 s; friction times 1.2 (armturns-horizon1s-friction1.2-alpha0-0.0); ended at 0.240 s
+  first within 2 deg: never; approaches that fall back: none
+  the pendulum's nearest angle to the unstable equilibrium in the record: 136.9 deg, at 0.240 s; the arm's largest speed 12.9 rad/s; the arm at the end +20 deg
+  share of each of the first seconds with the torque at a limit: 0.98
+  IPOPT's Newton iterations for one OCP: mean 21.1, largest 509 at the OCP of t = 0.240 s; OCPs with more than 50: 3 of 49
+  the last five OCPs: t = 0.220 s, 8 iterations; t = 0.225 s, 36 iterations; t = 0.230 s, 106 iterations; t = 0.235 s, 6 iterations; t = 0.240 s, 509 iterations
+  failed check: the NMPC's solve at t = 0.240 s did not converge (IPOPT: Infeasible_Problem_Detected); the controller gives NaN from there
+  failed check: the state blew up at t = 0.241 s; the results end there
+
+=== terminal weight 0, horizon 1 s; friction times 1.3 (armturns-horizon1s-friction1.3-alpha0-0.0); ended at 0.225 s
+  first within 2 deg: never; approaches that fall back: none
+  the pendulum's nearest angle to the unstable equilibrium in the record: 147.8 deg, at 0.115 s; the arm's largest speed 12.8 rad/s; the arm at the end +8 deg
+  share of each of the first seconds with the torque at a limit: 0.98
+  IPOPT's Newton iterations for one OCP: mean 21.0, largest 395 at the OCP of t = 0.220 s; OCPs with more than 50: 3 of 46
+  the last five OCPs: t = 0.205 s, 33 iterations; t = 0.210 s, 22 iterations; t = 0.215 s, 23 iterations; t = 0.220 s, 395 iterations; t = 0.225 s, 151 iterations
+  failed check: the NMPC's solve at t = 0.225 s did not converge (IPOPT: Infeasible_Problem_Detected); the controller gives NaN from there
+  failed check: the state blew up at t = 0.226 s; the results end there
+
+the true state at 0.200 s with the horizon of 1 s (angle of the arm [deg], angle of the pendulum from the stable equilibrium [deg], their angular velocities [rad/s]), and the motor torque over the 0.2 s:
+  friction times 1.0:   -8.19    -7.91  +12.45  -15.15; torque at the negative limit in 0.35 of it, at the positive in 0.62
+  friction times 1.1:   -8.68    -7.60  +12.26  -14.97; torque at the negative limit in 0.35 of it, at the positive in 0.62
+  friction times 1.2:   -8.92    -7.52  +12.08  -14.80; torque at the negative limit in 0.35 of it, at the positive in 0.62
+  friction times 1.3:   -9.77    -6.84  +11.88  -14.61; torque at the negative limit in 0.35 of it, at the positive in 0.62
+
+IPOPT's Newton iterations at the OCPs from 0.200 s to 0.260 s (a dash: the simulation has ended):
+                                                0.200 0.205 0.210 0.215 0.220 0.225 0.230 0.235 0.240 0.245 0.250 0.255 0.260
+  terminal weight 0, horizon 0.5 s, friction times 1.0    4     4     4     4     4     5     2     2     3     6     7     2     9
+  terminal weight 0, horizon 0.5 s, friction times 1.1    5     2     9    17    14     4     8    10    10    15    16    18    61
+  terminal weight 0, horizon 0.5 s, friction times 1.2   17     3    44     7     3   114    16    10    11     8     8     6     6
+  terminal weight 0, horizon 0.5 s, friction times 1.3   21    31     8    21     9     7    15     6    11    15     5     5     6
+  terminal weight 1, horizon 0.5 s, friction times 1.0    5     5     4     4     4     6    13     4     2     5     5    10     4
+  terminal weight 1, horizon 0.5 s, friction times 1.1    3     6    10     5     8     9    15    16    18    21    63    21    17
+  terminal weight 1, horizon 0.5 s, friction times 1.2   18    22    17     2    12    13    37     7  1080    12    13    54    14
+  terminal weight 1, horizon 0.5 s, friction times 1.3   17    30    15    13    26   475    16    26    28    24    20    34    15
+  terminal weight 0, horizon 1 s, friction times 1.0    7     5     5     5     4     7     6     3     3     7     4     6     5
+  terminal weight 0, horizon 1 s, friction times 1.1    7     8     9     3    12    21    27    18    29     7    77    28    22
+  terminal weight 0, horizon 1 s, friction times 1.2   24    41    17    13     8    36   106     6   509     -     -     -     -
+  terminal weight 0, horizon 1 s, friction times 1.3   32    33    22    23   395   151     -     -     -     -     -     -     -

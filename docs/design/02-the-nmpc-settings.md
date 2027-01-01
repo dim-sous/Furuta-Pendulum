@@ -74,7 +74,7 @@ these, the same day:
 The design proposed below uses the second of these and no other. It keeps goals 3 and 4 whole, because each of them is
 also a proof: when no value and no field of the form moves, a difference after the change has one possible cause.
 The third was the developer's to use first, and on 2026-12-29 the developer struck nothing. The list is in
-project-notes' `redesign-plan.md`, under "What could go".
+`docs/project/redesign-plan.md`, under "What could go".
 
 **Non-goals.**
 
@@ -116,7 +116,7 @@ block knows only how to use the settings it is handed.
 
 Design B came from a second designer: an agent that Claude started, told that a class of settings per block was the
 obvious redesign, and asked for the least design that meets the goals. Its proposal covers the whole codebase and ends
-with the strongest case against itself. It is in project-notes' study `redesign-2026-12-29`, as `second-design.md`.
+with the strongest case against itself. It is in the study `studies/redesign-2026-12-29/`, as `second-design.md`.
 
 Both designs were built on a copy outside the repository. What each costs:
 
@@ -179,8 +179,8 @@ What design B gives up:
   often: 12 of the 14 pull requests since #17 changed it. It also becomes the home of the reasons for the NMPC's
   values, and it grows from 552 lines to 585.
 - **A test or a script that builds an OCP imports the bench,** because the values now live in the form. Of the 83
-  study scripts in project-notes, 31 build from the dict of `config.py` today. They are dated records, and they stop
-  working in either design.
+  study scripts (in `studies/` since 2027-01-01), 31 build from the dict of `config.py` today. They are dated
+  records, and they stop working in either design.
 - **A group is found by its name as text,** in `settings(cfg, "NMPC")`. A group that does not exist is refused. A
   setting declared under a wrong group is missing from the object, and the first line that reads it stops with an
   error that names it.
@@ -394,7 +394,7 @@ What check 3 sees, and what it does not:
 ### What the prototype showed
 
 Claude built steps 2.1 and 2.2 on a copy outside the repository on 2026-12-29, from main at `5aba62f`, with RunLab
-1.31.0. The copy is kept as two patches in project-notes' study `redesign-2026-12-29`, with the scripts of the checks.
+1.31.0. The copy is kept as two patches in the study `studies/redesign-2026-12-29/`, with the scripts of the checks.
 
 | Check | After step 2.1 | After step 2.2 |
 |---|---|---|
