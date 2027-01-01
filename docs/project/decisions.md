@@ -8,6 +8,32 @@ the top of `CLAUDE.md`) is an entry here.
 The entries before 2026-12-23 were gathered that day from the earlier `CLAUDE.md`, the log and
 Claude's notes, with the dates written there.
 
+## 2027-01-01 — The notes live in this repository, and are public as it is
+
+- **Decision:** where the work stands, the events with no pull request, the log of results and the scripts of its
+  investigations live here: `docs/project/status.md`, `docs/project/log.md`, `FINDINGS.md` and `studies/`. The plans
+  that wait came with them, to `docs/project/`. The status is rewritten in the branch and lands with its pull request,
+  so a result, its study folder and the status are one pull request, with the code if any changed. The linter leaves
+  `studies/` out: a study's scripts are the record of an investigation and stay as they ran (ruff found 746 findings
+  in them that day and none in the rest of the repository). RunLab's check of a project's imports leaves `studies/`
+  out as well: seven scripts of `studies/redesign-2026-12-29/` read RunLab's internals of their day, which that check
+  refuses, so the bench's test gives it all of the repository but `studies/`. How to talk to the developer, the
+  developer's terms and the `notes` plugin stay in dim-sous/project-notes, which every project shares. This ends the
+  private home of the log and of the status (2026-12-23, "The common format", which stays as written below) and the
+  link to the log in this folder (`failures.md`, F1).
+- **Stated by:** the developer, 2027-01-01. First: "why did we decide to house all notes in project-notes? i am
+  starting to think it was not a good idea". Then, asked what in the notes has to stay private: "Nothing AND the same
+  goes for my other projects. If a project is public (or private) then all its documentation can be public (or
+  private)". The places in this repository, the linter's exclusion and leaving the earlier history behind were
+  proposed by Claude and agreed to the same day. That RunLab's check leaves `studies/` out too was not in the
+  proposal: Claude found the need while building and chose it, as the only way that keeps the scripts as they ran.
+- **Why:** with the notes in another repository, every code change needed git steps in two repositories, a result was
+  kept away from the code that it measures, and GitHub's check never read the log. The other repository was there
+  because the log holds the developer's own exercises and this repository is public; the developer lifted that.
+- **Where:** `CLAUDE.md`, the table; `pyproject.toml`; `tests/test_bench.py`; `README.md`, "Project layout";
+  `failures.md`, F1. The files arrived as they were in project-notes at its commit `8e886e4`; their history before
+  that is there.
+
 ## 2026-12-31 — An NMPC or EKF setting of the form has its home in its declaration, in `bench.py`
 
 - **Decision:** the value of an NMPC or EKF setting of the form, and the reason for it, are typed once: in the

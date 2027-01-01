@@ -3,7 +3,8 @@
 One line each, oldest first: a decision taken in chat, a paper read, the explanation page
 refreshed. Work that landed through a pull request is not written here.
 
-- 2026-12-23: `FINDINGS.md`, the private log, moved here from the project's folder, which now links to it
+- 2026-12-23: `FINDINGS.md`, then the private log, moved to dim-sous/project-notes from this repository's folder,
+  which linked to it until 2027-01-01
 - 2026-12-23: decided that documents and RunLab come before more control work (`runlab-move.md`)
 - 2026-12-23: moved to the common format (project-notes `decisions.md`, 2026-12-11)
 - 2026-12-26: decided that the linear analysis waits for a place of its own in the Lab (RunLab's issue #85; `runlab-move.md`)

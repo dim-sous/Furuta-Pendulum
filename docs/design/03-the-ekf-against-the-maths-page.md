@@ -6,8 +6,8 @@ Claude wrote this page on the developer's answer of 2026-12-31. Asked whether a 
 maths page, the developer chose "Yes, after step 2.3": "A pull request of its own after step 2.3, with its
 specification first: what is compared, and to what tolerance." The page is Claude's proposal. **The developer agreed to
 it the same day: "Agreed, build it", and it was built then.** Every number was measured on 2026-12-31 by a prototype
-outside the repository. Its scripts and their output are in project-notes' study
-`ekf-against-the-maths-page-2026-12-31`.
+outside the repository. Its scripts and their output are in the study
+`studies/ekf-against-the-maths-page-2026-12-31/`.
 
 Words used on this page:
 

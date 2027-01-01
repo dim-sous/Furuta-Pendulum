@@ -1228,7 +1228,7 @@ predicting with the learnt length, same six plants, 3 runs each (18 runs, about 
 `python rob7.py nmpc rest T <motor|mass|friction> <0.7|1.3> <0|1e-6|2e-6>`, with rob7.py and plant.py in one folder. Today's
 code there: motor 3 of 3 each, mass x 1.3 0 of 3, mass x 0.7 and friction 1 of 1 each.
 
-(`rob7.py` and `plant.py` are in `studies/rod-length-2026-12-23/`, beside this file in project-notes.)
+(`rob7.py` and `plant.py` are in `studies/rod-length-2026-12-23/`, beside this file.)
 
 ## 2026-12-24: the NMPC's solves that do not converge (#20): what stops IPOPT, and what gets through
 
@@ -1363,8 +1363,8 @@ estimate, or at 0 where that estimate exceeds 1000 (its option documentation, 3.
 in closed loop. The penalty and IPOPT's options in closed loop. Runs longer than 1.5 s. Whether a terminal cost or a
 longer control horizon removes the knife-edge solutions. Why A does not swing up on `5a443ac`.
 
-(The scripts and IPOPT's two iteration logs are in `studies/stuck-solver-2026-12-24/`, beside this file in
-project-notes; the saved solves are not kept. They run from that folder with the export of `f6cb4b1` in a folder
+(The scripts and IPOPT's two iteration logs are in `studies/stuck-solver-2026-12-24/`, beside this file;
+the saved solves are not kept. They run from that folder with the export of `f6cb4b1` in a folder
 named f6 beside it and the project's Python: `capture.py` saves a run's solves, `replay.py`, `look.py`, `stage1a.py` to `stage1d.py`, `stage2.py`
 and `last.py` work on a saved solve, `runcase.py` with `pool.py` and `summary2.py` make the closed-loop table.)
 
@@ -1698,8 +1698,7 @@ identical simulations of 7 s, one at a time, Python's garbage collector off.
 **The same OCP:** at IPOPT's solutions of 599 OCPs (3 s) acados' stationarity and dynamics residuals are at most 1e-7,
 complementarity 1.6e-6, and the objective functions agree to 3e-10.
 
-(The figure of CPU time and closed-loop cost is with the scripts, in `studies/acados-2026-12-26/`, beside this file in
-project-notes.)
+(The figure of CPU time and closed-loop cost is with the scripts, in `studies/acados-2026-12-26/`, beside this file.)
 
 | | one OCP, mean | largest | over 5 ms | cost, swing-up, 10 s | cost after the arm step | cost after the tap |
 |---|---|---|---|---|---|---|
@@ -1806,7 +1805,7 @@ had the arm step, the taps and the swing-up, not these starts.
 **Not known.** Why the terminal cost makes such plans local optima. Whether another first plan, more than one iteration, or
 another form of the terminal cost avoids them. Starts with the arm or the pendulum moving.
 
-(Scripts, and the figure of the start at 90 deg, in `studies/rti-2026-12-26/`, beside this file in project-notes.)
+(Scripts, and the figure of the start at 90 deg, in `studies/rti-2026-12-26/`, beside this file.)
 
 ## 2026-12-26: one OCP for every solver (branch `one-ocp`): the same OCP as before, and its CPU time
 
@@ -1914,7 +1913,7 @@ in `config.py`, so the name could not be changed alone. Fixed: a QP solver's opt
 **Not known.** Why IPOPT's OCPs differ by up to 0.4 % in the case with both angles soft. Why RTI's closed loop magnifies a
 difference of 1e-12 rad into 0.3 mN m within 0.2 s under these input constraints, and not under the default ones.
 
-(Scripts in `studies/one-ocp-2026-12-26/`, beside this file in project-notes.)
+(Scripts in `studies/one-ocp-2026-12-26/`, beside this file.)
 
 ## 2026-12-26: the real-time iteration and the terminal constraint: a correction to the plan of `one-ocp`
 
@@ -1989,7 +1988,7 @@ closed-loop simulation each, so no floor. J is the closed-loop objective of the 
 not read. Whether a closed loop exists in which RTI fails with it.
 
 (Scripts: `rate.py`, in `studies/one-ocp-2026-12-26/the-ocp-alone/`, and `terminal.py`, in
-`studies/one-ocp-2026-12-26/stress-test/`, beside this file in project-notes.)
+`studies/one-ocp-2026-12-26/stress-test/`, beside this file.)
 
 ## 2026-12-26: the real-time iteration against IPOPT: moving references, constraints, plant-model mismatch, random initial states (branch `one-ocp`)
 
@@ -2206,7 +2205,7 @@ QP iterations over all cases: mean 5.26 with 1e6, 5.24 with 1e5.
 input within ±20 mN m as #47, the CPU time as a comment on #26. Each issue gives one command of the Lab; the three
 commands were run before filing, with IPOPT and with RTI, and do what their issues say.
 
-(Scripts, tables and figures in `studies/one-ocp-2026-12-26/stress-test/`, beside this file in project-notes.)
+(Scripts, tables and figures in `studies/one-ocp-2026-12-26/stress-test/`, beside this file.)
 
 ## 2026-12-31: the estimated length factor when another model parameter is wrong, with the NMPC (the 18 left on 2026-12-23)
 
@@ -2286,7 +2285,7 @@ is 0.0005 to 0.0026.)
 - Why the arm turns three times with the friction times 1.3.
 - The same with beta = 1, the default of today.
 
-**Scripts.** `studies/length-mismatch-2026-12-31/`, beside this file in project-notes: `make.py` makes the 21 with the
+**Scripts.** `studies/length-mismatch-2026-12-31/`, beside this file: `make.py` makes the 21 with the
 pendulum's own command, `read.py` prints the numbers above from the records, `halve.py` is the check with the integration
 step halved.
 
@@ -2348,7 +2347,7 @@ loop, both of its switches off.
 **Nothing was changed for it.** The test that is proposed holds the code to the count of integration steps that the maths
 page states.
 
-**Scripts.** `studies/ekf-against-the-maths-page-2026-12-31/`, beside this file in project-notes: `integration_steps.py`
+**Scripts.** `studies/ekf-against-the-maths-page-2026-12-31/`, beside this file: `integration_steps.py`
 and its output `integration_steps.log`.
 
 ## 2026-12-31: what predicting with the estimated length factor changes for the NMPC, when another model parameter is wrong
@@ -2445,7 +2444,7 @@ The figure of the first three numbers, every repeat its own mark, is `on-and-off
 - The same with beta = 1, the default of today; with a model parameter off by another amount than 30 %; with the real-time
   iteration in place of IPOPT.
 
-**Scripts.** `studies/length-mismatch-2026-12-31/`, beside this file in project-notes: `make_off.py` makes the 21 with the
+**Scripts.** `studies/length-mismatch-2026-12-31/`, beside this file: `make_off.py` makes the 21 with the
 pendulum's own command (`make_off.log`), `compare.py` holds the two sets side by side (`compare.log`, `compare.json`),
 `figure_off.py` draws `on-and-off.png` from `compare.json`, and `halve.py` with the word `make_off` is the check with the
 integration step halved (`halve_off.log`).
@@ -2604,7 +2603,7 @@ The figure of the two numbers, every repeat its own mark, is `arm-turns.png` in 
 - The same with the friction of the plant below the model's in steps (with 0.7 times the arm does not turn, in the entry
   before this one); with "Estimate length factor" on; with the real-time iteration in place of IPOPT; from another start.
 
-**Scripts.** `studies/arm-turns-2026-12-31/`, beside this file in project-notes, with a README that names each file: `make.py`
+**Scripts.** `studies/arm-turns-2026-12-31/`, beside this file, with a README that names each file: `make.py`
 makes the 33 (`make.log`, `make2.log`), `table.py` prints the numbers of the table and holds the two controls against their
 records (`table.log`, `table.json`), `describe.py` prints what the charts are said to show and the measurements beside them
 (`describe.log`), `halve.py` is the check with the integration step halved (`halve.log`), and `figure.py` draws
@@ -2759,7 +2758,7 @@ The figure of the two numbers, every repeat its own mark, is `terminal-cost-and-
   and 1 s; beta = 1 with the horizon of 1 s; the real-time iteration in place of IPOPT; "Estimate length factor" on (the
   two sets of 21 of 2026-12-31 on the length factor have beta = 0).
 
-**Scripts.** `studies/terminal-cost-and-horizon-2027-01-01/`, beside this file in project-notes, with a README that names
+**Scripts.** `studies/terminal-cost-and-horizon-2027-01-01/`, beside this file, with a README that names
 each file: `make.py` makes the 24 and the one of 0.05 s (three logs), `table.py` prints the numbers of the table
 (`table.log`, `table.json`), `describe.py` prints what the charts are said to show and the measurements beside them
 (`describe.log`), `halve.py` is the check with the integration step halved (`halve.log`), and `figure.py` draws
@@ -2965,7 +2964,7 @@ mark for each of the 42, and a ring for each first repeat made again with the in
 - beta = 1 from another start (the pendulum's issue #37); a model parameter off by another amount than 30 %; two parameters off
   at once; the real-time iteration in place of IPOPT.
 
-**Scripts.** `studies/length-mismatch-beta1-2027-01-01/`, beside this file in project-notes, with a README that names each file:
+**Scripts.** `studies/length-mismatch-beta1-2027-01-01/`, beside this file, with a README that names each file:
 `make.py` makes the 42 (`make.log`), `compare.py` holds them beside the 42 with beta = 0 and makes the control (`compare.log`,
 `compare.json`), `describe.py` prints what the charts are said to show (`describe.log`), `halve.py` is the check with the
 integration step halved (`halve.log`), `halved.py` finds where the two records of a condition part (`halved.log`,
@@ -3167,7 +3166,7 @@ new conditions made again with the integration step halved.
 - s over a longer time than 8 s with beta = 1. The entry of 2026-12-23 on the hold has its error at 40 s at 0.1 % at most, with
   beta = 0.
 
-**Scripts.** `studies/length-wrong-beta1-2027-01-01/`, beside this file in project-notes, with a README that names each file:
+**Scripts.** `studies/length-wrong-beta1-2027-01-01/`, beside this file, with a README that names each file:
 `make.py` makes the 12 (`make.log`), `gain.py` holds them beside the six with the right length (`gain.log`, `gain.json`),
 `describe.py` prints what the charts are said to show (`describe.log`), `halve.py` is the check with the integration step halved
 (`halve.log`), `halved.py` finds where the two records of a condition part and prints their failed checks (`halved.log`,
@@ -3411,7 +3410,7 @@ says whether the EKF estimates the factor.
 - The NMPC alone with beta = 0; other lengths than these two; another start; the length wrong together with another model
   parameter; the real-time iteration in place of IPOPT.
 
-**Scripts.** `studies/length-which-use-2027-01-01/`, beside this file in project-notes, with a README that names each file:
+**Scripts.** `studies/length-which-use-2027-01-01/`, beside this file, with a README that names each file:
 `mixed.py` makes the 12 and the three controls (`mixed.log`, `controls.log`), `halve.py` is the check with the integration step
 halved (`halve.log`), `use.py` holds the 12 beside the 12 of the entry before this one, with the controls and the halved step
 (`use.log`, `use.json`), `describe.py` prints what the records are said to show (`describe.log`), `known.py` is the case with a

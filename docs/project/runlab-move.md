@@ -8,7 +8,8 @@ Written 2026-12-23, on RunLab 1.29.0. Not started. This file goes when the work 
    developer stopped that session: documents and RunLab come first, and the control work goes on
    afterwards on a new branch, the 18 NMPC runs left in `FINDINGS.md` with it.
 2. The pendulum moves to the common format, documents only, branch `common-format`. `FINDINGS.md`
-   stays here, private, with a row of its own in the pendulum's table (the developer, 2026-12-23).
+   stays in project-notes, private, with a row of its own in the pendulum's table (the developer, 2026-12-23). It
+   came into this repository on 2027-01-01.
 3. The simulation on RunLab, a branch of its own (below).
 4. The linear analysis, a branch of its own (below). It waits (the developer, 2026-12-26) for a place for analysis in
    the Lab, RunLab's issue #85.

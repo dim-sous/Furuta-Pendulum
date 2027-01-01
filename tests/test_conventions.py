@@ -58,7 +58,8 @@ _PLACEHOLDER = re.compile(r"[<>{}*…$]")
 _FILE_SUFFIX = re.compile(r"\.[A-Za-z][A-Za-z0-9]*$")
 #: What a run writes: on the computer that made it, never in the repository.
 _LOCAL = {"results"}
-#: Homes in another repository, named in CLAUDE.md's table as `<folder>/status.md` and alike.
+#: Files of project-notes: `how-we-work.md` of CLAUDE.md's table, and the notes' homes of before 2027-01-01, which
+#: the older decisions still name as `<folder>/status.md` and alike.
 _ELSEWHERE = re.compile(r"^[\w.-]+/(status\.md|log\.md|explained\.html)$|^how-we-work\.md$")
 
 
@@ -154,7 +155,8 @@ def test_every_incident_cited_is_written_down_and_has_its_rule() -> None:
 
 def test_the_linter_finds_nothing() -> None:
     """ruff over the whole repository, with the rules `pyproject.toml` selects; what git ignores is left
-    out. A suppression that suppresses nothing is itself a finding (RUF100)."""
+    out, and so is `studies/`, whose scripts stay as they ran. A suppression that suppresses nothing is itself a
+    finding (RUF100)."""
     done = subprocess.run([sys.executable, "-m", "ruff", "check", "--no-cache", str(ROOT)],
                           cwd=ROOT, capture_output=True, text=True, check=False)
     assert done.returncode == 0, done.stdout + done.stderr

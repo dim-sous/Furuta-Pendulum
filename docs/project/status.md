@@ -1,12 +1,16 @@
 # Furuta Pendulum: status
 
-Written 2027-01-01, main at `69cae3f`. Rewritten at each branch's end (`/notes:close-branch`):
-what holds now only. Finished work is in dim-sous/Furuta-Pendulum's pull requests and
-`git log --first-parent`; the decisions in its `docs/project/decisions.md`; the exercises and
-investigations in `FINDINGS.md`, here.
+Written 2027-01-01, in #57. Rewritten in each branch, before its merge (`/notes:close-branch`):
+what holds now only. Finished work is in the pull requests and `git log --first-parent`; the
+decisions in `docs/project/decisions.md`; the exercises and investigations in `FINDINGS.md`.
 
 ## Where it stands
 
+- **The notes live in this repository,** and are public as it is: this status, `log.md` beside it, `FINDINGS.md`
+  and `studies/` (you, 2027-01-01: "If a project is public (or private) then all its documentation can be public
+  (or private)"; `decisions.md`). A result, its study folder and this status land in one pull request, with the
+  code if any changed. The study scripts stay as they ran: the linter and RunLab's check of a project's imports
+  leave `studies/` out. Their history before 2027-01-01 is in dim-sous/project-notes.
 - **Claude designs and builds; you judge what the result does:** its maths, its results and its performance, never its
   code (you, 2026-12-29; the pendulum's `decisions.md`). The design work goes on: "removing the
   developer-learns-how-to-design does not mean that the codebase should not have a good design". The git steps are
@@ -23,7 +27,7 @@ investigations in `FINDINGS.md`, here.
 - **Each NMPC and EKF setting is typed once,** in its declaration on the form, and the NMPC is in one file,
   `nmpc.py`: its OCP, its solvers and its controller. That is issue #41, closed: the design B that you chose on
   2026-12-29, on the pendulum's `docs/design/02-the-nmpc-settings.md`, built in three pull requests (#53, #54, #55)
-  in which no number moved. The scripts and records that show it are in `studies/redesign-2026-12-29/`, here.
+  in which no number moved. The scripts and records that show it are in `studies/redesign-2026-12-29/`.
 - **A test holds the EKF to the maths page:** section 7 of the pendulum's `docs/math.md` written out with numpy, on
   `docs/design/03-the-ekf-against-the-maths-page.md` (the pendulum's #56). `uv run pytest` passes with 34 tests.
 - **A design step is built between two pieces of maths,** one pull request each, with the proof that no number moved
@@ -284,7 +288,7 @@ Notes on the code in the root:
 - **The document test** (`tests/test_conventions.py`) checks only file names written with a folder: a wrong bare name, such as
   one for `config.py`, passes. None is wrong in the README, `CLAUDE.md` or `docs/` (2026-12-26).
 - **The linear analysis on RunLab** waits (you, 2026-12-26): the Lab holds mostly time series, and Bode plots and the
-  like need a place of their own in it, RunLab's issue #85. The plan is in `runlab-move.md`, here.
+  like need a place of their own in it, RunLab's issue #85. The plan is in `runlab-move.md`.
 - **The NMPC's solver that does not converge in some OCPs:** issue #20. An observation, with no plan to fix it (you,
   2026-12-25). The measurements are in `FINDINGS.md`, 2026-12-24 and 2026-12-25, and the five options in
   `solver-proposal.md`. A new

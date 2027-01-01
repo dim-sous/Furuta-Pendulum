@@ -10,9 +10,9 @@ Every tag written here is cited by its rule, and every tag cited is written here
 - **Observed:** 2026-11-07, `FINDINGS.md` had just been taken out of git and ignored. `git switch main`
   replaced it, without a word, with the old copy `main` still held, and the pull that followed deleted
   it. It was restored from Claude Code's own file history.
-- **Rule:** the log lives in the private notes, where git keeps its history; this folder holds a link to
-  it (`CLAUDE.md`, the table). Checking out a commit older than `4df0692` still replaces the link, not
-  the log: make the link again afterwards.
+- **Rule:** git keeps the log's history: the log is tracked here (`CLAUDE.md`, the table). From 2026-12-23 to
+  2027-01-01 it lived in the private notes, with a link to it in this folder. A file that matters is not
+  left untracked and ignored in this folder.
 
 ## F2 — Parallel NMPC runs took the whole Linux machine down
 

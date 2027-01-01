@@ -56,15 +56,15 @@ blocks' own files (design A on the design page). It is decided when the controll
 ## How a step is proved
 
 The checks are specified on the design page. This section says how to carry them out. Every command is run in the
-pendulum's repository. `S` stands for the study's folder, and `T` for a folder outside the repository, so that
-no file is left in it.
+pendulum's repository. `$S` stands for the study's folder, `studies/redesign-2026-12-29/`, and `$T` for a folder
+outside the repository, so that no file is left in it.
 
 | Check | Before the step, on main | After the step, on the branch | It passes when |
 |---|---|---|---|
 | The tests | | `uv run pytest` | every test passes |
-| The form | `uv run python S/dump_fields.py T/form-before.json` | the same command, to `T/form-after.json` | `cmp T/form-before.json T/form-after.json` prints nothing |
-| The twelve comparison simulations | `uv run python S/make_comparison.py S/comparison_simulations.json T/before` | `S/repeat.sh . T/before/simulation T/copies` | the last line is "exit 0" |
-| No solver compiled anew | `ls /tmp/furuta_nmpc > T/solvers-before.txt` | the same, to `T/solvers-after.txt` | `cmp` prints nothing for the two files |
+| The form | `uv run python $S/dump_fields.py $T/form-before.json` | the same command, to `$T/form-after.json` | `cmp $T/form-before.json $T/form-after.json` prints nothing |
+| The twelve comparison simulations | `uv run python $S/make_comparison.py $S/comparison_simulations.json $T/before` | `$S/repeat.sh . $T/before/simulation $T/copies` | the last line is "exit 0" |
+| No solver compiled anew | `ls /tmp/furuta_nmpc > $T/solvers-before.txt` | the same, to `$T/solvers-after.txt` | `cmp` prints nothing for the two files |
 
 The study already holds the list of the form's settings on main at `5aba62f`, as `form-on-main-5aba62f.json`.
 
@@ -229,4 +229,5 @@ series, and a default that differs is reported.
 - The Lab's page was not opened on the copy of the proposed design. The list of the form's settings is equal to
   main's, byte for byte, and the page is drawn from that list.
 - How many study scripts change each setting was not counted.
-- The books and papers cited in `learning/design-walkthrough.md` were quoted from memory and not looked up.
+- The books and papers cited in project-notes' `design-walkthrough.md`, in its folder `learning`, were quoted from
+  memory and not looked up.
