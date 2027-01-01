@@ -197,8 +197,8 @@ import the bench; or RunLab without the three limits.
 
 ## The specification
 
-Task 2 goes in three steps, each one pull request. Steps 2.1 and 2.2 are specified here. Step 2.3 is outlined, and it
-is specified on this page before its code.
+Task 2 goes in three steps, each one pull request, and all three are specified here. Step 2.3 was specified on
+2026-12-31, after step 2.2 was built. The developer agreed to it the same day, and it was built then.
 
 ### Step 2.1: the NMPC in one file
 
@@ -268,16 +268,71 @@ A pure move. It is the developer's idea of 2026-12-28: "the ocp should be part o
   proposed would have named a home that they do not have.
 - **Not touched:** `sysid.py`, `tune.py`, `estimator.py`, `run.py`, `model.py`, `viz.py`, and every saved simulation.
 
-### Step 2.3, in outline: the EKF's settings
+### Step 2.3: the form is the one home of an EKF setting
 
-The same change for the EKF's 12 settings: `estimator.ekf(s, ...)` with `s = settings(cfg, "EKF")`. Four things make
-it harder than step 2.2, and each is specified before its code:
+Specified by Claude on 2026-12-31. It is the change of step 2.2 again, for the EKF's 12 settings. No equation of the
+EKF changes.
 
-- The EKF's settings are packed today: three lists and two dicts. The body of `estimator.py` changes from positions to
-  names.
-- `sysid.py` builds the same EKF from `config.py` and needs an object of its own.
-- One setting is in degrees, "Length factor held within".
-- The comparison simulations do not show whether that setting reaches the estimator (check 3 below).
+- **The 12 declarations `ekf_*` of `bench.Config`** each take the value that the dict `EKF` holds today, typed in the
+  declaration. Two of them stay formulas of the encoders' resolution, as today: the measurement noise R of an angle,
+  `c.ENCODER_RESOLUTION**2 / 12`, and the initial standard deviation of an angle, `c.ENCODER_RESOLUTION / 12**0.5`.
+  Nothing else of a declaration changes.
+- **The reasons** move from the comment block of `config.py` (lines 96 to 122) to a comment above each declaration.
+- **`config.py`:** the dict `EKF` keeps the two entries that the form does not show, `friction_arm` and
+  `friction_pend`: the friction of the system model, which the EKF, the NMPC and the friction identification read. Its
+  other entries go. The dict keeps its name, so the lines that read those two entries stay as they are.
+- **The EKF's interface:**
+
+  ```
+  estimator.ekf(settings, *, friction_arm, friction_pend, dt, substeps)
+  ```
+
+  | Argument | What it is |
+  |---|---|
+  | `settings` | the object of `bench.settings(cfg, "EKF")`; the EKF reads `settings.ekf_q_arm` and so on |
+  | `friction_arm`, `friction_pend` | the friction of the EKF's model, as today |
+  | `dt` | the sampling time of the loop |
+  | `substeps` | the RK4 steps of the prediction within one sampling time |
+
+  Today's arguments `Q_c`, `R`, `P0_std`, `disturbance` and `length` go. The body reads a name where it read a
+  position of a list or a key of a dict:
+
+  | Today | After the step |
+  |---|---|
+  | `Q_c[0]`, `Q_c[1]` | `ekf_q_arm`, `ekf_q_pendulum` |
+  | `R[0]`, `R[1]` | `ekf_r_arm`, `ekf_r_pendulum` |
+  | `P0_std`, four numbers | `ekf_std_angle` for the two angles, `ekf_std_rate` for the two angular velocities |
+  | `disturbance` given or not, its `tau` and `std` | `ekf_push`, `ekf_push_tau`, `ekf_push_std` |
+  | `length` given or not, its `std` and `hold` | `ekf_length`, `ekf_length_std`, `ekf_length_hold` |
+
+  One thing is given up. The EKF took four initial standard deviations, one for each state, and it now takes the
+  form's two. No caller gave it four different ones. `ekf_length_hold` arrives in radians: `bench.settings` converts
+  a setting that is declared in `deg`, as it does for the NMPC's constraints on the angles.
+
+  One name differs from the specification as agreed, which called the object `s`, as `nmpc.py` does. In the EKF's file
+  `s` is the factor on the pendulum's length, as on the maths page, so the object is called `settings` there. It was
+  changed at the build, on 2026-12-31.
+- **The bench:** `_estimator` becomes one call, `estimator.ekf(settings(cfg, "EKF"), ...)`. The bench goes on reading
+  `cfg.ekf_push`, `cfg.ekf_push_tau` and `cfg.ekf_length` itself, to tell the NMPC what the EKF estimates and to keep
+  those estimates in the record, as today.
+- **The friction identification, `sysid.py`:** its negative log-likelihood runs the EKF with a process noise of its
+  own, `config.LIKELIHOOD["Q_c"]`, and with the EKF's other values, which it reads from the dict `EKF` today. After the
+  step it asks the form for them: `bench.settings(bench.Config(sees="EKF", ekf_q_arm=Q, ekf_q_pendulum=Q), "EKF")`.
+  Measured on 2026-12-31, on the code of step 2.2: that object holds the very numbers which the friction
+  identification reads today.
+  So `sysid.py` imports `bench`. On the map of the ten files this is a new arrow, and `bench.py` is no longer a file
+  that no other file needs. It is the cost that "What design B gives up" names: a script that builds a block imports
+  the bench. The other way leaves the arrow out and types the measurement noise and the initial standard deviations a
+  second time, in `sysid.py` or in `config.py`, which goal 1 rules out. The map page of task 1 is a record of
+  2026-12-28 and is not drawn again.
+- **Refusals:** none is new. The four settings behind the EKF's two switches are read by the EKF itself, and only
+  while their switch is on; on the form they are greyed out and refused otherwise, as today.
+- **The tests:** one is new, check 5 of this step, below.
+- **The documents:** the README where it says what `config.py` and `bench.py` hold; lines 294, 356 and 364 of
+  `docs/math.md`, which name `config.EKF`; the row of `CLAUDE.md`'s table, which then reads "an NMPC or EKF setting of
+  the form"; the entry of 2026-12-31 in `docs/project/decisions.md`, which this step completes; the comments of
+  `config.py` and of `sysid.py` that name the dict's entries.
+- **Not touched:** `nmpc.py`, `control.py`, `run.py`, `model.py`, `viz.py`, `tune.py`, and every saved simulation.
 
 ### The checks
 
@@ -365,6 +420,59 @@ Not checked: the Lab's page was not opened on the copy of design B; the charts o
 looked at; `sysid.py` and `tune.py` were not run; step 2.3 was not built; the suite of the repository itself was not
 run, since none of its code changed.
 
+### The checks of step 2.3
+
+Proposed by Claude on 2026-12-31, and agreed to by the developer the same day: "Agreed, build it now". They are the
+eight above, changed where the EKF differs from the NMPC.
+
+1. **`uv run pytest` passes,** as above. No test compares the EKF with the maths page, as one does for the OCP. For
+   the EKF this check sees only that it is built and that it runs, in the two short closed-loop simulations of the
+   bench's tests.
+2. **The list of the form's settings is the same before and after,** as above.
+3. **Thirteen comparison simulations give the same values before and after:** the twelve and a new one,
+   `swing-ekf-all`. Its conditions: the energy swing-up + PID sees the EKF's estimate and starts at the stable
+   equilibrium; 3 s; the pendulum of the simulated plant is 8.5 % longer than in the system model; a disturbance of
+   4 mN m at 2 s; all 12 settings of the EKF hold other values than their defaults, and two settings of the same kind
+   hold two different values; "Length factor held within" is 35°.
+   Measured on the code before the step (`f64ae0f`, 2026-12-31): the pendulum is outside those 35° for a fifth of the
+   3 s and within 20° of the unstable equilibrium for most of the rest; it is stabilized from 1.68 s on; the estimate
+   of the factor on the pendulum's length ends at 1.086, where the simulated plant has 1.085. Each of the 12 settings
+   acts in it: with any one of them back at its default, the estimated state moves by more than 0.7 rad or rad/s
+   somewhere in the 3 s. The comparison resolves one part in 10⁹.
+   The 21 closed-loop simulations of 2026-12-31 are repeated as well: the NMPC with the EKF and its length factor,
+   8 s each.
+4. **Compiled solvers, compared directly:** the seven comparison simulations with the NMPC load the same files before
+   and after. Counting the files of the folder is not enough, as step 2.2 found. The EKF has no compiled solver.
+5. **Every setting of the EKF's group is read,** a new test, in words: the EKF is built with both of its switches on,
+   through an object that notes each setting that is read. The test fails, naming the setting, when one is declared
+   and never read.
+6. **The friction identification's EKF is the same,** in place of check 6 above, since no refusal is new. A script
+   makes a record of 20 s as the friction identification makes its own, and prints the negative log-likelihood at
+   three pairs of the arm's viscous and Coulomb friction. The three numbers before and after must agree to one part in
+   10⁹. Measured before the step: made twice, they are equal to the last digit.
+7. **The count,** on a copy outside the repository. In `bench.py` one declaration is added, `ekf_length_start`: the
+   factor on the pendulum's length at the start, today the number 1 in the estimator. Then `uv run pytest` must fail in
+   check 5, naming it. In `estimator.py` its use is added. Then a closed-loop simulation with `ekf_length_start=1.1`
+   must run and keep an estimate of the factor that starts at 1.1. The places edited are counted: one, besides the use.
+8. **Each check fails once on code broken on purpose:**
+
+| The break | What must catch it |
+|---|---|
+| A setting declared in the EKF's group and never read | check 5, naming the setting |
+| A setting read under a wrong name | check 1: Python's error, in the bench's test that simulates with the EKF |
+| The process noise of the two joints swapped in the EKF | check 3, in `swing-ekf-all` and in `pid-ekf-plant`; check 1 does not see it |
+| "Length factor held within" taken in degrees for radians | check 3 |
+| A default typed wrong | check 2, and check 3 in the simulations in which the setting does not apply |
+| The friction identification's EKF built with the form's process noise | check 6 |
+
+What these checks do not see:
+
+- No test compares the EKF with the maths page. That each of the 12 settings reaches its place in the EKF is proved
+  by check 3 alone. Such a test is a step of its own, after this one: the developer agreed to it on 2026-12-31, "Yes,
+  after step 2.3", with its specification first.
+- The friction identification's whole likelihood surface, 49 pairs on a record of 300 s, is not made again. Check 6
+  covers three pairs on 20 s.
+
 ## Decided by the developer
 
 On 2026-12-29, each as the answer to a question that Claude put:
@@ -376,6 +484,14 @@ On 2026-12-29, each as the answer to a question that Claude put:
 5. **Who builds, the same evening:** "This project is not a testing ground for me to learn code system design." Asked
    about the rest of issue #41, the developer chose that Claude builds each step whole, when asked. No piece is written
    by hand, and check 7 is made by Claude on a copy outside the repository (`docs/project/decisions.md`, 2026-12-29).
+
+On 2026-12-31, each as the answer to a question that Claude put:
+
+6. **The specification of step 2.3 and its checks:** "Agreed, build it now".
+7. **A test that compares the EKF with the maths page,** as one does for the NMPC's OCP: "Yes, after step 2.3". It is
+   a pull request of its own, with its specification first: what is compared, and to what tolerance.
+8. **A test that `bench.settings` refuses a group which the form does not have,** shown by hand only until now: "Yes,
+   with the EKF test". It goes into that pull request.
 
 Three things keep a default, which holds unless the developer says otherwise:
 
