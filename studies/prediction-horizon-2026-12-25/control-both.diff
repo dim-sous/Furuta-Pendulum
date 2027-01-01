@@ -1,0 +1,32 @@
+--- f6/control.py
++++ v_both/control.py
+@@ -153,7 +153,7 @@
+     x_end = xm
+     for _ in range(substeps):
+         x_end = rk4(x_end, um, *sm)
+-    F = ca.Function("F", [xm, um, *sm], [x_end]).map(n)
++    F_one = ca.Function("F", [xm, um, *sm], [x_end]); F = F_one.map(n)
+ 
+     # Unknowns: the states x_0 .. x_N, then the free torques; parameters: x, u_prev and, with `length`, s.
+     X, chosen, p = ca.MX.sym("X", 4, n + 1), ca.MX.sym("U", 1, free), ca.MX.sym("p", 5 + length)
+@@ -168,7 +168,7 @@
+            "g": ca.vertcat(X[:, 0] - p[:4], ca.vec(X[:, 1:] - F(X[:, :-1], U, *s)), *limited)}
+     library = _compiled(ca.nlpsol("nlp", "ipopt", nlp))
+     cold = ca.nlpsol("cold", "ipopt", library, {"print_time": False, "ipopt": ipopt})
+-    warm = ca.nlpsol("warm", "ipopt", library, {"print_time": False, "ipopt": ipopt | ipopt_warm})
++    warm = ca.nlpsol("warm", "ipopt", library, {"print_time": False, "ipopt": ipopt | ipopt_warm | dict(max_iter=300)})
+     m = 4 * (n + 1)                     # state unknowns, and as many equalities; the torques and their rates follow
+     lbx, ubx = np.r_[np.full(m, -np.inf), np.full(free, u_min)], np.r_[np.full(m, np.inf), np.full(free, u_max)]
+     rates = free if rate["on"] else 0
+@@ -209,6 +209,11 @@
+         start = dict(x0=np.r_[states[1:].ravel(), states[-1], torques[1:], torques[-1]],
+                      lam_g0=np.r_[continuity.ravel(), continuity[-1], steps[1:], steps[-1:]],
+                      lam_x0=np.r_[np.zeros(m), lam_x[m + 1:], lam_x[-1]])
++        if free < n:      # the held tail's multiplier belongs to the last free torque alone
++            start['lam_x0'][-2] = 0.0
++            if rates: start['lam_g0'][-1] = 0.0
++        end = F_one(states[-1], torques[-1], *([p[5]] if length else []))
++        start['x0'][m - 4:m] = np.asarray(end).ravel()
+         u_last = float(torques[0])
+         return u_last
+ 

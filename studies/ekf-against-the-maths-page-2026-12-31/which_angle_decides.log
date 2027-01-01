@@ -1,0 +1,27 @@
+angle of the Schmidt-Kalman update in the prototype: 35.3 deg
+disturbance estimated: False. Update step, then degrees from the unstable equilibrium of the predicted estimate, of the updated estimate and of the measurement, then whether the length factor is not corrected
+    1   36.9164   36.6053   36.5625   False
+    2   36.5839   36.2477   36.0352   False
+    3   36.0966   35.7429   35.5078   False
+    4   35.4431   35.1767   34.9805   False
+    5   34.7817   34.6074   34.4531   True
+    6   34.1644   34.0489   33.9258   True
+    7   33.5780   33.4987   33.3984   True
+    8   33.0121   33.0262   33.0469   True
+    9   32.5462   32.5362   32.5195   True
+   10   32.0605   32.0365   31.9922   True
+   11   31.5612   31.5875   31.6406   True
+   12   31.1183   31.1164   31.1133   True
+disturbance estimated: True. Update step, then degrees from the unstable equilibrium of the predicted estimate, of the updated estimate and of the measurement, then whether the length factor is not corrected
+    1   36.9164   36.6053   36.5625   False
+    2   36.5838   36.2473   36.0352   False
+    3   36.0946   35.7406   35.5078   False
+    4   35.4360   35.1717   34.9805   False
+    5   34.7683   34.5987   34.4531   True
+    6   34.1434   34.0358   33.9258   True
+    7   33.5482   33.4798   33.3984   True
+    8   32.9718   33.0042   33.0469   True
+    9   32.5025   32.5099   32.5195   True
+   10   32.0114   32.0043   31.9922   True
+   11   31.5043   31.5572   31.6406   True
+   12   31.0672   31.0849   31.1133   True

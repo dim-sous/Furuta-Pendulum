@@ -1,0 +1,1851 @@
+[
+ {
+  "name": "controller",
+  "type": "choice",
+  "default": "swing-up+PID",
+  "label": "Controller",
+  "unit": "",
+  "group": "Run",
+  "doc": "open-loop: a prescribed torque; PID: two summed PIDs, pendulum and arm; it cannot swing up; swing-up+PID: energy swing-up, handing over to the PID near upright; NMPC: one law swings up and balances (its first run compiles the solver: a few seconds)",
+  "choices": [
+   "open-loop",
+   "PID",
+   "swing-up+PID",
+   "NMPC"
+  ],
+  "low": null,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": null,
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "sees",
+  "type": "choice",
+  "default": "truth",
+  "label": "Controller sees",
+  "unit": "",
+  "group": "Run",
+  "doc": "truth: the true state; EKF: the filter's estimate from the encoder angles",
+  "choices": [
+   "truth",
+   "EKF"
+  ],
+  "low": null,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": null,
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "duration",
+  "type": "float",
+  "default": 10.0,
+  "label": "Duration",
+  "unit": "s",
+  "group": "Run",
+  "doc": "A multiple of 1 ms.",
+  "choices": null,
+  "low": 0,
+  "high": null,
+  "low_exclusive": true,
+  "high_exclusive": false,
+  "needs": null,
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "theta0",
+  "type": "float",
+  "default": 0.0,
+  "label": "Initial arm angle",
+  "unit": "deg",
+  "group": "Initial state",
+  "doc": "",
+  "choices": null,
+  "low": null,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": null,
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "alpha0",
+  "type": "float",
+  "default": 0.0,
+  "label": "Initial pendulum angle",
+  "unit": "deg",
+  "group": "Initial state",
+  "doc": "0 hanging down, 180 upright.",
+  "choices": null,
+  "low": null,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": null,
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "theta_rate0",
+  "type": "float",
+  "default": 0.0,
+  "label": "Initial arm rate",
+  "unit": "deg/s",
+  "group": "Initial state",
+  "doc": "",
+  "choices": null,
+  "low": null,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": null,
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "alpha_rate0",
+  "type": "float",
+  "default": 0.0,
+  "label": "Initial pendulum rate",
+  "unit": "deg/s",
+  "group": "Initial state",
+  "doc": "",
+  "choices": null,
+  "low": null,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": null,
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "theta_ref",
+  "type": "float",
+  "default": 0.0,
+  "label": "Arm reference",
+  "unit": "deg",
+  "group": "Reference",
+  "doc": "The arm angle to hold from the step time on; 0 before it. Half a turn is left out: both ways round are then equally long, and the NMPC does not move.",
+  "choices": null,
+  "low": -179,
+  "high": 179,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": {
+   "controller": {
+    "in": [
+     "PID",
+     "swing-up+PID",
+     "NMPC"
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "theta_ref_time",
+  "type": "float",
+  "default": 0.0,
+  "label": "Step time",
+  "unit": "s",
+  "group": "Reference",
+  "doc": "",
+  "choices": null,
+  "low": 0,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": {
+   "controller": {
+    "in": [
+     "PID",
+     "swing-up+PID",
+     "NMPC"
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "torque_shape",
+  "type": "choice",
+  "default": "none",
+  "label": "Torque shape",
+  "unit": "",
+  "group": "Open-loop input",
+  "doc": "none: no torque: the motor spins freely; pulse: constant from its start, for its length; sine: all through the run",
+  "choices": [
+   "none",
+   "pulse",
+   "sine"
+  ],
+  "low": null,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": {
+   "controller": {
+    "in": [
+     "open-loop"
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "torque_size",
+  "type": "float",
+  "default": 0.02,
+  "label": "Torque amplitude",
+  "unit": "N m",
+  "group": "Open-loop input",
+  "doc": "The pulse's: its height.",
+  "choices": null,
+  "low": -0.05,
+  "high": 0.05,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": {
+   "torque_shape": {
+    "in": [
+     "pulse",
+     "sine"
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "torque_start",
+  "type": "float",
+  "default": 0.5,
+  "label": "Pulse start",
+  "unit": "s",
+  "group": "Open-loop input",
+  "doc": "",
+  "choices": null,
+  "low": 0,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": {
+   "torque_shape": {
+    "in": [
+     "pulse"
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "torque_length",
+  "type": "float",
+  "default": 0.1,
+  "label": "Pulse duration",
+  "unit": "s",
+  "group": "Open-loop input",
+  "doc": "",
+  "choices": null,
+  "low": 0,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": {
+   "torque_shape": {
+    "in": [
+     "pulse"
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "torque_frequency",
+  "type": "float",
+  "default": 2.06,
+  "label": "Sine frequency",
+  "unit": "Hz",
+  "group": "Open-loop input",
+  "doc": "",
+  "choices": null,
+  "low": 0,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": {
+   "torque_shape": {
+    "in": [
+     "sine"
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "tap_size",
+  "type": "float",
+  "default": 0.0,
+  "label": "Tap torque",
+  "unit": "N m",
+  "group": "Disturbance",
+  "doc": "0: no tap.",
+  "choices": null,
+  "low": null,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": null,
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "tap_time",
+  "type": "float",
+  "default": 5.0,
+  "label": "Tap start",
+  "unit": "s",
+  "group": "Disturbance",
+  "doc": "",
+  "choices": null,
+  "low": 0,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": null,
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "tap_length",
+  "type": "float",
+  "default": 0.02,
+  "label": "Tap duration",
+  "unit": "s",
+  "group": "Disturbance",
+  "doc": "",
+  "choices": null,
+  "low": 0,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": null,
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "Kp_pendulum",
+  "type": "float",
+  "default": 0.673346,
+  "label": "Kp pendulum",
+  "unit": "N m/rad",
+  "group": "PID",
+  "doc": "",
+  "choices": null,
+  "low": null,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": {
+   "controller": {
+    "in": [
+     "PID",
+     "swing-up+PID"
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "Ki_pendulum",
+  "type": "float",
+  "default": 5.97908e-10,
+  "label": "Ki pendulum",
+  "unit": "N m/(rad s)",
+  "group": "PID",
+  "doc": "",
+  "choices": null,
+  "low": null,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": {
+   "controller": {
+    "in": [
+     "PID",
+     "swing-up+PID"
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "Kd_pendulum",
+  "type": "float",
+  "default": 0.0450316,
+  "label": "Kd pendulum",
+  "unit": "N m s/rad",
+  "group": "PID",
+  "doc": "",
+  "choices": null,
+  "low": null,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": {
+   "controller": {
+    "in": [
+     "PID",
+     "swing-up+PID"
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "Kp_arm",
+  "type": "float",
+  "default": -0.0738805,
+  "label": "Kp arm",
+  "unit": "N m/rad",
+  "group": "PID",
+  "doc": "",
+  "choices": null,
+  "low": null,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": {
+   "controller": {
+    "in": [
+     "PID",
+     "swing-up+PID"
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "Ki_arm",
+  "type": "float",
+  "default": -0.000453746,
+  "label": "Ki arm",
+  "unit": "N m/(rad s)",
+  "group": "PID",
+  "doc": "",
+  "choices": null,
+  "low": null,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": {
+   "controller": {
+    "in": [
+     "PID",
+     "swing-up+PID"
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "Kd_arm",
+  "type": "float",
+  "default": -0.0302108,
+  "label": "Kd arm",
+  "unit": "N m s/rad",
+  "group": "PID",
+  "doc": "",
+  "choices": null,
+  "low": null,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": {
+   "controller": {
+    "in": [
+     "PID",
+     "swing-up+PID"
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "swing_k",
+  "type": "float",
+  "default": 50.0,
+  "label": "Swing-up gain",
+  "unit": "N m/J",
+  "group": "Swing-up",
+  "doc": "Torque per joule of missing pendulum energy.",
+  "choices": null,
+  "low": 0,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": {
+   "controller": {
+    "in": [
+     "swing-up+PID"
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "swing_enter",
+  "type": "float",
+  "default": 20.0,
+  "label": "PID takes over within",
+  "unit": "deg",
+  "group": "Swing-up",
+  "doc": "From upright.",
+  "choices": null,
+  "low": 0,
+  "high": 180,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": {
+   "controller": {
+    "in": [
+     "swing-up+PID"
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "swing_leave",
+  "type": "float",
+  "default": 45.0,
+  "label": "PID hands back beyond",
+  "unit": "deg",
+  "group": "Swing-up",
+  "doc": "From upright.",
+  "choices": null,
+  "low": 0,
+  "high": 180,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": {
+   "controller": {
+    "in": [
+     "swing-up+PID"
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "nmpc_solver",
+  "type": "choice",
+  "default": "IPOPT",
+  "label": "Solver",
+  "unit": "",
+  "group": "NMPC",
+  "doc": "IPOPT: solves every OCP to convergence; RTI: real-time iteration: after the first OCP, one iteration for each. Not with the terminal constraint. It never leaves a poor first plan, such as the one from 90 deg with the terminal cost on (issue #37)",
+  "choices": [
+   "IPOPT",
+   "RTI"
+  ],
+  "low": null,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": {
+   "controller": {
+    "in": [
+     "NMPC"
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "nmpc_period",
+  "type": "float",
+  "default": 0.005,
+  "label": "Sample time",
+  "unit": "s",
+  "group": "NMPC",
+  "doc": "Between solves; a multiple of 1 ms.",
+  "choices": null,
+  "low": 0,
+  "high": null,
+  "low_exclusive": true,
+  "high_exclusive": false,
+  "needs": {
+   "controller": {
+    "in": [
+     "NMPC"
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "nmpc_substeps",
+  "type": "int",
+  "default": 3,
+  "label": "Integration steps per sample",
+  "unit": "",
+  "group": "NMPC",
+  "doc": "",
+  "choices": null,
+  "low": 1,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": {
+   "controller": {
+    "in": [
+     "NMPC"
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "nmpc_horizon",
+  "type": "float",
+  "default": 0.5,
+  "label": "Prediction horizon",
+  "unit": "s",
+  "group": "NMPC",
+  "doc": "A multiple of the sample time.",
+  "choices": null,
+  "low": 0,
+  "high": null,
+  "low_exclusive": true,
+  "high_exclusive": false,
+  "needs": {
+   "controller": {
+    "in": [
+     "NMPC"
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "nmpc_control_horizon",
+  "type": "float",
+  "default": null,
+  "label": "Control horizon",
+  "unit": "s",
+  "group": "NMPC",
+  "doc": "The torque is held after it; empty: the whole prediction horizon. A new one compiles the solver again.",
+  "choices": null,
+  "low": 0,
+  "high": null,
+  "low_exclusive": true,
+  "high_exclusive": false,
+  "needs": {
+   "controller": {
+    "in": [
+     "NMPC"
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": true,
+  "part": ""
+ },
+ {
+  "name": "nmpc_q_pendulum",
+  "type": "float",
+  "default": 131.312,
+  "label": "Weight Q_α, pendulum angle",
+  "unit": "1/rad²",
+  "group": "NMPC",
+  "doc": "Times 2(1 + cos α): near upright, the squared error. A new weight compiles the solver again.",
+  "choices": null,
+  "low": 0,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": {
+   "controller": {
+    "in": [
+     "NMPC"
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "nmpc_q_arm",
+  "type": "float",
+  "default": 3.64756,
+  "label": "Weight Q_θ, arm angle",
+  "unit": "1/rad²",
+  "group": "NMPC",
+  "doc": "Times 2(1 − cos θ): near 0, the squared angle.",
+  "choices": null,
+  "low": 0,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": {
+   "controller": {
+    "in": [
+     "NMPC"
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "nmpc_q_pendulum_rate",
+  "type": "float",
+  "default": 0.0,
+  "label": "Weight Q_α̇, pendulum rate",
+  "unit": "s²/rad²",
+  "group": "NMPC",
+  "doc": "Times α̇².",
+  "choices": null,
+  "low": 0,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": {
+   "controller": {
+    "in": [
+     "NMPC"
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "nmpc_q_arm_rate",
+  "type": "float",
+  "default": 0.0,
+  "label": "Weight Q_θ̇, arm rate",
+  "unit": "s²/rad²",
+  "group": "NMPC",
+  "doc": "Times θ̇².",
+  "choices": null,
+  "low": 0,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": {
+   "controller": {
+    "in": [
+     "NMPC"
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "nmpc_r",
+  "type": "float",
+  "default": 400.0,
+  "label": "Weight R, torque",
+  "unit": "1/(N m)²",
+  "group": "NMPC",
+  "doc": "Times u².",
+  "choices": null,
+  "low": 0,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": {
+   "controller": {
+    "in": [
+     "NMPC"
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "nmpc_r_change",
+  "type": "float",
+  "default": 1600.0,
+  "label": "Weight RΔ, torque change",
+  "unit": "1/(N m)²",
+  "group": "NMPC",
+  "doc": "Times the squared change of u from the sample before.",
+  "choices": null,
+  "low": 0,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": {
+   "controller": {
+    "in": [
+     "NMPC"
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "nmpc_preview",
+  "type": "bool",
+  "default": false,
+  "label": "Preview the reference",
+  "unit": "",
+  "group": "NMPC",
+  "doc": "Predict with its future values; off: with the present one.",
+  "choices": null,
+  "low": null,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": {
+   "controller": {
+    "in": [
+     "NMPC"
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "nmpc_u_min",
+  "type": "float",
+  "default": -0.05,
+  "label": "Input min",
+  "unit": "N m",
+  "group": "NMPC",
+  "doc": "",
+  "choices": null,
+  "low": -0.05,
+  "high": 0,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": {
+   "controller": {
+    "in": [
+     "NMPC"
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "nmpc_u_max",
+  "type": "float",
+  "default": 0.05,
+  "label": "Input max",
+  "unit": "N m",
+  "group": "NMPC",
+  "doc": "",
+  "choices": null,
+  "low": 0,
+  "high": 0.05,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": {
+   "controller": {
+    "in": [
+     "NMPC"
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "nmpc_rate",
+  "type": "bool",
+  "default": false,
+  "label": "Limit the input rate",
+  "unit": "",
+  "group": "NMPC",
+  "doc": "Switching it compiles the solver again.",
+  "choices": null,
+  "low": null,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": {
+   "controller": {
+    "in": [
+     "NMPC"
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "nmpc_rate_min",
+  "type": "float",
+  "default": -0.025,
+  "label": "Input rate min",
+  "unit": "N m/sample",
+  "group": "NMPC",
+  "doc": "",
+  "choices": null,
+  "low": null,
+  "high": 0,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": {
+   "nmpc_rate": {
+    "in": [
+     true
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "nmpc_rate_max",
+  "type": "float",
+  "default": 0.025,
+  "label": "Input rate max",
+  "unit": "N m/sample",
+  "group": "NMPC",
+  "doc": "",
+  "choices": null,
+  "low": 0,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": {
+   "nmpc_rate": {
+    "in": [
+     true
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "nmpc_theta_min",
+  "type": "float",
+  "default": null,
+  "label": "Arm angle min",
+  "unit": "deg",
+  "group": "NMPC",
+  "doc": "Empty: no limit. Turns count.",
+  "choices": null,
+  "low": null,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": {
+   "controller": {
+    "in": [
+     "NMPC"
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": true,
+  "part": ""
+ },
+ {
+  "name": "nmpc_theta_max",
+  "type": "float",
+  "default": null,
+  "label": "Arm angle max",
+  "unit": "deg",
+  "group": "NMPC",
+  "doc": "Empty: no limit. Turns count.",
+  "choices": null,
+  "low": null,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": {
+   "controller": {
+    "in": [
+     "NMPC"
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": true,
+  "part": ""
+ },
+ {
+  "name": "nmpc_alpha_min",
+  "type": "float",
+  "default": null,
+  "label": "Pendulum angle min",
+  "unit": "deg",
+  "group": "NMPC",
+  "doc": "Empty: no limit. Turns count: upright is 180, -180, 540 ...",
+  "choices": null,
+  "low": null,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": {
+   "controller": {
+    "in": [
+     "NMPC"
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": true,
+  "part": ""
+ },
+ {
+  "name": "nmpc_alpha_max",
+  "type": "float",
+  "default": null,
+  "label": "Pendulum angle max",
+  "unit": "deg",
+  "group": "NMPC",
+  "doc": "Empty: no limit. Turns count: upright is 180, -180, 540 ...",
+  "choices": null,
+  "low": null,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": {
+   "controller": {
+    "in": [
+     "NMPC"
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": true,
+  "part": ""
+ },
+ {
+  "name": "nmpc_soft",
+  "type": "bool",
+  "default": false,
+  "label": "Soften the angle limits",
+  "unit": "",
+  "group": "NMPC",
+  "doc": "They may be passed, at a price. Switching it compiles the solver again.",
+  "choices": null,
+  "low": null,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": {
+   "controller": {
+    "in": [
+     "NMPC"
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "nmpc_soft_linear",
+  "type": "float",
+  "default": 100000.0,
+  "label": "Weight ρ1, limit passed",
+  "unit": "1/rad",
+  "group": "NMPC",
+  "doc": "Times the angle past a limit. A new weight compiles the solver again.",
+  "choices": null,
+  "low": 0,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": {
+   "nmpc_soft": {
+    "in": [
+     true
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "nmpc_soft_quadratic",
+  "type": "float",
+  "default": 3282.81,
+  "label": "Weight ρ2, limit passed squared",
+  "unit": "1/rad²",
+  "group": "NMPC",
+  "doc": "Times its square. A new weight compiles the solver again.",
+  "choices": null,
+  "low": 0,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": {
+   "nmpc_soft": {
+    "in": [
+     true
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "nmpc_terminal_weight",
+  "type": "float",
+  "default": 1.0,
+  "label": "Weight β, terminal cost",
+  "unit": "",
+  "group": "NMPC",
+  "doc": "Times the LQR's cost to go from the last predicted state; 0: none. A new weight compiles the solver again.",
+  "choices": null,
+  "low": 0,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": {
+   "controller": {
+    "in": [
+     "NMPC"
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "nmpc_terminal_set",
+  "type": "bool",
+  "default": false,
+  "label": "Terminal constraint",
+  "unit": "",
+  "group": "NMPC",
+  "doc": "The last predicted state must lie where the LQR law meets the torque's limits. Switching it compiles the solver again.",
+  "choices": null,
+  "low": null,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": {
+   "controller": {
+    "in": [
+     "NMPC"
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "nmpc_disturbance",
+  "type": "bool",
+  "default": false,
+  "label": "Predict with the estimated disturbance",
+  "unit": "",
+  "group": "NMPC",
+  "doc": "The EKF's, fading with its time constant. Switching it compiles the solver again.",
+  "choices": null,
+  "low": null,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": {
+   "controller": {
+    "in": [
+     "NMPC"
+    ]
+   },
+   "ekf_push": {
+    "in": [
+     true
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "ekf_q_arm",
+  "type": "float",
+  "default": 3e-09,
+  "label": "Arm process noise Q",
+  "unit": "(N m)² s",
+  "group": "EKF",
+  "doc": "",
+  "choices": null,
+  "low": 0,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": {
+   "sees": {
+    "in": [
+     "EKF"
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "ekf_q_pendulum",
+  "type": "float",
+  "default": 3e-09,
+  "label": "Pendulum process noise Q",
+  "unit": "(N m)² s",
+  "group": "EKF",
+  "doc": "",
+  "choices": null,
+  "low": 0,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": {
+   "sees": {
+    "in": [
+     "EKF"
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "ekf_r_arm",
+  "type": "float",
+  "default": 7.843656858674175e-07,
+  "label": "Arm measurement noise R",
+  "unit": "rad²",
+  "group": "EKF",
+  "doc": "",
+  "choices": null,
+  "low": 0,
+  "high": null,
+  "low_exclusive": true,
+  "high_exclusive": false,
+  "needs": {
+   "sees": {
+    "in": [
+     "EKF"
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "ekf_r_pendulum",
+  "type": "float",
+  "default": 7.843656858674175e-07,
+  "label": "Pendulum measurement noise R",
+  "unit": "rad²",
+  "group": "EKF",
+  "doc": "",
+  "choices": null,
+  "low": 0,
+  "high": null,
+  "low_exclusive": true,
+  "high_exclusive": false,
+  "needs": {
+   "sees": {
+    "in": [
+     "EKF"
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "ekf_std_angle",
+  "type": "float",
+  "default": 0.0008856442208174892,
+  "label": "Initial std, angles",
+  "unit": "rad",
+  "group": "EKF",
+  "doc": "",
+  "choices": null,
+  "low": 0,
+  "high": null,
+  "low_exclusive": true,
+  "high_exclusive": false,
+  "needs": {
+   "sees": {
+    "in": [
+     "EKF"
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "ekf_std_rate",
+  "type": "float",
+  "default": 1.0,
+  "label": "Initial std, rates",
+  "unit": "rad/s",
+  "group": "EKF",
+  "doc": "",
+  "choices": null,
+  "low": 0,
+  "high": null,
+  "low_exclusive": true,
+  "high_exclusive": false,
+  "needs": {
+   "sees": {
+    "in": [
+     "EKF"
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "ekf_push",
+  "type": "bool",
+  "default": false,
+  "label": "Estimate disturbance",
+  "unit": "",
+  "group": "EKF",
+  "doc": "",
+  "choices": null,
+  "low": null,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": {
+   "sees": {
+    "in": [
+     "EKF"
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "ekf_push_tau",
+  "type": "float",
+  "default": 0.05,
+  "label": "Disturbance time constant",
+  "unit": "s",
+  "group": "EKF",
+  "doc": "",
+  "choices": null,
+  "low": 0,
+  "high": null,
+  "low_exclusive": true,
+  "high_exclusive": false,
+  "needs": {
+   "ekf_push": {
+    "in": [
+     true
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "ekf_push_std",
+  "type": "float",
+  "default": 0.005,
+  "label": "Disturbance std",
+  "unit": "N m",
+  "group": "EKF",
+  "doc": "",
+  "choices": null,
+  "low": 0,
+  "high": null,
+  "low_exclusive": true,
+  "high_exclusive": false,
+  "needs": {
+   "ekf_push": {
+    "in": [
+     true
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "ekf_length",
+  "type": "bool",
+  "default": false,
+  "label": "Estimate length factor",
+  "unit": "",
+  "group": "EKF",
+  "doc": "The NMPC then predicts with the learnt length.",
+  "choices": null,
+  "low": null,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": {
+   "sees": {
+    "in": [
+     "EKF"
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "ekf_length_std",
+  "type": "float",
+  "default": 0.3,
+  "label": "Initial std, length factor",
+  "unit": "",
+  "group": "EKF",
+  "doc": "",
+  "choices": null,
+  "low": 0,
+  "high": null,
+  "low_exclusive": true,
+  "high_exclusive": false,
+  "needs": {
+   "ekf_length": {
+    "in": [
+     true
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "ekf_length_hold",
+  "type": "float",
+  "default": 20.0,
+  "label": "Length factor held within",
+  "unit": "deg",
+  "group": "EKF",
+  "doc": "Of upright.",
+  "choices": null,
+  "low": 0,
+  "high": 180,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": {
+   "ekf_length": {
+    "in": [
+     true
+    ]
+   }
+  },
+  "folded": false,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "motor",
+  "type": "float",
+  "default": 1.0,
+  "label": "Motor strength",
+  "unit": "",
+  "group": "Plant",
+  "doc": "Torque given over torque asked; the model has 1.",
+  "choices": null,
+  "low": 0,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": null,
+  "folded": true,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "m_arm",
+  "type": "float",
+  "default": 0.095,
+  "label": "Arm mass",
+  "unit": "kg",
+  "group": "Plant",
+  "doc": "",
+  "choices": null,
+  "low": 0,
+  "high": null,
+  "low_exclusive": true,
+  "high_exclusive": false,
+  "needs": null,
+  "folded": true,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "l_arm",
+  "type": "float",
+  "default": 0.085,
+  "label": "Arm length",
+  "unit": "m",
+  "group": "Plant",
+  "doc": "",
+  "choices": null,
+  "low": 0,
+  "high": null,
+  "low_exclusive": true,
+  "high_exclusive": false,
+  "needs": null,
+  "folded": true,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "j_rotor",
+  "type": "float",
+  "default": 4.6e-06,
+  "label": "Rotor inertia",
+  "unit": "kg m²",
+  "group": "Plant",
+  "doc": "",
+  "choices": null,
+  "low": 0,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": null,
+  "folded": true,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "m_pend",
+  "type": "float",
+  "default": 0.024,
+  "label": "Pendulum mass",
+  "unit": "kg",
+  "group": "Plant",
+  "doc": "",
+  "choices": null,
+  "low": 0,
+  "high": null,
+  "low_exclusive": true,
+  "high_exclusive": false,
+  "needs": null,
+  "folded": true,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "l_pend",
+  "type": "float",
+  "default": 0.129,
+  "label": "Pendulum length",
+  "unit": "m",
+  "group": "Plant",
+  "doc": "",
+  "choices": null,
+  "low": 0,
+  "high": null,
+  "low_exclusive": true,
+  "high_exclusive": false,
+  "needs": null,
+  "folded": true,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "friction",
+  "type": "bool",
+  "default": true,
+  "label": "Friction",
+  "unit": "",
+  "group": "Plant",
+  "doc": "",
+  "choices": null,
+  "low": null,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": null,
+  "folded": true,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "arm_viscous",
+  "type": "float",
+  "default": 0.001,
+  "label": "Arm: viscous friction",
+  "unit": "N m s/rad",
+  "group": "Plant",
+  "doc": "",
+  "choices": null,
+  "low": 0,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": {
+   "friction": {
+    "in": [
+     true
+    ]
+   }
+  },
+  "folded": true,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "arm_coulomb",
+  "type": "float",
+  "default": 0.000102,
+  "label": "Arm: Coulomb friction",
+  "unit": "N m",
+  "group": "Plant",
+  "doc": "",
+  "choices": null,
+  "low": 0,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": {
+   "friction": {
+    "in": [
+     true
+    ]
+   }
+  },
+  "folded": true,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "arm_breakaway",
+  "type": "float",
+  "default": 0.000203,
+  "label": "Arm: breakaway friction",
+  "unit": "N m",
+  "group": "Plant",
+  "doc": "",
+  "choices": null,
+  "low": 0,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": {
+   "friction": {
+    "in": [
+     true
+    ]
+   }
+  },
+  "folded": true,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "arm_w_breakaway",
+  "type": "float",
+  "default": 0.1,
+  "label": "Arm: breakaway speed",
+  "unit": "rad/s",
+  "group": "Plant",
+  "doc": "",
+  "choices": null,
+  "low": 0,
+  "high": null,
+  "low_exclusive": true,
+  "high_exclusive": false,
+  "needs": {
+   "friction": {
+    "in": [
+     true
+    ]
+   }
+  },
+  "folded": true,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "pend_viscous",
+  "type": "float",
+  "default": 5e-05,
+  "label": "Pendulum: viscous friction",
+  "unit": "N m s/rad",
+  "group": "Plant",
+  "doc": "",
+  "choices": null,
+  "low": 0,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": {
+   "friction": {
+    "in": [
+     true
+    ]
+   }
+  },
+  "folded": true,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "pend_coulomb",
+  "type": "float",
+  "default": 0.0,
+  "label": "Pendulum: Coulomb friction",
+  "unit": "N m",
+  "group": "Plant",
+  "doc": "",
+  "choices": null,
+  "low": 0,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": {
+   "friction": {
+    "in": [
+     true
+    ]
+   }
+  },
+  "folded": true,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "pend_breakaway",
+  "type": "float",
+  "default": 0.0,
+  "label": "Pendulum: breakaway friction",
+  "unit": "N m",
+  "group": "Plant",
+  "doc": "",
+  "choices": null,
+  "low": 0,
+  "high": null,
+  "low_exclusive": false,
+  "high_exclusive": false,
+  "needs": {
+   "friction": {
+    "in": [
+     true
+    ]
+   }
+  },
+  "folded": true,
+  "code_default": false,
+  "part": ""
+ },
+ {
+  "name": "pend_w_breakaway",
+  "type": "float",
+  "default": 0.1,
+  "label": "Pendulum: breakaway speed",
+  "unit": "rad/s",
+  "group": "Plant",
+  "doc": "",
+  "choices": null,
+  "low": 0,
+  "high": null,
+  "low_exclusive": true,
+  "high_exclusive": false,
+  "needs": {
+   "friction": {
+    "in": [
+     true
+    ]
+   }
+  },
+  "folded": true,
+  "code_default": false,
+  "part": ""
+ }
+]

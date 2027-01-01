@@ -1,0 +1,18 @@
+| condition | integration steps per ms | stabilized | first within 2 deg [s] | within 2 deg for good [s] | arm's furthest angle [deg] | arm at the end [turns] | falls back | torque at a limit, first 3 s | after the disturbance [deg] | failed checks |
+|---|---|---|---|---|---|---|---|---|---|---|
+| terminal1, friction times 1.0 | 4 | yes | 0.512 | 0.911 | 89 | +0.00 | 0 | 0.15 | 2.79 | 0 |
+| terminal1, friction times 1.0 | 8 | yes | 0.512 | 0.910 | 89 | +0.00 | 0 | 0.15 | 2.82 | 0 |
+| terminal1, friction times 1.1 | 4 | yes | 0.570 | 0.902 | 91 | -0.00 | 0 | 0.22 | 2.85 | 0 |
+| terminal1, friction times 1.1 | 8 | yes | 0.570 | 0.901 | 91 | +0.00 | 0 | 0.22 | 2.77 | 0 |
+| terminal1, friction times 1.2 | 4 | yes | 0.848 | 1.279 | 86 | -0.00 | 1 | 0.27 | 2.79 | 0 |
+| terminal1, friction times 1.2 | 8 | yes | 0.848 | 1.279 | 86 | +0.00 | 1 | 0.27 | 2.75 | 0 |
+| terminal1, friction times 1.3 | 4 | yes | 1.315 | 1.315 | 152 | -0.00 | 1 | 0.23 | 2.81 | 0 |
+| terminal1, friction times 1.3 | 8 | yes | 1.315 | 1.315 | 152 | +0.00 | 1 | 0.23 | 2.78 | 0 |
+| horizon1s, friction times 1.0 | 4 | yes | 0.512 | 0.912 | 89 | +0.00 | 0 | 0.15 | 2.75 | 0 |
+| horizon1s, friction times 1.0 | 8 | yes | 0.512 | 0.912 | 89 | +0.00 | 0 | 0.15 | 2.83 | 0 |
+| horizon1s, friction times 1.1 | 4 | yes | 0.573 | 0.904 | 90 | -0.00 | 0 | 0.23 | 2.76 | 0 |
+| horizon1s, friction times 1.1 | 8 | yes | 0.573 | 1.306 | 90 | +0.00 | 0 | 0.23 | 2.75 | 0 |
+| horizon1s, friction times 1.2 | 4 | no | never | never | 37 | +0.06 | 0 | 0.98 | never | 2 |
+| horizon1s, friction times 1.2 | 8 | no | never | never | 37 | +0.06 | 0 | 0.98 | never | 2 |
+| horizon1s, friction times 1.3 | 4 | no | never | never | 37 | +0.02 | 0 | 0.98 | never | 2 |
+| horizon1s, friction times 1.3 | 8 | no | never | never | 37 | +0.02 | 0 | 0.98 | never | 2 |

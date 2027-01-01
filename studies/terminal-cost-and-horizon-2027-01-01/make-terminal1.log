@@ -1,0 +1,80 @@
+=== armturns-terminal1-friction1.0: exit 0, 44.3 s; the largest resident memory of a process so far 172 MB
+terminal1-friction1.0-alpha0-0.00011459155902616463.json
+  failed_checks = 0
+  residual = 3.53608e-13
+  motor_work = 0.0708409
+  friction_loss = 0.0405198
+  arm_swing = 89.489
+  first_upright = 0.512
+  upright_for_good = 0.912
+  tap_swing = 2.80697
+  tap_arm_swing = 8.42722
+  tap_recovery = 0.183
+  rms_theta = 0.0342157
+  rms_alpha = 0.043557
+  rms_theta_rate = 1.6257
+  rms_alpha_rate = 3.6505
+  nees_inside = 0.539192
+  nis_inside = 0.816227
+  solve_time_mean = 7.50828
+  solve_time_max = 76.1273
+=== armturns-terminal1-friction1.1: exit 0, 41.8 s; the largest resident memory of a process so far 173 MB
+erminal1-friction1.1-alpha0-0.00011459155902616463.json
+  failed_checks = 0
+  residual = 4.13308e-13
+  motor_work = 0.109881
+  friction_loss = 0.0795634
+  arm_swing = 90.7818
+  first_upright = 0.57
+  upright_for_good = 0.901
+  tap_swing = 2.82521
+  tap_arm_swing = 8.40968
+  tap_recovery = 0.179
+  rms_theta = 0.033667
+  rms_alpha = 0.0422574
+  rms_theta_rate = 1.85757
+  rms_alpha_rate = 3.72643
+  nees_inside = 0.556695
+  nis_inside = 0.847231
+  solve_time_mean = 7.35738
+  solve_time_max = 115.469
+=== armturns-terminal1-friction1.2: exit 0, 50.5 s; the largest resident memory of a process so far 173 MB
+erminal1-friction1.2-alpha0-0.00011459155902616463.json
+  failed_checks = 0
+  residual = 2.64317e-12
+  motor_work = 0.0932108
+  friction_loss = 0.062889
+  arm_swing = 86.4891
+  first_upright = 0.848
+  upright_for_good = 1.283
+  tap_swing = 2.83553
+  tap_arm_swing = 8.39244
+  tap_recovery = 0.182
+  rms_theta = 0.0366357
+  rms_alpha = 0.0429653
+  rms_theta_rate = 2.22915
+  rms_alpha_rate = 3.85296
+  nees_inside = 0.51894
+  nis_inside = 0.778222
+  solve_time_mean = 8.85767
+  solve_time_max = 2248.5
+=== armturns-terminal1-friction1.3: exit 0, 47.2 s; the largest resident memory of a process so far 174 MB
+rminal1-friction1.3-alpha0-0.00011459155902616463.json
+  failed_checks = 0
+  residual = 1.6389e-12
+  motor_work = 0.116711
+  friction_loss = 0.0863888
+  arm_swing = 151.708
+  first_upright = 1.315
+  upright_for_good = 1.315
+  tap_swing = 2.83413
+  tap_arm_swing = 8.31351
+  tap_recovery = 0.182
+  rms_theta = 0.0406373
+  rms_alpha = 0.0409658
+  rms_theta_rate = 2.86236
+  rms_alpha_rate = 3.76063
+  nees_inside = 0.515564
+  nis_inside = 0.785473
+  solve_time_mean = 8.43906
+  solve_time_max = 940.079

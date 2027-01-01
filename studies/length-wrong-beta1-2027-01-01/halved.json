@@ -1,0 +1,106 @@
+{
+ "on, 0.7": {
+  "4": {
+   "ok": true,
+   "for_good": 0.745,
+   "first": 0.44,
+   "arm_swing": 62.21279046143057,
+   "tap_swing": 4.114255890755766,
+   "falls": 0,
+   "speed_rms": 4.169473196268205,
+   "s_end": 0.7006682102138186,
+   "ended": 8.0,
+   "speed_rms_common": 4.169473196268205
+  },
+  "8": {
+   "ok": true,
+   "for_good": 0.743,
+   "first": 0.44,
+   "arm_swing": 62.212710373100606,
+   "tap_swing": 4.13159149380702,
+   "falls": 0,
+   "speed_rms": 4.209244642314044,
+   "s_end": 0.7006682894907146,
+   "ended": 8.0,
+   "speed_rms_common": 4.209244642314044
+  }
+ },
+ "on, 1.3": {
+  "4": {
+   "ok": true,
+   "for_good": 0.98,
+   "first": 0.5630000000000001,
+   "arm_swing": 104.72156700360026,
+   "tap_swing": 2.089599567176932,
+   "falls": 0,
+   "speed_rms": 1.937973086584955,
+   "s_end": 1.2999009145193579,
+   "ended": 8.0,
+   "speed_rms_common": 1.9564946262034995
+  },
+  "8": {
+   "ok": true,
+   "for_good": 0.977,
+   "first": 0.562,
+   "arm_swing": 104.7125689423668,
+   "tap_swing": 2.111454293659489,
+   "falls": 0,
+   "speed_rms": 1.8792958678968306,
+   "s_end": 1.299968443263897,
+   "ended": 8.0,
+   "speed_rms_common": 1.923950538937196
+  }
+ },
+ "off, 0.7": {
+  "4": {
+   "ok": true,
+   "for_good": 1.504,
+   "first": 0.679,
+   "arm_swing": 105.91170644717216,
+   "tap_swing": 3.145493096932262,
+   "falls": 1,
+   "speed_rms": 29.787190174864556,
+   "s_end": null,
+   "ended": 8.0,
+   "speed_rms_common": 29.787190174864556
+  },
+  "8": {
+   "ok": true,
+   "for_good": 1.496,
+   "first": 0.679,
+   "arm_swing": 105.92760887762097,
+   "tap_swing": 3.1197701860694367,
+   "falls": 1,
+   "speed_rms": 29.786099421588297,
+   "s_end": null,
+   "ended": 8.0,
+   "speed_rms_common": 29.786099421588297
+  }
+ },
+ "off, 1.3": {
+  "4": {
+   "ok": false,
+   "for_good": null,
+   "first": null,
+   "arm_swing": 158.34063393681998,
+   "tap_swing": null,
+   "falls": 0,
+   "speed_rms": 19.448204100458717,
+   "s_end": null,
+   "ended": 0.645,
+   "speed_rms_common": 19.448204100458717
+  },
+  "8": {
+   "ok": false,
+   "for_good": null,
+   "first": null,
+   "arm_swing": 159.1900632284478,
+   "tap_swing": null,
+   "falls": 0,
+   "speed_rms": 19.375131472147604,
+   "s_end": null,
+   "ended": 0.65,
+   "speed_rms_common": 19.423939077638092
+  }
+ }
+}

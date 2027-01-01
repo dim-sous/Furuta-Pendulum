@@ -1,0 +1,1051 @@
+{
+ "0.7": {
+  "covered": 1.0,
+  "stabilized": {
+   "both nominal (off)": 3,
+   "the EKF alone": 3,
+   "the NMPC alone": 3,
+   "both (on)": 3
+  },
+  "failed": {
+   "both nominal (off)": [
+    0,
+    0,
+    0
+   ],
+   "the EKF alone": [
+    0,
+    0,
+    0
+   ],
+   "the NMPC alone": [
+    0,
+    0,
+    0
+   ],
+   "both (on)": [
+    0,
+    0,
+    0
+   ]
+  },
+  "for_good": {
+   "both nominal (off)": [
+    1.504,
+    1.504,
+    1.5010000000000001
+   ],
+   "the EKF alone": [
+    1.461,
+    1.46,
+    1.462
+   ],
+   "the NMPC alone": [
+    0.771,
+    0.773,
+    0.771
+   ],
+   "both (on)": [
+    0.745,
+    0.744,
+    0.744
+   ]
+  },
+  "first": {
+   "both nominal (off)": [
+    0.679,
+    0.679,
+    0.679
+   ],
+   "the EKF alone": [
+    0.65,
+    0.65,
+    0.65
+   ],
+   "the NMPC alone": [
+    0.434,
+    0.434,
+    0.434
+   ],
+   "both (on)": [
+    0.44,
+    0.44,
+    0.44
+   ]
+  },
+  "arm_swing": {
+   "both nominal (off)": [
+    105.91170644717216,
+    105.9117358924803,
+    105.91176533788034
+   ],
+   "the EKF alone": [
+    119.7845467940099,
+    119.78456481536159,
+    119.78458283677199
+   ],
+   "the NMPC alone": [
+    56.858119627184124,
+    56.85812136824829,
+    56.85812310931441
+   ],
+   "both (on)": [
+    62.21279046143057,
+    62.212793051306846,
+    62.21279564118926
+   ]
+  },
+  "falls": {
+   "both nominal (off)": [
+    1,
+    1,
+    1
+   ],
+   "the EKF alone": [
+    1,
+    1,
+    1
+   ],
+   "the NMPC alone": [
+    0,
+    0,
+    0
+   ],
+   "both (on)": [
+    0,
+    0,
+    0
+   ]
+  },
+  "tap_swing": {
+   "both nominal (off)": [
+    3.145493096932262,
+    3.2018196725131696,
+    3.1303469083934674
+   ],
+   "the EKF alone": [
+    3.1332485462643143,
+    3.1319534226641874,
+    3.1235310451704943
+   ],
+   "the NMPC alone": [
+    5.117375477049375,
+    5.246570198282576,
+    5.2144763431839065
+   ],
+   "both (on)": [
+    4.114255890755766,
+    4.067755896947263,
+    4.211883067975052
+   ]
+  },
+  "tap_recovery": {
+   "both nominal (off)": [
+    0.27200000000000024,
+    0.26400000000000023,
+    0.27200000000000024
+   ],
+   "the EKF alone": [
+    0.2709999999999999,
+    0.27000000000000046,
+    0.2679999999999998
+   ],
+   "the NMPC alone": [
+    0.2160000000000002,
+    0.27700000000000014,
+    0.21199999999999974
+   ],
+   "both (on)": [
+    0.22799999999999976,
+    0.23099999999999987,
+    0.2270000000000003
+   ]
+  },
+  "speed_rms_common": {
+   "both nominal (off)": [
+    29.787190174864556,
+    29.789930006808998,
+    29.786496583589333
+   ],
+   "the EKF alone": [
+    2.9939795650952767,
+    2.990052448581541,
+    2.9620717301706763
+   ],
+   "the NMPC alone": [
+    23.55688728774408,
+    23.56837364341424,
+    23.58161255425576
+   ],
+   "both (on)": [
+    4.169473196268205,
+    4.234761434562906,
+    4.170752505907644
+   ]
+  },
+  "at_limit": {
+   "both nominal (off)": [
+    0.15,
+    0.15,
+    0.15
+   ],
+   "the EKF alone": [
+    0.13833333333333334,
+    0.13833333333333334,
+    0.13833333333333334
+   ],
+   "the NMPC alone": [
+    0.13833333333333334,
+    0.13833333333333334,
+    0.13833333333333334
+   ],
+   "both (on)": [
+    0.13166666666666665,
+    0.13166666666666665,
+    0.13166666666666665
+   ]
+  },
+  "iterations": {
+   "both nominal (off)": [
+    4.079375,
+    4.089375,
+    4.0975
+   ],
+   "the EKF alone": [
+    4.015,
+    4.009375,
+    4.021875
+   ],
+   "the NMPC alone": [
+    2.798125,
+    2.825625,
+    2.78625
+   ],
+   "both (on)": [
+    2.86625,
+    2.838125,
+    2.858125
+   ]
+  },
+  "most": {
+   "both nominal (off)": [
+    491.0,
+    491.0,
+    491.0
+   ],
+   "the EKF alone": [
+    353.0,
+    353.0,
+    353.0
+   ],
+   "the NMPC alone": [
+    48.0,
+    48.0,
+    48.0
+   ],
+   "both (on)": [
+    42.0,
+    42.0,
+    42.0
+   ]
+  },
+  "ended": {
+   "both nominal (off)": [
+    8.0,
+    8.0,
+    8.0
+   ],
+   "the EKF alone": [
+    8.0,
+    8.0,
+    8.0
+   ],
+   "the NMPC alone": [
+    8.0,
+    8.0,
+    8.0
+   ],
+   "both (on)": [
+    8.0,
+    8.0,
+    8.0
+   ]
+  },
+  "s_end": {
+   "both nominal (off)": [
+    null,
+    null,
+    null
+   ],
+   "the EKF alone": [
+    0.7002150560415206,
+    0.7002150560415206,
+    0.7002150560415206
+   ],
+   "the NMPC alone": [
+    null,
+    null,
+    null
+   ],
+   "both (on)": [
+    0.7006682102138186,
+    0.7006682102138186,
+    0.7006682102138186
+   ]
+  },
+  "s_error": {
+   "both nominal (off)": [
+    null,
+    null,
+    null
+   ],
+   "the EKF alone": [
+    0.00021505604152061153,
+    0.00021505604152061153,
+    0.00021505604152061153
+   ],
+   "the NMPC alone": [
+    null,
+    null,
+    null
+   ],
+   "both (on)": [
+    0.0006682102138186874,
+    0.0006682102138186874,
+    0.0006682102138186874
+   ]
+  },
+  "speed_rms_tap": {
+   "both nominal (off)": [
+    15.943199159540224,
+    16.70978445795874,
+    15.555906204304438
+   ],
+   "the EKF alone": [
+    10.421760777073148,
+    10.825858032560298,
+    10.138497534213586
+   ],
+   "the NMPC alone": [
+    19.084959611470698,
+    19.29203630980343,
+    18.986980090300037
+   ],
+   "both (on)": [
+    10.611613680508169,
+    10.078707304735383,
+    10.295170694904902
+   ]
+  },
+  "differences": {
+   "the NMPC's length, the EKF nominal": {
+    "for_good": {
+     "difference": -0.7313333333333335,
+     "floor": 0.0029999999999998916
+    },
+    "tap_swing": {
+     "difference": 2.03358744689232,
+     "floor": 0.1291947212332012
+    },
+    "tap_recovery": {
+     "difference": -0.03433333333333358,
+     "floor": 0.06500000000000039
+    },
+    "arm_swing": {
+     "difference": -49.053614524261995,
+     "floor": 5.889070817488573e-05
+    },
+    "speed_rms_common": {
+     "difference": -6.218914426616273,
+     "floor": 0.024725266511680388
+    },
+    "speed_rms_tap": {
+     "difference": 3.051695396590258,
+     "floor": 1.1538782536543017
+    }
+   },
+   "the NMPC's length, the EKF estimating": {
+    "for_good": {
+     "difference": -0.7166666666666669,
+     "floor": 0.0020000000000000018
+    },
+    "tap_swing": {
+     "difference": 1.0017206138596948,
+     "floor": 0.1441271710277885
+    },
+    "tap_recovery": {
+     "difference": -0.041000000000000064,
+     "floor": 0.0039999999999995595
+    },
+    "arm_swing": {
+     "difference": -57.57177176407225,
+     "floor": 3.60427620904602e-05
+    },
+    "speed_rms_common": {
+     "difference": 1.2096277976304206,
+     "floor": 0.0652882382947011
+    },
+    "speed_rms_tap": {
+     "difference": -0.13354155456619132,
+     "floor": 0.6873604983467114
+    }
+   },
+   "the EKF's estimate, the NMPC nominal": {
+    "for_good": {
+     "difference": -0.04200000000000004,
+     "floor": 0.0029999999999998916
+    },
+    "tap_swing": {
+     "difference": -0.029642221246634293,
+     "floor": 0.07147276411970216
+    },
+    "tap_recovery": {
+     "difference": 0.0003333333333331301,
+     "floor": 0.008000000000000007
+    },
+    "arm_swing": {
+     "difference": 13.872828922870212,
+     "floor": 5.889070817488573e-05
+    },
+    "speed_rms_common": {
+     "difference": -26.805837673805133,
+     "floor": 0.031907834924600476
+    },
+    "speed_rms_tap": {
+     "difference": -5.607591159318789,
+     "floor": 1.1538782536543017
+    }
+   },
+   "the EKF's estimate, and that estimate for the true factor in the NMPC": {
+    "for_good": {
+     "difference": -0.02733333333333343,
+     "floor": 0.0020000000000000018
+    },
+    "tap_swing": {
+     "difference": -1.0615090542792593,
+     "floor": 0.1441271710277885
+    },
+    "tap_recovery": {
+     "difference": -0.0063333333333333575,
+     "floor": 0.06500000000000039
+    },
+    "arm_swing": {
+     "difference": 5.354671683059955,
+     "floor": 5.1797586877455615e-06
+    },
+    "speed_rms_common": {
+     "difference": -19.37729544955844,
+     "floor": 0.0652882382947011
+    },
+    "speed_rms_tap": {
+     "difference": -8.792828110475238,
+     "floor": 0.5329063757727859
+    }
+   }
+  }
+ },
+ "1.3": {
+  "covered": 0.635,
+  "stabilized": {
+   "both nominal (off)": 0,
+   "the EKF alone": 0,
+   "the NMPC alone": 3,
+   "both (on)": 3
+  },
+  "failed": {
+   "both nominal (off)": [
+    2,
+    2,
+    2
+   ],
+   "the EKF alone": [
+    2,
+    2,
+    2
+   ],
+   "the NMPC alone": [
+    0,
+    0,
+    0
+   ],
+   "both (on)": [
+    0,
+    0,
+    0
+   ]
+  },
+  "for_good": {
+   "both nominal (off)": [
+    null,
+    null,
+    null
+   ],
+   "the EKF alone": [
+    null,
+    null,
+    null
+   ],
+   "the NMPC alone": [
+    0.731,
+    0.731,
+    0.731
+   ],
+   "both (on)": [
+    0.98,
+    0.977,
+    0.978
+   ]
+  },
+  "first": {
+   "both nominal (off)": [
+    null,
+    null,
+    null
+   ],
+   "the EKF alone": [
+    null,
+    null,
+    null
+   ],
+   "the NMPC alone": [
+    0.5670000000000001,
+    0.5670000000000001,
+    0.5670000000000001
+   ],
+   "both (on)": [
+    0.5630000000000001,
+    0.562,
+    0.5630000000000001
+   ]
+  },
+  "arm_swing": {
+   "both nominal (off)": [
+    158.34063393681998,
+    158.34064475336976,
+    158.34065557010786
+   ],
+   "the EKF alone": [
+    151.2963027505578,
+    151.2963062275505,
+    151.31936713958814
+   ],
+   "the NMPC alone": [
+    104.20485391613236,
+    104.20485902893103,
+    104.20486414171062
+   ],
+   "both (on)": [
+    104.72156700360026,
+    104.7125421672019,
+    104.7125477227991
+   ]
+  },
+  "falls": {
+   "both nominal (off)": [
+    0,
+    0,
+    0
+   ],
+   "the EKF alone": [
+    0,
+    0,
+    0
+   ],
+   "the NMPC alone": [
+    0,
+    0,
+    0
+   ],
+   "both (on)": [
+    0,
+    0,
+    0
+   ]
+  },
+  "tap_swing": {
+   "both nominal (off)": [
+    null,
+    null,
+    null
+   ],
+   "the EKF alone": [
+    null,
+    null,
+    null
+   ],
+   "the NMPC alone": [
+    2.22443482316179,
+    2.2062343749429294,
+    2.2393752395286266
+   ],
+   "both (on)": [
+    2.089599567176932,
+    2.161541827877524,
+    2.102348028547787
+   ]
+  },
+  "tap_recovery": {
+   "both nominal (off)": [
+    null,
+    null,
+    null
+   ],
+   "the EKF alone": [
+    null,
+    null,
+    null
+   ],
+   "the NMPC alone": [
+    0.18200000000000038,
+    0.18599999999999994,
+    0.17999999999999972
+   ],
+   "both (on)": [
+    0.1459999999999999,
+    0.16100000000000048,
+    0.1479999999999997
+   ]
+  },
+  "speed_rms_common": {
+   "both nominal (off)": [
+    19.51463874702004,
+    19.51446654471713,
+    19.514294345303902
+   ],
+   "the EKF alone": [
+    1.9320132028174555,
+    1.9320287243710665,
+    1.9117092613719215
+   ],
+   "the NMPC alone": [
+    16.89975451771964,
+    16.89967709337903,
+    16.899599674152817
+   ],
+   "both (on)": [
+    1.9550748869232462,
+    1.9247832638670082,
+    1.936629630832282
+   ]
+  },
+  "at_limit": {
+   "both nominal (off)": [
+    0.8914728682170543,
+    0.8914728682170543,
+    0.8914728682170543
+   ],
+   "the EKF alone": [
+    0.9291338582677166,
+    0.9291338582677166,
+    0.9291338582677166
+   ],
+   "the NMPC alone": [
+    0.16,
+    0.16,
+    0.16
+   ],
+   "both (on)": [
+    0.17,
+    0.17,
+    0.17
+   ]
+  },
+  "iterations": {
+   "both nominal (off)": [
+    15.738461538461538,
+    15.738461538461538,
+    15.738461538461538
+   ],
+   "the EKF alone": [
+    12.78125,
+    12.78125,
+    10.8359375
+   ],
+   "the NMPC alone": [
+    3.45375,
+    3.396875,
+    3.42625
+   ],
+   "both (on)": [
+    3.21875,
+    3.1825,
+    3.213125
+   ]
+  },
+  "most": {
+   "both nominal (off)": [
+    989.0,
+    989.0,
+    989.0
+   ],
+   "the EKF alone": [
+    355.0,
+    355.0,
+    190.0
+   ],
+   "the NMPC alone": [
+    85.0,
+    85.0,
+    85.0
+   ],
+   "both (on)": [
+    42.0,
+    42.0,
+    42.0
+   ]
+  },
+  "ended": {
+   "both nominal (off)": [
+    0.645,
+    0.645,
+    0.645
+   ],
+   "the EKF alone": [
+    0.635,
+    0.635,
+    0.635
+   ],
+   "the NMPC alone": [
+    8.0,
+    8.0,
+    8.0
+   ],
+   "both (on)": [
+    8.0,
+    8.0,
+    8.0
+   ]
+  },
+  "s_end": {
+   "both nominal (off)": [
+    null,
+    null,
+    null
+   ],
+   "the EKF alone": [
+    1.3005249956859701,
+    1.3005249956859701,
+    1.3003304190369516
+   ],
+   "the NMPC alone": [
+    null,
+    null,
+    null
+   ],
+   "both (on)": [
+    1.2999009145193579,
+    1.2999683026024478,
+    1.2999514506208214
+   ]
+  },
+  "s_error": {
+   "both nominal (off)": [
+    null,
+    null,
+    null
+   ],
+   "the EKF alone": [
+    0.0005249956859700866,
+    0.0005249956859700866,
+    0.00033041903695152364
+   ],
+   "the NMPC alone": [
+    null,
+    null,
+    null
+   ],
+   "both (on)": [
+    -9.908548064219147e-05,
+    -3.169739755226608e-05,
+    -4.854937917864177e-05
+   ]
+  },
+  "speed_rms_tap": {
+   "both nominal (off)": [
+    null,
+    null,
+    null
+   ],
+   "the EKF alone": [
+    null,
+    null,
+    null
+   ],
+   "the NMPC alone": [
+    5.256830374554267,
+    5.473860382988615,
+    5.137823586505913
+   ],
+   "both (on)": [
+    5.052014268931846,
+    4.832519511548798,
+    5.984167418639764
+   ]
+  },
+  "differences": {
+   "the NMPC's length, the EKF nominal": {
+    "arm_swing": {
+     "difference": -54.13578572450787,
+     "floor": 2.163328787219143e-05
+    },
+    "speed_rms_common": {
+     "difference": -2.614789450596529,
+     "floor": 0.0003444017161378099
+    }
+   },
+   "the NMPC's length, the EKF estimating": {
+    "arm_swing": {
+     "difference": -46.588439741365065,
+     "floor": 0.02306438903033836
+    },
+    "speed_rms_common": {
+     "difference": 0.013578864354030884,
+     "floor": 0.030291623056238004
+    }
+   },
+   "the EKF's estimate, the NMPC nominal": {
+    "arm_swing": {
+     "difference": -7.036652714200386,
+     "floor": 0.02306438903033836
+    },
+    "speed_rms_common": {
+     "difference": -17.58921614949354,
+     "floor": 0.020319462999145
+    }
+   },
+   "the EKF's estimate, and that estimate for the true factor in the NMPC": {
+    "for_good": {
+     "difference": 0.24733333333333318,
+     "floor": 0.0030000000000000027
+    },
+    "tap_swing": {
+     "difference": -0.1055183380103677,
+     "floor": 0.07194226070059218
+    },
+    "tap_recovery": {
+     "difference": -0.030999999999999972,
+     "floor": 0.015000000000000568
+    },
+    "arm_swing": {
+     "difference": 0.5106932689424184,
+     "floor": 0.009024836398353386
+    },
+    "speed_rms_common": {
+     "difference": -14.960847834542982,
+     "floor": 0.030291623056238004
+    },
+    "speed_rms_tap": {
+     "difference": 6.228502387095602e-05,
+     "floor": 1.1516479070909655
+    }
+   }
+  }
+ },
+ "controls": {
+  "asbuilt": true,
+  "lengthuse-control-nmpconly-none": {
+   "ok": true,
+   "for_good": 0.911,
+   "tap_swing": 2.8615460427828943,
+   "beside": {
+    "mismatch-beta1-lengthoff-nmpc-none": {
+     "for_good": 0.911,
+     "tap_swing": 2.7928537755178167
+    }
+   }
+  },
+  "lengthuse-control-ekfonly-none": {
+   "ok": true,
+   "for_good": 0.912,
+   "tap_swing": 2.7478970456464933,
+   "beside": {
+    "mismatch-beta1-lengthoff-nmpc-none": {
+     "for_good": 0.911,
+     "tap_swing": 2.7928537755178167
+    },
+    "mismatch-beta1-nmpc-none": {
+     "for_good": 0.901,
+     "tap_swing": 2.7506570041935325
+    }
+   }
+  }
+ },
+ "halved": {
+  "both nominal (off), 0.7": {
+   "4": {
+    "ok": true,
+    "for_good": 1.504,
+    "first": 0.679,
+    "tap_swing": 3.145493096932262,
+    "arm_swing": 105.91170644717216,
+    "speed_rms_common": 29.787190174864556,
+    "s_end": null,
+    "ended": 8.0
+   },
+   "8": {
+    "ok": true,
+    "for_good": 1.496,
+    "first": 0.679,
+    "tap_swing": 3.1197701860694367,
+    "arm_swing": 105.92760887762097,
+    "speed_rms_common": 29.786099421588297,
+    "s_end": null,
+    "ended": 8.0
+   }
+  },
+  "the EKF alone, 0.7": {
+   "4": {
+    "ok": true,
+    "for_good": 1.461,
+    "first": 0.65,
+    "tap_swing": 3.1332485462643143,
+    "arm_swing": 119.7845467940099,
+    "speed_rms_common": 2.9939795650952767,
+    "s_end": 0.7002150560415206,
+    "ended": 8.0
+   },
+   "8": {
+    "ok": true,
+    "for_good": 1.463,
+    "first": 0.65,
+    "tap_swing": 3.1322476666434094,
+    "arm_swing": 120.73355017853297,
+    "speed_rms_common": 3.0592838304967405,
+    "s_end": 0.6990468530590721,
+    "ended": 8.0
+   }
+  },
+  "the NMPC alone, 0.7": {
+   "4": {
+    "ok": true,
+    "for_good": 0.771,
+    "first": 0.434,
+    "tap_swing": 5.117375477049375,
+    "arm_swing": 56.858119627184124,
+    "speed_rms_common": 23.55688728774408,
+    "s_end": null,
+    "ended": 8.0
+   },
+   "8": {
+    "ok": true,
+    "for_good": 0.774,
+    "first": 0.434,
+    "tap_swing": 5.094627096989758,
+    "arm_swing": 56.85813640084914,
+    "speed_rms_common": 23.58734532926901,
+    "s_end": null,
+    "ended": 8.0
+   }
+  },
+  "both (on), 0.7": {
+   "4": {
+    "ok": true,
+    "for_good": 0.745,
+    "first": 0.44,
+    "tap_swing": 4.114255890755766,
+    "arm_swing": 62.21279046143057,
+    "speed_rms_common": 4.169473196268205,
+    "s_end": 0.7006682102138186,
+    "ended": 8.0
+   },
+   "8": {
+    "ok": true,
+    "for_good": 0.743,
+    "first": 0.44,
+    "tap_swing": 4.13159149380702,
+    "arm_swing": 62.212710373100606,
+    "speed_rms_common": 4.209244642314044,
+    "s_end": 0.7006682894907146,
+    "ended": 8.0
+   }
+  },
+  "both nominal (off), 1.3": {
+   "4": {
+    "ok": false,
+    "for_good": null,
+    "first": null,
+    "tap_swing": null,
+    "arm_swing": 158.34063393681998,
+    "speed_rms_common": 19.51463874702004,
+    "s_end": null,
+    "ended": 0.645
+   },
+   "8": {
+    "ok": false,
+    "for_good": null,
+    "first": null,
+    "tap_swing": null,
+    "arm_swing": 159.1900632284478,
+    "speed_rms_common": 19.486396897954428,
+    "s_end": null,
+    "ended": 0.65
+   }
+  },
+  "the EKF alone, 1.3": {
+   "4": {
+    "ok": false,
+    "for_good": null,
+    "first": null,
+    "tap_swing": null,
+    "arm_swing": 151.2963027505578,
+    "speed_rms_common": 1.9320132028174555,
+    "s_end": 1.3005249956859701,
+    "ended": 0.635
+   },
+   "8": {
+    "ok": false,
+    "for_good": null,
+    "first": null,
+    "tap_swing": null,
+    "arm_swing": 151.2963753936715,
+    "speed_rms_common": 1.932007844641643,
+    "s_end": 1.300524962596751,
+    "ended": 0.635
+   }
+  },
+  "the NMPC alone, 1.3": {
+   "4": {
+    "ok": true,
+    "for_good": 0.731,
+    "first": 0.5670000000000001,
+    "tap_swing": 2.22443482316179,
+    "arm_swing": 104.20485391613236,
+    "speed_rms_common": 16.89975451771964,
+    "s_end": null,
+    "ended": 8.0
+   },
+   "8": {
+    "ok": true,
+    "for_good": 0.73,
+    "first": 0.5670000000000001,
+    "tap_swing": 2.2511167190827006,
+    "arm_swing": 104.20488165690105,
+    "speed_rms_common": 16.899645276262813,
+    "s_end": null,
+    "ended": 8.0
+   }
+  },
+  "both (on), 1.3": {
+   "4": {
+    "ok": true,
+    "for_good": 0.98,
+    "first": 0.5630000000000001,
+    "tap_swing": 2.089599567176932,
+    "arm_swing": 104.72156700360026,
+    "speed_rms_common": 1.9550748869232462,
+    "s_end": 1.2999009145193579,
+    "ended": 8.0
+   },
+   "8": {
+    "ok": true,
+    "for_good": 0.977,
+    "first": 0.562,
+    "tap_swing": 2.111454293659489,
+    "arm_swing": 104.7125689423668,
+    "speed_rms_common": 1.924705227288547,
+    "s_end": 1.299968443263897,
+    "ended": 8.0
+   }
+  }
+ }
+}

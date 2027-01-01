@@ -37,6 +37,11 @@ dev = [
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
+[tool.ruff]
+# The study scripts are the record of an investigation and stay as they ran: on 2027-01-01 ruff found 746 findings
+# in them and none in the rest of the repository (`docs/project/decisions.md`, 2027-01-01).
+extend-exclude = ["studies"]
+
 [tool.ruff.lint]
 # RunLab's rules, named here so "clean" means the same under every ruff version: pyflakes, syntax and statement
 # errors, invalid escapes, bugbear, blind except, unused suppressions. E731: a lambda kept in a name. E741:

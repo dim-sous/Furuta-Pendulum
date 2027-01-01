@@ -1,0 +1,9 @@
+integration steps per sampling time of 1 ms: 8
+=== lengthuse-beta1-ekfonly-length0.7: the pendulum's length times 0.7; ekf_length=true ekf_length_std=0.3 ekf_length_hold=20; the NMPC: nominal
+    made lengthuse-beta1-ekfonly-length0.7-alpha0-0.0-halved in 20.7 s; bench.py asked for length=True; built with length=False
+=== lengthuse-beta1-ekfonly-length1.3: the pendulum's length times 1.3; ekf_length=true ekf_length_std=0.3 ekf_length_hold=20; the NMPC: nominal
+    made lengthuse-beta1-ekfonly-length1.3-alpha0-0.0-halved in 4.8 s; bench.py asked for length=True; built with length=False
+=== lengthuse-beta1-nmpconly-length0.7: the pendulum's length times 0.7; ekf_length=false; the NMPC: true factor
+    made lengthuse-beta1-nmpconly-length0.7-alpha0-0.0-halved in 18.1 s; bench.py asked for length=False; built with length=True and handed the factor 0.7
+=== lengthuse-beta1-nmpconly-length1.3: the pendulum's length times 1.3; ekf_length=false; the NMPC: true factor
+    made lengthuse-beta1-nmpconly-length1.3-alpha0-0.0-halved in 19.5 s; bench.py asked for length=False; built with length=True and handed the factor 1.3

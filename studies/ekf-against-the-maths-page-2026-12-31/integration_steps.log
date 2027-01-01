@@ -1,0 +1,17 @@
+arm friction of the EKF: {'viscous': 0.00099945, 'coulomb': 0.00011141, 'breakaway': 0.00011141, 'w_breakaway': 0.1}
+friction of the arm as it is: the estimate's angular velocity of the arm over the calls [ 0.    -0.02   0.045 -0.098  0.014  0.362  0.472  0.577  0.516  0.478
+  0.293  0.445  0.486]
+     1 integration steps: largest difference 2.7e-02 of a standard deviation (call 7, state 2); in the angular velocity of the arm 6.9e-03 rad/s
+     2 integration steps: largest difference 7.9e-03 of a standard deviation (call 7, state 2); in the angular velocity of the arm 1.7e-03 rad/s
+     4 integration steps: largest difference 4.9e-03 of a standard deviation (call 6, state 2); in the angular velocity of the arm 1.2e-03 rad/s
+     8 integration steps: largest difference 1.3e-04 of a standard deviation (call 7, state 2); in the angular velocity of the arm 2.8e-05 rad/s
+    16 integration steps: largest difference 5.6e-07 of a standard deviation (call 4, state 2); in the angular velocity of the arm 1.9e-07 rad/s
+    64 integration steps: largest difference 1.7e-09 of a standard deviation (call 4, state 2); in the angular velocity of the arm 5.6e-10 rad/s
+friction of the arm Coulomb part at zero: the estimate's angular velocity of the arm over the calls [ 0.    -0.016  0.076 -0.048  0.06   0.413  0.515  0.61   0.539  0.496
+  0.307  0.457  0.496]
+     1 integration steps: largest difference 2.6e-07 of a standard deviation (call 9, state 3); in the angular velocity of the arm 1.7e-08 rad/s
+     2 integration steps: largest difference 1.7e-08 of a standard deviation (call 9, state 3); in the angular velocity of the arm 1.1e-09 rad/s
+     4 integration steps: largest difference 1.1e-09 of a standard deviation (call 9, state 3); in the angular velocity of the arm 7.0e-11 rad/s
+     8 integration steps: largest difference 6.2e-11 of a standard deviation (call 9, state 3); in the angular velocity of the arm 4.4e-12 rad/s
+    16 integration steps: largest difference 4.1e-12 of a standard deviation (call 11, state 3); in the angular velocity of the arm 3.0e-13 rad/s
+    64 integration steps: largest difference 4.6e-12 of a standard deviation (call 12, state 3); in the angular velocity of the arm 5.9e-14 rad/s

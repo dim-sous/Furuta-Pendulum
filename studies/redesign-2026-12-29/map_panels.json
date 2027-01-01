@@ -1,0 +1,281 @@
+[
+ {
+  "label": "Today, main at 5aba62f: 10 files, 27 arrows",
+  "files": [
+   "tune",
+   "bench",
+   "sysid",
+   "control",
+   "ocp",
+   "run",
+   "estimator",
+   "viz",
+   "model",
+   "config"
+  ],
+  "bar": {
+   "model": 440,
+   "config": 500
+  },
+  "arrows": [
+   [
+    "bench",
+    "config"
+   ],
+   [
+    "bench",
+    "control"
+   ],
+   [
+    "bench",
+    "estimator"
+   ],
+   [
+    "bench",
+    "ocp"
+   ],
+   [
+    "bench",
+    "run"
+   ],
+   [
+    "bench",
+    "viz"
+   ],
+   [
+    "control",
+    "config"
+   ],
+   [
+    "control",
+    "model"
+   ],
+   [
+    "control",
+    "ocp"
+   ],
+   [
+    "estimator",
+    "model"
+   ],
+   [
+    "model",
+    "config"
+   ],
+   [
+    "ocp",
+    "config"
+   ],
+   [
+    "ocp",
+    "model"
+   ],
+   [
+    "run",
+    "config"
+   ],
+   [
+    "run",
+    "model"
+   ],
+   [
+    "sysid",
+    "config"
+   ],
+   [
+    "sysid",
+    "control"
+   ],
+   [
+    "sysid",
+    "estimator"
+   ],
+   [
+    "sysid",
+    "model"
+   ],
+   [
+    "sysid",
+    "run"
+   ],
+   [
+    "sysid",
+    "viz"
+   ],
+   [
+    "tune",
+    "config"
+   ],
+   [
+    "tune",
+    "control"
+   ],
+   [
+    "tune",
+    "model"
+   ],
+   [
+    "tune",
+    "run"
+   ],
+   [
+    "viz",
+    "config"
+   ],
+   [
+    "viz",
+    "model"
+   ]
+  ]
+ },
+ {
+  "label": "After steps 2.1 and 2.2, read from the prototype: 10 files, 26 arrows",
+  "files": [
+   "tune",
+   "bench",
+   "sysid",
+   "control",
+   "nmpc",
+   "run",
+   "estimator",
+   "viz",
+   "model",
+   "config"
+  ],
+  "x": {
+   "tune": 55,
+   "bench": 400,
+   "sysid": 745,
+   "control": 80,
+   "nmpc": 240,
+   "run": 400,
+   "estimator": 560,
+   "viz": 720
+  },
+  "y": {
+   "tune": 40,
+   "bench": 40,
+   "sysid": 40,
+   "control": 300,
+   "nmpc": 300,
+   "run": 300,
+   "estimator": 300,
+   "viz": 300
+  },
+  "colour": {
+   "tune": "#D55E00",
+   "bench": "#000000",
+   "sysid": "#0072B2"
+  },
+  "bar": {
+   "model": 440,
+   "config": 500
+  },
+  "arrows": [
+   [
+    "bench",
+    "config"
+   ],
+   [
+    "bench",
+    "control"
+   ],
+   [
+    "bench",
+    "estimator"
+   ],
+   [
+    "bench",
+    "nmpc"
+   ],
+   [
+    "bench",
+    "run"
+   ],
+   [
+    "bench",
+    "viz"
+   ],
+   [
+    "control",
+    "config"
+   ],
+   [
+    "control",
+    "model"
+   ],
+   [
+    "estimator",
+    "model"
+   ],
+   [
+    "model",
+    "config"
+   ],
+   [
+    "nmpc",
+    "config"
+   ],
+   [
+    "nmpc",
+    "model"
+   ],
+   [
+    "run",
+    "config"
+   ],
+   [
+    "run",
+    "model"
+   ],
+   [
+    "sysid",
+    "config"
+   ],
+   [
+    "sysid",
+    "control"
+   ],
+   [
+    "sysid",
+    "estimator"
+   ],
+   [
+    "sysid",
+    "model"
+   ],
+   [
+    "sysid",
+    "run"
+   ],
+   [
+    "sysid",
+    "viz"
+   ],
+   [
+    "tune",
+    "config"
+   ],
+   [
+    "tune",
+    "control"
+   ],
+   [
+    "tune",
+    "model"
+   ],
+   [
+    "tune",
+    "run"
+   ],
+   [
+    "viz",
+    "config"
+   ],
+   [
+    "viz",
+    "model"
+   ]
+  ]
+ }
+]

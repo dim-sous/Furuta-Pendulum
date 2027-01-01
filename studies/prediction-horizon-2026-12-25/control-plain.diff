@@ -1,0 +1,28 @@
+--- f6/control.py
++++ v_plain/control.py
+@@ -168,7 +168,7 @@
+            "g": ca.vertcat(X[:, 0] - p[:4], ca.vec(X[:, 1:] - F(X[:, :-1], U, *s)), *limited)}
+     library = _compiled(ca.nlpsol("nlp", "ipopt", nlp))
+     cold = ca.nlpsol("cold", "ipopt", library, {"print_time": False, "ipopt": ipopt})
+-    warm = ca.nlpsol("warm", "ipopt", library, {"print_time": False, "ipopt": ipopt | ipopt_warm})
++    warm = ca.nlpsol("warm", "ipopt", library, {"print_time": False, "ipopt": ipopt | dict(max_iter=1000)})
+     m = 4 * (n + 1)                     # state unknowns, and as many equalities; the torques and their rates follow
+     lbx, ubx = np.r_[np.full(m, -np.inf), np.full(free, u_min)], np.r_[np.full(m, np.inf), np.full(free, u_max)]
+     rates = free if rate["on"] else 0
+@@ -197,6 +197,8 @@
+         solution = solver(**guess, p=p, lbx=lbx, ubx=ubx, lbg=lbg, ubg=ubg)
+         took, stats = time.perf_counter() - began, solver.stats()
+         solves.append((t, took, stats["iter_count"], float(solution["f"])))
++        import os
++        with open(os.environ['LOGF'],'a') as fh: fh.write(f"{t:.3f} {stats['iter_count']} {float(solution['f']):.3f} {stats['return_status']}\n")
+         if not stats["success"]:
+             failures.append(f"the NMPC's solve at t = {t:.3f} s did not converge (IPOPT: "
+                             f"{stats['return_status']}); the controller gives NaN from there")
+@@ -209,6 +211,7 @@
+         start = dict(x0=np.r_[states[1:].ravel(), states[-1], torques[1:], torques[-1]],
+                      lam_g0=np.r_[continuity.ravel(), continuity[-1], steps[1:], steps[-1:]],
+                      lam_x0=np.r_[np.zeros(m), lam_x[m + 1:], lam_x[-1]])
++        start = dict(x0=start['x0'])
+         u_last = float(torques[0])
+         return u_last
+ 

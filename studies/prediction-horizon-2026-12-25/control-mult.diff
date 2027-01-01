@@ -1,0 +1,21 @@
+--- f6/control.py
++++ v_mult/control.py
+@@ -168,7 +168,7 @@
+            "g": ca.vertcat(X[:, 0] - p[:4], ca.vec(X[:, 1:] - F(X[:, :-1], U, *s)), *limited)}
+     library = _compiled(ca.nlpsol("nlp", "ipopt", nlp))
+     cold = ca.nlpsol("cold", "ipopt", library, {"print_time": False, "ipopt": ipopt})
+-    warm = ca.nlpsol("warm", "ipopt", library, {"print_time": False, "ipopt": ipopt | ipopt_warm})
++    warm = ca.nlpsol("warm", "ipopt", library, {"print_time": False, "ipopt": ipopt | ipopt_warm | dict(max_iter=300)})
+     m = 4 * (n + 1)                     # state unknowns, and as many equalities; the torques and their rates follow
+     lbx, ubx = np.r_[np.full(m, -np.inf), np.full(free, u_min)], np.r_[np.full(m, np.inf), np.full(free, u_max)]
+     rates = free if rate["on"] else 0
+@@ -209,6 +209,9 @@
+         start = dict(x0=np.r_[states[1:].ravel(), states[-1], torques[1:], torques[-1]],
+                      lam_g0=np.r_[continuity.ravel(), continuity[-1], steps[1:], steps[-1:]],
+                      lam_x0=np.r_[np.zeros(m), lam_x[m + 1:], lam_x[-1]])
++        if free < n:      # the held tail's multiplier belongs to the last free torque alone
++            start['lam_x0'][-2] = 0.0
++            if rates: start['lam_g0'][-1] = 0.0
+         u_last = float(torques[0])
+         return u_last
+ 

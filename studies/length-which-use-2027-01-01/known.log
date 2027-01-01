@@ -1,0 +1,4 @@
+the factor 0.7: the two state derivatives differ by at most 0.0e+00; their largest entry is 8.8e+02 (rad/s and rad/s^2)
+the factor 1.0: the two state derivatives differ by at most 0.0e+00; their largest entry is 7.8e+02 (rad/s and rad/s^2)
+the factor 1.3: the two state derivatives differ by at most 5.1e-13; their largest entry is 8.7e+02 (rad/s and rad/s^2)
+for scale, the factor 1.3 beside the nominal length: they differ by up to 2.4e+02

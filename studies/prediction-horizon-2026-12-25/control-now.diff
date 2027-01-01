@@ -1,0 +1,11 @@
+--- f6/control.py
++++ v_now/control.py
+@@ -168,7 +168,7 @@
+            "g": ca.vertcat(X[:, 0] - p[:4], ca.vec(X[:, 1:] - F(X[:, :-1], U, *s)), *limited)}
+     library = _compiled(ca.nlpsol("nlp", "ipopt", nlp))
+     cold = ca.nlpsol("cold", "ipopt", library, {"print_time": False, "ipopt": ipopt})
+-    warm = ca.nlpsol("warm", "ipopt", library, {"print_time": False, "ipopt": ipopt | ipopt_warm})
++    warm = ca.nlpsol("warm", "ipopt", library, {"print_time": False, "ipopt": ipopt | ipopt_warm | dict(max_iter=300)})
+     m = 4 * (n + 1)                     # state unknowns, and as many equalities; the torques and their rates follow
+     lbx, ubx = np.r_[np.full(m, -np.inf), np.full(free, u_min)], np.r_[np.full(m, np.inf), np.full(free, u_max)]
+     rates = free if rate["on"] else 0

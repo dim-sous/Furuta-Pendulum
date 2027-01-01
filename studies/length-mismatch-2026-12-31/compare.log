@@ -1,0 +1,80 @@
+
+=== none: stabilized 3 of 3 with the estimate on, 3 of 3 with it off; failed checks [0, 0, 0] and [0, 0, 0]; commits ['d7cf8b5'] and ['eb84e2a']
+| number | estimate on | estimate off | off minus on | floor | above the floor |
+|---|---|---|---|---|---|
+| within 2 deg for good [s] | 0.962 to 0.965 | 0.962 to 0.964 | +0.0003 | 0.0030 | no |
+| first within 2 deg [s] | 0.518 | 0.520 | +0.0020 | 0.0000 | yes |
+| arm's furthest angle [deg] | 90 | 91 | +0.6 | 0.0 | yes |
+| largest angle after the disturbance [deg] | 2.51 to 2.58 | 2.51 to 2.53 | -0.032 | 0.068 | no |
+| back within 2 deg after the disturbance [s] | 0.176 to 0.181 | 0.178 to 0.182 | +0.0013 | 0.0050 | no |
+| RMS estimation error of the pendulum's angular velocity, first second [deg/s] | 2.0 | 1.8 to 1.9 | -0.11 | 0.08 | yes |
+| solver iterations per OCP | 2.7 | 2.6 to 2.7 | -0.05 | 0.06 | no |
+
+=== motor0.7: stabilized 3 of 3 with the estimate on, 3 of 3 with it off; failed checks [0, 0, 0] and [0, 0, 0]; commits ['d7cf8b5'] and ['eb84e2a']
+| number | estimate on | estimate off | off minus on | floor | above the floor |
+|---|---|---|---|---|---|
+| within 2 deg for good [s] | 1.555 to 1.558 | 1.058 | -0.4983 | 0.0030 | yes |
+| first within 2 deg [s] | 0.890 | 0.786 | -0.1040 | 0.0000 | yes |
+| arm's furthest angle [deg] | 134 | 85 | -48.7 | 0.0 | yes |
+| largest angle after the disturbance [deg] | 3.38 to 3.42 | 3.22 to 3.31 | -0.130 | 0.089 | yes |
+| back within 2 deg after the disturbance [s] | 0.192 to 0.195 | 0.191 to 0.192 | -0.0017 | 0.0030 | no |
+| RMS estimation error of the pendulum's angular velocity, first second [deg/s] | 20.5 to 20.6 | 13.0 | -7.50 | 0.00 | yes |
+| solver iterations per OCP | 3.6 | 3.3 | -0.30 | 0.04 | yes |
+
+=== mass0.7: stabilized 3 of 3 with the estimate on, 3 of 3 with it off; failed checks [0, 0, 0] and [0, 0, 0]; commits ['d7cf8b5'] and ['eb84e2a']
+| number | estimate on | estimate off | off minus on | floor | above the floor |
+|---|---|---|---|---|---|
+| within 2 deg for good [s] | 1.188 to 1.189 | 0.655 to 0.656 | -0.5330 | 0.0010 | yes |
+| first within 2 deg [s] | 0.632 | 0.655 to 0.656 | +0.0237 | 0.0010 | yes |
+| arm's furthest angle [deg] | 93 | 77 | -15.6 | 0.0 | yes |
+| largest angle after the disturbance [deg] | 4.19 to 4.30 | 3.49 to 3.53 | -0.729 | 0.108 | yes |
+| back within 2 deg after the disturbance [s] | 0.216 to 0.217 | 0.248 to 0.251 | +0.0333 | 0.0030 | yes |
+| RMS estimation error of the pendulum's angular velocity, first second [deg/s] | 6.7 to 6.8 | 3.9 to 4.0 | -2.76 | 0.07 | yes |
+| solver iterations per OCP | 2.8 | 2.7 to 2.8 | -0.02 | 0.05 | no |
+
+=== friction0.7: stabilized 3 of 3 with the estimate on, 3 of 3 with it off; failed checks [0, 0, 0] and [0, 0, 0]; commits ['d7cf8b5'] and ['eb84e2a']
+| number | estimate on | estimate off | off minus on | floor | above the floor |
+|---|---|---|---|---|---|
+| within 2 deg for good [s] | 1.099 to 1.123 | 0.691 | -0.4210 | 0.0240 | yes |
+| first within 2 deg [s] | 0.688 to 0.693 | 0.691 | +0.0000 | 0.0050 | no |
+| arm's furthest angle [deg] | 82 | 80 | -2.1 | 0.0 | yes |
+| largest angle after the disturbance [deg] | 2.65 to 2.67 | 2.57 to 2.60 | -0.066 | 0.037 | yes |
+| back within 2 deg after the disturbance [s] | 0.174 to 0.177 | 0.173 to 0.178 | +0.0010 | 0.0050 | no |
+| RMS estimation error of the pendulum's angular velocity, first second [deg/s] | 3.1 to 3.2 | 2.8 | -0.36 | 0.06 | yes |
+| solver iterations per OCP | 2.8 | 2.8 | +0.01 | 0.03 | no |
+
+=== motor1.3: stabilized 3 of 3 with the estimate on, 3 of 3 with it off; failed checks [0, 0, 0] and [0, 0, 0]; commits ['d7cf8b5'] and ['eb84e2a']
+| number | estimate on | estimate off | off minus on | floor | above the floor |
+|---|---|---|---|---|---|
+| within 2 deg for good [s] | 0.592 to 0.593 | 0.584 to 0.585 | -0.0083 | 0.0010 | yes |
+| first within 2 deg [s] | 0.592 to 0.593 | 0.584 to 0.585 | -0.0083 | 0.0010 | yes |
+| arm's furthest angle [deg] | 77 | 74 | -2.5 | 0.0 | yes |
+| largest angle after the disturbance [deg] | 2.44 to 2.46 | 2.25 to 2.29 | -0.187 | 0.037 | yes |
+| back within 2 deg after the disturbance [s] | 0.178 to 0.180 | 0.166 to 0.176 | -0.0083 | 0.0100 | no |
+| RMS estimation error of the pendulum's angular velocity, first second [deg/s] | 13.0 | 9.6 | -3.41 | 0.03 | yes |
+| solver iterations per OCP | 2.9 | 2.9 | -0.06 | 0.06 | yes |
+
+=== mass1.3: stabilized 0 of 3 with the estimate on, 0 of 3 with it off; failed checks [0, 0, 0] and [2, 2, 2]; commits ['d7cf8b5'] and ['eb84e2a']
+  off, mismatch-lengthoff-nmpc-mass1.3-alpha0-0.0: ended at 1.380 s; the NMPC's solve at t = 1.380 s did not converge (IPOPT: Infeasible_Problem_Detected); the controller gives NaN from there
+  off, mismatch-lengthoff-nmpc-mass1.3-alpha0-0.00011459155902616463: ended at 1.380 s; the NMPC's solve at t = 1.380 s did not converge (IPOPT: Infeasible_Problem_Detected); the controller gives NaN from there
+  off, mismatch-lengthoff-nmpc-mass1.3-alpha0-5.729577951308232e-05: ended at 1.380 s; the NMPC's solve at t = 1.380 s did not converge (IPOPT: Infeasible_Problem_Detected); the controller gives NaN from there
+| number | estimate on | estimate off | off minus on | floor | above the floor |
+|---|---|---|---|---|---|
+| within 2 deg for good [s] | never | never | - | - | in 0 of 3 and 0 of 3 records |
+| first within 2 deg [s] | never | never | - | - | in 0 of 3 and 0 of 3 records |
+| arm's furthest angle [deg] | 1317 to 1328 | 120 | -1201.4 | 10.4 | yes |
+| largest angle after the disturbance [deg] | never | never | - | - | in 0 of 3 and 0 of 3 records |
+| back within 2 deg after the disturbance [s] | never | never | - | - | in 0 of 3 and 0 of 3 records |
+| RMS estimation error of the pendulum's angular velocity, first second [deg/s] | 9.3 | 4.6 | -4.64 | 0.00 | yes |
+| solver iterations per OCP | 9.2 to 9.4 | 16.8 to 17.3 | +7.79 | 0.47 | yes |
+
+=== friction1.3: stabilized 3 of 3 with the estimate on, 3 of 3 with it off; failed checks [0, 0, 0] and [0, 0, 0]; commits ['d7cf8b5'] and ['eb84e2a']
+| number | estimate on | estimate off | off minus on | floor | above the floor |
+|---|---|---|---|---|---|
+| within 2 deg for good [s] | 2.163 to 2.164 | 3.359 to 3.368 | +1.1993 | 0.0090 | yes |
+| first within 2 deg [s] | 1.562 | 2.837 to 2.839 | +1.2757 | 0.0020 | yes |
+| arm's furthest angle [deg] | 1103 | 1466 to 1468 | +363.8 | 1.8 | yes |
+| largest angle after the disturbance [deg] | 2.47 to 2.57 | 2.51 to 2.59 | +0.050 | 0.100 | no |
+| back within 2 deg after the disturbance [s] | 0.178 to 0.184 | 0.184 to 0.185 | +0.0037 | 0.0060 | no |
+| RMS estimation error of the pendulum's angular velocity, first second [deg/s] | 3.5 | 3.5 | -0.06 | 0.00 | yes |
+| solver iterations per OCP | 3.6 | 4.2 to 4.3 | +0.65 | 0.05 | yes |

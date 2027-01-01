@@ -1,0 +1,60 @@
+/tmp/claude-1000/s/732038436774/scratchpad/now|IPOPT|swing|0|ekf/old-IPOPT-swing-0.pkl
+/home/dsous/code/learning/toys/Furuta Pendulum|IPOPT|swing|0|ekf/new-IPOPT-swing-0.pkl
+/tmp/claude-1000/s/732038436774/scratchpad/now|IPOPT|swing|1|ekf/old-IPOPT-swing-1.pkl
+/home/dsous/code/learning/toys/Furuta Pendulum|IPOPT|swing|1|ekf/new-IPOPT-swing-1.pkl
+/tmp/claude-1000/s/732038436774/scratchpad/now|IPOPT|swing|2|ekf/old-IPOPT-swing-2.pkl
+/home/dsous/code/learning/toys/Furuta Pendulum|IPOPT|swing|2|ekf/new-IPOPT-swing-2.pkl
+/tmp/claude-1000/s/732038436774/scratchpad/now|IPOPT|swing|3|ekf/old-IPOPT-swing-3.pkl
+/home/dsous/code/learning/toys/Furuta Pendulum|IPOPT|swing|3|ekf/new-IPOPT-swing-3.pkl
+/tmp/claude-1000/s/732038436774/scratchpad/now|IPOPT|swing|4|ekf/old-IPOPT-swing-4.pkl
+/home/dsous/code/learning/toys/Furuta Pendulum|IPOPT|swing|4|ekf/new-IPOPT-swing-4.pkl
+/tmp/claude-1000/s/732038436774/scratchpad/now|RTI|swing|0|ekf/old-RTI-swing-0.pkl
+/home/dsous/code/learning/toys/Furuta Pendulum|RTI|swing|0|ekf/new-RTI-swing-0.pkl
+/tmp/claude-1000/s/732038436774/scratchpad/now|RTI|swing|1|ekf/old-RTI-swing-1.pkl
+/home/dsous/code/learning/toys/Furuta Pendulum|RTI|swing|1|ekf/new-RTI-swing-1.pkl
+/tmp/claude-1000/s/732038436774/scratchpad/now|RTI|swing|2|ekf/old-RTI-swing-2.pkl
+/home/dsous/code/learning/toys/Furuta Pendulum|RTI|swing|2|ekf/new-RTI-swing-2.pkl
+/tmp/claude-1000/s/732038436774/scratchpad/now|RTI|swing|3|ekf/old-RTI-swing-3.pkl
+/home/dsous/code/learning/toys/Furuta Pendulum|RTI|swing|3|ekf/new-RTI-swing-3.pkl
+/tmp/claude-1000/s/732038436774/scratchpad/now|RTI|swing|4|ekf/old-RTI-swing-4.pkl
+/home/dsous/code/learning/toys/Furuta Pendulum|RTI|swing|4|ekf/new-RTI-swing-4.pkl
+/tmp/claude-1000/s/732038436774/scratchpad/now|IPOPT|step|0|ekf/old-IPOPT-step-0.pkl
+/home/dsous/code/learning/toys/Furuta Pendulum|IPOPT|step|0|ekf/new-IPOPT-step-0.pkl
+/tmp/claude-1000/s/732038436774/scratchpad/now|IPOPT|step|1|ekf/old-IPOPT-step-1.pkl
+/home/dsous/code/learning/toys/Furuta Pendulum|IPOPT|step|1|ekf/new-IPOPT-step-1.pkl
+/tmp/claude-1000/s/732038436774/scratchpad/now|IPOPT|step|2|ekf/old-IPOPT-step-2.pkl
+/home/dsous/code/learning/toys/Furuta Pendulum|IPOPT|step|2|ekf/new-IPOPT-step-2.pkl
+/tmp/claude-1000/s/732038436774/scratchpad/now|IPOPT|step|3|ekf/old-IPOPT-step-3.pkl
+/home/dsous/code/learning/toys/Furuta Pendulum|IPOPT|step|3|ekf/new-IPOPT-step-3.pkl
+/tmp/claude-1000/s/732038436774/scratchpad/now|IPOPT|step|4|ekf/old-IPOPT-step-4.pkl
+/home/dsous/code/learning/toys/Furuta Pendulum|IPOPT|step|4|ekf/new-IPOPT-step-4.pkl
+/tmp/claude-1000/s/732038436774/scratchpad/now|RTI|step|0|ekf/old-RTI-step-0.pkl
+/home/dsous/code/learning/toys/Furuta Pendulum|RTI|step|0|ekf/new-RTI-step-0.pkl
+/tmp/claude-1000/s/732038436774/scratchpad/now|RTI|step|1|ekf/old-RTI-step-1.pkl
+/home/dsous/code/learning/toys/Furuta Pendulum|RTI|step|1|ekf/new-RTI-step-1.pkl
+/tmp/claude-1000/s/732038436774/scratchpad/now|RTI|step|2|ekf/old-RTI-step-2.pkl
+/home/dsous/code/learning/toys/Furuta Pendulum|RTI|step|2|ekf/new-RTI-step-2.pkl
+/tmp/claude-1000/s/732038436774/scratchpad/now|RTI|step|3|ekf/old-RTI-step-3.pkl
+/home/dsous/code/learning/toys/Furuta Pendulum|RTI|step|3|ekf/new-RTI-step-3.pkl
+/tmp/claude-1000/s/732038436774/scratchpad/now|RTI|step|4|ekf/old-RTI-step-4.pkl
+/home/dsous/code/learning/toys/Furuta Pendulum|RTI|step|4|ekf/new-RTI-step-4.pkl
+/tmp/claude-1000/s/732038436774/scratchpad/now|IPOPT|tap|0|ekf/old-IPOPT-tap-0.pkl
+/home/dsous/code/learning/toys/Furuta Pendulum|IPOPT|tap|0|ekf/new-IPOPT-tap-0.pkl
+/tmp/claude-1000/s/732038436774/scratchpad/now|IPOPT|tap|1|ekf/old-IPOPT-tap-1.pkl
+/home/dsous/code/learning/toys/Furuta Pendulum|IPOPT|tap|1|ekf/new-IPOPT-tap-1.pkl
+/tmp/claude-1000/s/732038436774/scratchpad/now|IPOPT|tap|2|ekf/old-IPOPT-tap-2.pkl
+/home/dsous/code/learning/toys/Furuta Pendulum|IPOPT|tap|2|ekf/new-IPOPT-tap-2.pkl
+/tmp/claude-1000/s/732038436774/scratchpad/now|IPOPT|tap|3|ekf/old-IPOPT-tap-3.pkl
+/home/dsous/code/learning/toys/Furuta Pendulum|IPOPT|tap|3|ekf/new-IPOPT-tap-3.pkl
+/tmp/claude-1000/s/732038436774/scratchpad/now|IPOPT|tap|4|ekf/old-IPOPT-tap-4.pkl
+/home/dsous/code/learning/toys/Furuta Pendulum|IPOPT|tap|4|ekf/new-IPOPT-tap-4.pkl
+/tmp/claude-1000/s/732038436774/scratchpad/now|RTI|tap|0|ekf/old-RTI-tap-0.pkl
+/home/dsous/code/learning/toys/Furuta Pendulum|RTI|tap|0|ekf/new-RTI-tap-0.pkl
+/tmp/claude-1000/s/732038436774/scratchpad/now|RTI|tap|1|ekf/old-RTI-tap-1.pkl
+/home/dsous/code/learning/toys/Furuta Pendulum|RTI|tap|1|ekf/new-RTI-tap-1.pkl
+/tmp/claude-1000/s/732038436774/scratchpad/now|RTI|tap|2|ekf/old-RTI-tap-2.pkl
+/home/dsous/code/learning/toys/Furuta Pendulum|RTI|tap|2|ekf/new-RTI-tap-2.pkl
+/tmp/claude-1000/s/732038436774/scratchpad/now|RTI|tap|3|ekf/old-RTI-tap-3.pkl
+/home/dsous/code/learning/toys/Furuta Pendulum|RTI|tap|3|ekf/new-RTI-tap-3.pkl
+/tmp/claude-1000/s/732038436774/scratchpad/now|RTI|tap|4|ekf/old-RTI-tap-4.pkl
+/home/dsous/code/learning/toys/Furuta Pendulum|RTI|tap|4|ekf/new-RTI-tap-4.pkl

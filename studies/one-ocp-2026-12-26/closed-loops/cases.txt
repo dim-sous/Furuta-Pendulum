@@ -1,0 +1,14 @@
+default duration=6 tap_size=0.02 tap_time=4 tap_length=0.02
+step-preview duration=6 theta_ref=45 theta_ref_time=3 nmpc_preview=true
+beta0 duration=6 nmpc_terminal_weight=0 theta_ref=45 theta_ref_time=3
+rates-weighed duration=6 nmpc_q_arm_rate=0.2 nmpc_q_pendulum_rate=0.3 tap_size=0.02 tap_time=4 tap_length=0.02
+inputs duration=6 nmpc_u_min=-0.03 nmpc_u_max=0.045 tap_size=0.02 tap_time=4 tap_length=0.02
+rate duration=6 nmpc_rate=true nmpc_rate_min=-0.01 nmpc_rate_max=0.01 tap_size=0.02 tap_time=4 tap_length=0.02
+arm-hard duration=6 nmpc_theta_min=-80 nmpc_theta_max=80 theta_ref=45 theta_ref_time=3
+arm-soft duration=6 nmpc_theta_min=-60 nmpc_theta_max=60 nmpc_soft=true tap_size=0.02 tap_time=4 tap_length=0.02
+both-soft duration=6 nmpc_theta_min=-60 nmpc_theta_max=60 nmpc_alpha_min=-20 nmpc_alpha_max=190 nmpc_soft=true nmpc_rate=true nmpc_rate_min=-0.01 nmpc_rate_max=0.01 tap_size=0.02 tap_time=4 tap_length=0.02
+control-horizon duration=6 nmpc_control_horizon=0.1 tap_size=0.02 tap_time=4 tap_length=0.02
+terminal-set duration=6 nmpc_terminal_set=true tap_size=0.02 tap_time=4 tap_length=0.02
+terminal-set-beta0 duration=6 nmpc_terminal_set=true nmpc_terminal_weight=0
+no-arm-weight duration=6 nmpc_q_arm=0 nmpc_r_change=0
+period10 duration=6 nmpc_period=0.01 nmpc_horizon=0.6 tap_size=0.02 tap_time=4 tap_length=0.02

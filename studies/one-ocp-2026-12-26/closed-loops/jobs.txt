@@ -1,0 +1,56 @@
+old-IPOPT-default|/tmp/claude-1000/s/732038436774/scratchpad/now|nmpc_solver=IPOPT duration=6 tap_size=0.02 tap_time=4 tap_length=0.02
+new-IPOPT-default|/home/dsous/code/learning/toys/Furuta Pendulum|nmpc_solver=IPOPT duration=6 tap_size=0.02 tap_time=4 tap_length=0.02
+old-RTI-default|/tmp/claude-1000/s/732038436774/scratchpad/now|nmpc_solver=RTI duration=6 tap_size=0.02 tap_time=4 tap_length=0.02
+new-RTI-default|/home/dsous/code/learning/toys/Furuta Pendulum|nmpc_solver=RTI duration=6 tap_size=0.02 tap_time=4 tap_length=0.02
+old-IPOPT-step-preview|/tmp/claude-1000/s/732038436774/scratchpad/now|nmpc_solver=IPOPT duration=6 theta_ref=45 theta_ref_time=3 nmpc_preview=true
+new-IPOPT-step-preview|/home/dsous/code/learning/toys/Furuta Pendulum|nmpc_solver=IPOPT duration=6 theta_ref=45 theta_ref_time=3 nmpc_preview=true
+old-RTI-step-preview|/tmp/claude-1000/s/732038436774/scratchpad/now|nmpc_solver=RTI duration=6 theta_ref=45 theta_ref_time=3 nmpc_preview=true
+new-RTI-step-preview|/home/dsous/code/learning/toys/Furuta Pendulum|nmpc_solver=RTI duration=6 theta_ref=45 theta_ref_time=3 nmpc_preview=true
+old-IPOPT-beta0|/tmp/claude-1000/s/732038436774/scratchpad/now|nmpc_solver=IPOPT duration=6 nmpc_terminal_weight=0 theta_ref=45 theta_ref_time=3
+new-IPOPT-beta0|/home/dsous/code/learning/toys/Furuta Pendulum|nmpc_solver=IPOPT duration=6 nmpc_terminal_weight=0 theta_ref=45 theta_ref_time=3
+old-RTI-beta0|/tmp/claude-1000/s/732038436774/scratchpad/now|nmpc_solver=RTI duration=6 nmpc_terminal_weight=0 theta_ref=45 theta_ref_time=3
+new-RTI-beta0|/home/dsous/code/learning/toys/Furuta Pendulum|nmpc_solver=RTI duration=6 nmpc_terminal_weight=0 theta_ref=45 theta_ref_time=3
+old-IPOPT-rates-weighed|/tmp/claude-1000/s/732038436774/scratchpad/now|nmpc_solver=IPOPT duration=6 nmpc_q_arm_rate=0.2 nmpc_q_pendulum_rate=0.3 tap_size=0.02 tap_time=4 tap_length=0.02
+new-IPOPT-rates-weighed|/home/dsous/code/learning/toys/Furuta Pendulum|nmpc_solver=IPOPT duration=6 nmpc_q_arm_rate=0.2 nmpc_q_pendulum_rate=0.3 tap_size=0.02 tap_time=4 tap_length=0.02
+old-RTI-rates-weighed|/tmp/claude-1000/s/732038436774/scratchpad/now|nmpc_solver=RTI duration=6 nmpc_q_arm_rate=0.2 nmpc_q_pendulum_rate=0.3 tap_size=0.02 tap_time=4 tap_length=0.02
+new-RTI-rates-weighed|/home/dsous/code/learning/toys/Furuta Pendulum|nmpc_solver=RTI duration=6 nmpc_q_arm_rate=0.2 nmpc_q_pendulum_rate=0.3 tap_size=0.02 tap_time=4 tap_length=0.02
+old-IPOPT-inputs|/tmp/claude-1000/s/732038436774/scratchpad/now|nmpc_solver=IPOPT duration=6 nmpc_u_min=-0.03 nmpc_u_max=0.045 tap_size=0.02 tap_time=4 tap_length=0.02
+new-IPOPT-inputs|/home/dsous/code/learning/toys/Furuta Pendulum|nmpc_solver=IPOPT duration=6 nmpc_u_min=-0.03 nmpc_u_max=0.045 tap_size=0.02 tap_time=4 tap_length=0.02
+old-RTI-inputs|/tmp/claude-1000/s/732038436774/scratchpad/now|nmpc_solver=RTI duration=6 nmpc_u_min=-0.03 nmpc_u_max=0.045 tap_size=0.02 tap_time=4 tap_length=0.02
+new-RTI-inputs|/home/dsous/code/learning/toys/Furuta Pendulum|nmpc_solver=RTI duration=6 nmpc_u_min=-0.03 nmpc_u_max=0.045 tap_size=0.02 tap_time=4 tap_length=0.02
+old-IPOPT-rate|/tmp/claude-1000/s/732038436774/scratchpad/now|nmpc_solver=IPOPT duration=6 nmpc_rate=true nmpc_rate_min=-0.01 nmpc_rate_max=0.01 tap_size=0.02 tap_time=4 tap_length=0.02
+new-IPOPT-rate|/home/dsous/code/learning/toys/Furuta Pendulum|nmpc_solver=IPOPT duration=6 nmpc_rate=true nmpc_rate_min=-0.01 nmpc_rate_max=0.01 tap_size=0.02 tap_time=4 tap_length=0.02
+old-RTI-rate|/tmp/claude-1000/s/732038436774/scratchpad/now|nmpc_solver=RTI duration=6 nmpc_rate=true nmpc_rate_min=-0.01 nmpc_rate_max=0.01 tap_size=0.02 tap_time=4 tap_length=0.02
+new-RTI-rate|/home/dsous/code/learning/toys/Furuta Pendulum|nmpc_solver=RTI duration=6 nmpc_rate=true nmpc_rate_min=-0.01 nmpc_rate_max=0.01 tap_size=0.02 tap_time=4 tap_length=0.02
+old-IPOPT-arm-hard|/tmp/claude-1000/s/732038436774/scratchpad/now|nmpc_solver=IPOPT duration=6 nmpc_theta_min=-80 nmpc_theta_max=80 theta_ref=45 theta_ref_time=3
+new-IPOPT-arm-hard|/home/dsous/code/learning/toys/Furuta Pendulum|nmpc_solver=IPOPT duration=6 nmpc_theta_min=-80 nmpc_theta_max=80 theta_ref=45 theta_ref_time=3
+old-RTI-arm-hard|/tmp/claude-1000/s/732038436774/scratchpad/now|nmpc_solver=RTI duration=6 nmpc_theta_min=-80 nmpc_theta_max=80 theta_ref=45 theta_ref_time=3
+new-RTI-arm-hard|/home/dsous/code/learning/toys/Furuta Pendulum|nmpc_solver=RTI duration=6 nmpc_theta_min=-80 nmpc_theta_max=80 theta_ref=45 theta_ref_time=3
+old-IPOPT-arm-soft|/tmp/claude-1000/s/732038436774/scratchpad/now|nmpc_solver=IPOPT duration=6 nmpc_theta_min=-60 nmpc_theta_max=60 nmpc_soft=true tap_size=0.02 tap_time=4 tap_length=0.02
+new-IPOPT-arm-soft|/home/dsous/code/learning/toys/Furuta Pendulum|nmpc_solver=IPOPT duration=6 nmpc_theta_min=-60 nmpc_theta_max=60 nmpc_soft=true tap_size=0.02 tap_time=4 tap_length=0.02
+old-RTI-arm-soft|/tmp/claude-1000/s/732038436774/scratchpad/now|nmpc_solver=RTI duration=6 nmpc_theta_min=-60 nmpc_theta_max=60 nmpc_soft=true tap_size=0.02 tap_time=4 tap_length=0.02
+new-RTI-arm-soft|/home/dsous/code/learning/toys/Furuta Pendulum|nmpc_solver=RTI duration=6 nmpc_theta_min=-60 nmpc_theta_max=60 nmpc_soft=true tap_size=0.02 tap_time=4 tap_length=0.02
+old-IPOPT-both-soft|/tmp/claude-1000/s/732038436774/scratchpad/now|nmpc_solver=IPOPT duration=6 nmpc_theta_min=-60 nmpc_theta_max=60 nmpc_alpha_min=-20 nmpc_alpha_max=190 nmpc_soft=true nmpc_rate=true nmpc_rate_min=-0.01 nmpc_rate_max=0.01 tap_size=0.02 tap_time=4 tap_length=0.02
+new-IPOPT-both-soft|/home/dsous/code/learning/toys/Furuta Pendulum|nmpc_solver=IPOPT duration=6 nmpc_theta_min=-60 nmpc_theta_max=60 nmpc_alpha_min=-20 nmpc_alpha_max=190 nmpc_soft=true nmpc_rate=true nmpc_rate_min=-0.01 nmpc_rate_max=0.01 tap_size=0.02 tap_time=4 tap_length=0.02
+old-RTI-both-soft|/tmp/claude-1000/s/732038436774/scratchpad/now|nmpc_solver=RTI duration=6 nmpc_theta_min=-60 nmpc_theta_max=60 nmpc_alpha_min=-20 nmpc_alpha_max=190 nmpc_soft=true nmpc_rate=true nmpc_rate_min=-0.01 nmpc_rate_max=0.01 tap_size=0.02 tap_time=4 tap_length=0.02
+new-RTI-both-soft|/home/dsous/code/learning/toys/Furuta Pendulum|nmpc_solver=RTI duration=6 nmpc_theta_min=-60 nmpc_theta_max=60 nmpc_alpha_min=-20 nmpc_alpha_max=190 nmpc_soft=true nmpc_rate=true nmpc_rate_min=-0.01 nmpc_rate_max=0.01 tap_size=0.02 tap_time=4 tap_length=0.02
+old-IPOPT-control-horizon|/tmp/claude-1000/s/732038436774/scratchpad/now|nmpc_solver=IPOPT duration=6 nmpc_control_horizon=0.1 tap_size=0.02 tap_time=4 tap_length=0.02
+new-IPOPT-control-horizon|/home/dsous/code/learning/toys/Furuta Pendulum|nmpc_solver=IPOPT duration=6 nmpc_control_horizon=0.1 tap_size=0.02 tap_time=4 tap_length=0.02
+old-RTI-control-horizon|/tmp/claude-1000/s/732038436774/scratchpad/now|nmpc_solver=RTI duration=6 nmpc_control_horizon=0.1 tap_size=0.02 tap_time=4 tap_length=0.02
+new-RTI-control-horizon|/home/dsous/code/learning/toys/Furuta Pendulum|nmpc_solver=RTI duration=6 nmpc_control_horizon=0.1 tap_size=0.02 tap_time=4 tap_length=0.02
+old-IPOPT-terminal-set|/tmp/claude-1000/s/732038436774/scratchpad/now|nmpc_solver=IPOPT duration=6 nmpc_terminal_set=true tap_size=0.02 tap_time=4 tap_length=0.02
+new-IPOPT-terminal-set|/home/dsous/code/learning/toys/Furuta Pendulum|nmpc_solver=IPOPT duration=6 nmpc_terminal_set=true tap_size=0.02 tap_time=4 tap_length=0.02
+old-RTI-terminal-set|/tmp/claude-1000/s/732038436774/scratchpad/now|nmpc_solver=RTI duration=6 nmpc_terminal_set=true tap_size=0.02 tap_time=4 tap_length=0.02
+new-RTI-terminal-set|/home/dsous/code/learning/toys/Furuta Pendulum|nmpc_solver=RTI duration=6 nmpc_terminal_set=true tap_size=0.02 tap_time=4 tap_length=0.02
+old-IPOPT-terminal-set-beta0|/tmp/claude-1000/s/732038436774/scratchpad/now|nmpc_solver=IPOPT duration=6 nmpc_terminal_set=true nmpc_terminal_weight=0
+new-IPOPT-terminal-set-beta0|/home/dsous/code/learning/toys/Furuta Pendulum|nmpc_solver=IPOPT duration=6 nmpc_terminal_set=true nmpc_terminal_weight=0
+old-RTI-terminal-set-beta0|/tmp/claude-1000/s/732038436774/scratchpad/now|nmpc_solver=RTI duration=6 nmpc_terminal_set=true nmpc_terminal_weight=0
+new-RTI-terminal-set-beta0|/home/dsous/code/learning/toys/Furuta Pendulum|nmpc_solver=RTI duration=6 nmpc_terminal_set=true nmpc_terminal_weight=0
+old-IPOPT-no-arm-weight|/tmp/claude-1000/s/732038436774/scratchpad/now|nmpc_solver=IPOPT duration=6 nmpc_q_arm=0 nmpc_r_change=0
+new-IPOPT-no-arm-weight|/home/dsous/code/learning/toys/Furuta Pendulum|nmpc_solver=IPOPT duration=6 nmpc_q_arm=0 nmpc_r_change=0
+old-RTI-no-arm-weight|/tmp/claude-1000/s/732038436774/scratchpad/now|nmpc_solver=RTI duration=6 nmpc_q_arm=0 nmpc_r_change=0
+new-RTI-no-arm-weight|/home/dsous/code/learning/toys/Furuta Pendulum|nmpc_solver=RTI duration=6 nmpc_q_arm=0 nmpc_r_change=0
+old-IPOPT-period10|/tmp/claude-1000/s/732038436774/scratchpad/now|nmpc_solver=IPOPT duration=6 nmpc_period=0.01 nmpc_horizon=0.6 tap_size=0.02 tap_time=4 tap_length=0.02
+new-IPOPT-period10|/home/dsous/code/learning/toys/Furuta Pendulum|nmpc_solver=IPOPT duration=6 nmpc_period=0.01 nmpc_horizon=0.6 tap_size=0.02 tap_time=4 tap_length=0.02
+old-RTI-period10|/tmp/claude-1000/s/732038436774/scratchpad/now|nmpc_solver=RTI duration=6 nmpc_period=0.01 nmpc_horizon=0.6 tap_size=0.02 tap_time=4 tap_length=0.02
+new-RTI-period10|/home/dsous/code/learning/toys/Furuta Pendulum|nmpc_solver=RTI duration=6 nmpc_period=0.01 nmpc_horizon=0.6 tap_size=0.02 tap_time=4 tap_length=0.02

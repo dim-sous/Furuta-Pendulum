@@ -1,0 +1,1850 @@
+diff --git a/bench.py b/bench.py
+index 8691937..8f414ac 100644
+--- a/bench.py
++++ b/bench.py
+@@ -9,16 +9,16 @@ import time
+ from pathlib import Path
+ 
+ import numpy as np
+-import param
+ from runlab import TIME, Figure, Message, Number, Provenance, Quantity, Series, Settings, bound_refs, ci, stamp
+ from runlab import Record as _Record
+ 
+ import config as c
+ import control
+ import estimator
+-import ocp
++import nmpc
+ import run as loop
+ import viz
++from form import choice, number, part, switch, when
+ 
+ NAMES = ("simulation",)
+ COMMAND = "furuta"
+@@ -38,190 +38,105 @@ def _deg(rad):
+     return float(np.round(np.rad2deg(rad), 9))
+ 
+ 
+-def _number(default, group, label, unit="", doc="", low=None, above=None, high=None, needs=None, folded=False,
+-            optional=False):
+-    """A number on the form: at least `low` or more than `above`, at most `high`; it applies while `needs` holds. An
+-    `optional` one may be left empty, None."""
+-    return param.Number(default, allow_None=optional, bounds=(above if low is None else low, high),
+-                        inclusive_bounds=(above is None, True), label=label, doc=doc, metadata=dict(group=group, unit=unit, needs=needs, folded=folded))
+-
+-
+-def _switch(default, group, label, doc="", needs=None, folded=False):
+-    return param.Boolean(default, label=label, doc=doc, metadata=dict(group=group, needs=needs, folded=folded))
+-
+-
+-def _choice(default, group, label, lines, needs=None):
+-    """A choice among the keys of `lines`, each with its line of description."""
+-    return param.Selector(default=default, objects=list(lines), label=label,
+-                          doc="; ".join(f"{name}: {line}" for name, line in lines.items()),
+-                          metadata=dict(group=group, lines=lines, needs=needs))
+-
+-
+-def _when(**held):
+-    return {name: {"in": list(values)} for name, values in held.items()}
+-
+-
+-_OPEN, _PULSE, _SINE = _when(controller=["open-loop"]), _when(torque_shape=["pulse"]), _when(torque_shape=["sine"])
+-_SHAPED = _when(torque_shape=["pulse", "sine"])
+-_PID, _SWING = _when(controller=["PID", "swing-up+PID"]), _when(controller=["swing-up+PID"])
+-_NMPC, _EKF = _when(controller=["NMPC"]), _when(sees=["EKF"])
+-_RUBS = _when(friction=[True])
+-_FEEDBACK = _when(controller=["PID", "swing-up+PID", "NMPC"])
+-
+-
+-def _angle_limit(joint, side, label):
+-    limit = c.NMPC[joint][side]
+-    return _number(None if limit is None else _deg(limit), "NMPC", label, "deg",
+-                   "Empty: no limit. Turns count: upright is 180, -180, 540 ..." if joint == "pendulum" else
+-                   "Empty: no limit. Turns count.", needs=_NMPC, optional=True)
++_OPEN, _PULSE, _SINE = when(controller=["open-loop"]), when(torque_shape=["pulse"]), when(torque_shape=["sine"])
++_SHAPED = when(torque_shape=["pulse", "sine"])
++_PID, _SWING = when(controller=["PID", "swing-up+PID"]), when(controller=["swing-up+PID"])
++_NMPC, _EKF = when(controller=["NMPC"]), when(sees=["EKF"])
++_RUBS = when(friction=[True])
++_FEEDBACK = when(controller=["PID", "swing-up+PID", "NMPC"])
+ 
+ 
+ class Config(Settings):
+-    controller = _choice(c.RUN["controller"], "Run", "Controller", {
++    controller = choice(c.RUN["controller"], "Run", "Controller", {
+         "open-loop": "a prescribed torque", "PID": "two summed PIDs, pendulum and arm; it cannot swing up",
+         "swing-up+PID": "energy swing-up, handing over to the PID near upright",
+         "NMPC": "one law swings up and balances (its first run compiles the solver: a few seconds)"})
+-    sees = _choice(c.RUN["sees"], "Run", "Controller sees", {
++    sees = choice(c.RUN["sees"], "Run", "Controller sees", {
+         "truth": "the true state", "EKF": "the filter's estimate from the encoder angles"})
+-    duration = _number(c.RUN["t_end"], "Run", "Duration", "s", "A multiple of 1 ms.", above=0)
++    duration = number(c.RUN["t_end"], "Run", "Duration", "s", "A multiple of 1 ms.", above=0)
+ 
+-    theta0 = _number(_deg(c.RUN["x0"][0]), "Initial state", "Initial arm angle", "deg")
+-    alpha0 = _number(_deg(c.RUN["x0"][1]), "Initial state", "Initial pendulum angle", "deg",
++    theta0 = number(_deg(c.RUN["x0"][0]), "Initial state", "Initial arm angle", "deg")
++    alpha0 = number(_deg(c.RUN["x0"][1]), "Initial state", "Initial pendulum angle", "deg",
+                      "0 hanging down, 180 upright.")
+-    theta_rate0 = _number(_deg(c.RUN["x0"][2]), "Initial state", "Initial arm rate", "deg/s")
+-    alpha_rate0 = _number(_deg(c.RUN["x0"][3]), "Initial state", "Initial pendulum rate", "deg/s")
++    theta_rate0 = number(_deg(c.RUN["x0"][2]), "Initial state", "Initial arm rate", "deg/s")
++    alpha_rate0 = number(_deg(c.RUN["x0"][3]), "Initial state", "Initial pendulum rate", "deg/s")
+ 
+-    theta_ref = _number(_deg(c.REFERENCE["theta"]), "Reference", "Arm reference", "deg",
++    theta_ref = number(_deg(c.REFERENCE["theta"]), "Reference", "Arm reference", "deg",
+                         "The arm angle to hold from the step time on; 0 before it. Half a turn is left out: both ways "
+                         "round are then equally long, and the NMPC does not move.", low=-179, high=179, needs=_FEEDBACK)
+-    theta_ref_time = _number(c.REFERENCE["t"], "Reference", "Step time", "s", low=0, needs=_FEEDBACK)
++    theta_ref_time = number(c.REFERENCE["t"], "Reference", "Step time", "s", low=0, needs=_FEEDBACK)
+ 
+-    torque_shape = _choice(c.TORQUE["shape"], "Open-loop input", "Torque shape", {
++    torque_shape = choice(c.TORQUE["shape"], "Open-loop input", "Torque shape", {
+         "none": "no torque: the motor spins freely", "pulse": "constant from its start, for its length",
+         "sine": "all through the run"}, needs=_OPEN)
+-    torque_size = _number(c.TORQUE["size"], "Open-loop input", "Torque amplitude", "N m", "The pulse's: its height.",
++    torque_size = number(c.TORQUE["size"], "Open-loop input", "Torque amplitude", "N m", "The pulse's: its height.",
+                           low=-c.MAX_TORQUE, high=c.MAX_TORQUE, needs=_SHAPED)
+-    torque_start = _number(c.TORQUE["start"], "Open-loop input", "Pulse start", "s", low=0, needs=_PULSE)
+-    torque_length = _number(c.TORQUE["length"], "Open-loop input", "Pulse duration", "s", low=0, needs=_PULSE)
+-    torque_frequency = _number(c.TORQUE["frequency"], "Open-loop input", "Sine frequency", "Hz", low=0, needs=_SINE)
+-
+-    tap_size = _number(c.TAP["size"], "Disturbance", "Tap torque", "N m", "0: no tap.")
+-    tap_time = _number(c.TAP["t"], "Disturbance", "Tap start", "s", low=0)
+-    tap_length = _number(c.TAP["duration"], "Disturbance", "Tap duration", "s", low=0)
+-
+-    Kp_pendulum = _number(c.PID_GAINS["Kp_pendulum"], "PID", "Kp pendulum", "N m/rad", needs=_PID)
+-    Ki_pendulum = _number(c.PID_GAINS["Ki_pendulum"], "PID", "Ki pendulum", "N m/(rad s)", needs=_PID)
+-    Kd_pendulum = _number(c.PID_GAINS["Kd_pendulum"], "PID", "Kd pendulum", "N m s/rad", needs=_PID)
+-    Kp_arm = _number(c.PID_GAINS["Kp_arm"], "PID", "Kp arm", "N m/rad", needs=_PID)
+-    Ki_arm = _number(c.PID_GAINS["Ki_arm"], "PID", "Ki arm", "N m/(rad s)", needs=_PID)
+-    Kd_arm = _number(c.PID_GAINS["Kd_arm"], "PID", "Kd arm", "N m s/rad", needs=_PID)
+-
+-    swing_k = _number(c.SWING_UP["k"], "Swing-up", "Swing-up gain", "N m/J",
++    torque_start = number(c.TORQUE["start"], "Open-loop input", "Pulse start", "s", low=0, needs=_PULSE)
++    torque_length = number(c.TORQUE["length"], "Open-loop input", "Pulse duration", "s", low=0, needs=_PULSE)
++    torque_frequency = number(c.TORQUE["frequency"], "Open-loop input", "Sine frequency", "Hz", low=0, needs=_SINE)
++
++    tap_size = number(c.TAP["size"], "Disturbance", "Tap torque", "N m", "0: no tap.")
++    tap_time = number(c.TAP["t"], "Disturbance", "Tap start", "s", low=0)
++    tap_length = number(c.TAP["duration"], "Disturbance", "Tap duration", "s", low=0)
++
++    Kp_pendulum = number(c.PID_GAINS["Kp_pendulum"], "PID", "Kp pendulum", "N m/rad", needs=_PID)
++    Ki_pendulum = number(c.PID_GAINS["Ki_pendulum"], "PID", "Ki pendulum", "N m/(rad s)", needs=_PID)
++    Kd_pendulum = number(c.PID_GAINS["Kd_pendulum"], "PID", "Kd pendulum", "N m s/rad", needs=_PID)
++    Kp_arm = number(c.PID_GAINS["Kp_arm"], "PID", "Kp arm", "N m/rad", needs=_PID)
++    Ki_arm = number(c.PID_GAINS["Ki_arm"], "PID", "Ki arm", "N m/(rad s)", needs=_PID)
++    Kd_arm = number(c.PID_GAINS["Kd_arm"], "PID", "Kd arm", "N m s/rad", needs=_PID)
++
++    swing_k = number(c.SWING_UP["k"], "Swing-up", "Swing-up gain", "N m/J",
+                       "Torque per joule of missing pendulum energy.", low=0, needs=_SWING)
+-    swing_enter = _number(_deg(c.SWING_UP["enter"]), "Swing-up", "PID takes over within", "deg", "From upright.",
++    swing_enter = number(_deg(c.SWING_UP["enter"]), "Swing-up", "PID takes over within", "deg", "From upright.",
+                           low=0, high=180, needs=_SWING)
+-    swing_leave = _number(_deg(c.SWING_UP["leave"]), "Swing-up", "PID hands back beyond", "deg", "From upright.",
++    swing_leave = number(_deg(c.SWING_UP["leave"]), "Swing-up", "PID hands back beyond", "deg", "From upright.",
+                           low=0, high=180, needs=_SWING)
+ 
+-    nmpc_solver = _choice(c.NMPC["solver"], "NMPC", "Solver", {name: line for name, (_, line) in ocp.SOLVERS.items()},
+-                          needs=_NMPC)
+-    nmpc_period = _number(c.NMPC["period"], "NMPC", "Sample time", "s", "Between solves; a multiple of 1 ms.", above=0,
+-                          needs=_NMPC)
+-    nmpc_substeps = param.Integer(c.NMPC["substeps"], bounds=(1, None), label="Integration steps per sample",
+-                                  metadata=dict(group="NMPC", needs=_NMPC))
+-    nmpc_horizon = _number(c.NMPC["horizon"], "NMPC", "Prediction horizon", "s", "A multiple of the sample time.",
+-                           above=0, needs=_NMPC)
+-    nmpc_control_horizon = _number(c.NMPC["control_horizon"], "NMPC", "Control horizon", "s",
+-                                   "The torque is held after it; empty: the whole prediction horizon. A new one "
+-                                   "compiles the solver again.", above=0, needs=_NMPC, optional=True)
+-    nmpc_q_pendulum = _number(c.NMPC["q_pendulum"], "NMPC", "Weight Q_α, pendulum angle", "1/rad²",
+-                              "Times 2(1 + cos α): near upright, the squared error. A new weight compiles the solver "
+-                              "again.", low=0, needs=_NMPC)
+-    nmpc_q_arm = _number(c.NMPC["q_arm"], "NMPC", "Weight Q_θ, arm angle", "1/rad²",
+-                         "Times 2(1 − cos θ): near 0, the squared angle.", low=0, needs=_NMPC)
+-    nmpc_q_pendulum_rate = _number(c.NMPC["q_pendulum_rate"], "NMPC", "Weight Q_α̇, pendulum rate", "s²/rad²", "Times α̇².",
+-                                   low=0, needs=_NMPC)
+-    nmpc_q_arm_rate = _number(c.NMPC["q_arm_rate"], "NMPC", "Weight Q_θ̇, arm rate", "s²/rad²", "Times θ̇².", low=0,
+-                              needs=_NMPC)
+-    nmpc_r = _number(c.NMPC["r"], "NMPC", "Weight R, torque", "1/(N m)²", "Times u².", low=0, needs=_NMPC)
+-    nmpc_r_change = _number(c.NMPC["r_change"], "NMPC", "Weight RΔ, torque change", "1/(N m)²",
+-                            "Times the squared change of u from the sample before.", low=0, needs=_NMPC)
+-    nmpc_preview = _switch(c.NMPC["preview"], "NMPC", "Preview the reference",
+-                           "Predict with its future values; off: with the present one.", needs=_NMPC)
+-    nmpc_u_min = _number(c.NMPC["u_min"], "NMPC", "Input min", "N m", low=-c.MAX_TORQUE, high=0, needs=_NMPC)
+-    nmpc_u_max = _number(c.NMPC["u_max"], "NMPC", "Input max", "N m", low=0, high=c.MAX_TORQUE, needs=_NMPC)
+-    nmpc_rate = _switch(c.NMPC["rate"]["on"], "NMPC", "Limit the input rate", "Switching it compiles the solver again.",
+-                        needs=_NMPC)
+-    nmpc_rate_min = _number(c.NMPC["rate"]["min"], "NMPC", "Input rate min", "N m/sample", high=0,
+-                            needs=_when(nmpc_rate=[True]))
+-    nmpc_rate_max = _number(c.NMPC["rate"]["max"], "NMPC", "Input rate max", "N m/sample", low=0,
+-                            needs=_when(nmpc_rate=[True]))
+-
+-    nmpc_theta_min = _angle_limit("arm", "min", "Arm angle min")
+-    nmpc_theta_max = _angle_limit("arm", "max", "Arm angle max")
+-    nmpc_alpha_min = _angle_limit("pendulum", "min", "Pendulum angle min")
+-    nmpc_alpha_max = _angle_limit("pendulum", "max", "Pendulum angle max")
+-    nmpc_soft = _switch(c.NMPC["soft"]["on"], "NMPC", "Soften the angle limits",
+-                        "They may be passed, at a price. Switching it compiles the solver again.", needs=_NMPC)
+-    nmpc_soft_linear = _number(c.NMPC["soft"]["linear"], "NMPC", "Weight ρ1, limit passed", "1/rad",
+-                               "Times the angle past a limit. A new weight compiles the solver again.", low=0,
+-                               needs=_when(nmpc_soft=[True]))
+-    nmpc_soft_quadratic = _number(c.NMPC["soft"]["quadratic"], "NMPC", "Weight ρ2, limit passed squared", "1/rad²",
+-                                  "Times its square. A new weight compiles the solver again.", low=0,
+-                                  needs=_when(nmpc_soft=[True]))
+-
+-    nmpc_terminal_weight = _number(c.NMPC["terminal"]["weight"], "NMPC", "Weight β, terminal cost", "",
+-                                   "Times the LQR's cost to go from the last predicted state; 0: none. A new weight "
+-                                   "compiles the solver again.", low=0, needs=_NMPC)
+-    nmpc_terminal_set = _switch(c.NMPC["terminal"]["constraint"], "NMPC", "Terminal constraint",
+-                                "The last predicted state must lie where the LQR law meets the torque's limits. "
+-                                "Switching it compiles the solver again.", needs=_NMPC)
+-    nmpc_disturbance = _switch(c.NMPC["disturbance"], "NMPC", "Predict with the estimated disturbance",
+-                               "The EKF's, fading with its time constant. Switching it compiles the solver again.",
+-                               needs=_NMPC | _when(ekf_push=[True]))
+-
+-    ekf_q_arm = _number(c.EKF["Q_c"][0], "EKF", "Arm process noise Q", "(N m)² s", low=0, needs=_EKF)
+-    ekf_q_pendulum = _number(c.EKF["Q_c"][1], "EKF", "Pendulum process noise Q", "(N m)² s", low=0, needs=_EKF)
+-    ekf_r_arm = _number(c.EKF["R"][0], "EKF", "Arm measurement noise R", "rad²", above=0, needs=_EKF)
+-    ekf_r_pendulum = _number(c.EKF["R"][1], "EKF", "Pendulum measurement noise R", "rad²", above=0, needs=_EKF)
+-    ekf_std_angle = _number(c.EKF["P0_std"][0], "EKF", "Initial std, angles", "rad", above=0, needs=_EKF)
+-    ekf_std_rate = _number(c.EKF["P0_std"][2], "EKF", "Initial std, rates", "rad/s", above=0, needs=_EKF)
+-    ekf_push = _switch(c.EKF["disturbance"]["on"], "EKF", "Estimate disturbance", needs=_EKF)
+-    ekf_push_tau = _number(c.EKF["disturbance"]["tau"], "EKF", "Disturbance time constant", "s", above=0,
+-                           needs=_when(ekf_push=[True]))
+-    ekf_push_std = _number(c.EKF["disturbance"]["std"], "EKF", "Disturbance std", "N m", above=0,
+-                           needs=_when(ekf_push=[True]))
+-    ekf_length = _switch(c.EKF["length"]["on"], "EKF", "Estimate length factor",
++    nmpc = part(nmpc.Settings, "NMPC", needs=_NMPC)
++
++    ekf_q_arm = number(c.EKF["Q_c"][0], "EKF", "Arm process noise Q", "(N m)² s", low=0, needs=_EKF)
++    ekf_q_pendulum = number(c.EKF["Q_c"][1], "EKF", "Pendulum process noise Q", "(N m)² s", low=0, needs=_EKF)
++    ekf_r_arm = number(c.EKF["R"][0], "EKF", "Arm measurement noise R", "rad²", above=0, needs=_EKF)
++    ekf_r_pendulum = number(c.EKF["R"][1], "EKF", "Pendulum measurement noise R", "rad²", above=0, needs=_EKF)
++    ekf_std_angle = number(c.EKF["P0_std"][0], "EKF", "Initial std, angles", "rad", above=0, needs=_EKF)
++    ekf_std_rate = number(c.EKF["P0_std"][2], "EKF", "Initial std, rates", "rad/s", above=0, needs=_EKF)
++    ekf_push = switch(c.EKF["disturbance"]["on"], "EKF", "Estimate disturbance", needs=_EKF)
++    ekf_push_tau = number(c.EKF["disturbance"]["tau"], "EKF", "Disturbance time constant", "s", above=0,
++                           needs=when(ekf_push=[True]))
++    ekf_push_std = number(c.EKF["disturbance"]["std"], "EKF", "Disturbance std", "N m", above=0,
++                           needs=when(ekf_push=[True]))
++    ekf_length = switch(c.EKF["length"]["on"], "EKF", "Estimate length factor",
+                          "The NMPC then predicts with the learnt length.", needs=_EKF)
+-    ekf_length_std = _number(c.EKF["length"]["std"], "EKF", "Initial std, length factor", "", above=0,
+-                             needs=_when(ekf_length=[True]))
+-    ekf_length_hold = _number(_deg(c.EKF["length"]["hold"]), "EKF", "Length factor held within", "deg", "Of upright.",
+-                              low=0, high=180, needs=_when(ekf_length=[True]))
++    ekf_length_std = number(c.EKF["length"]["std"], "EKF", "Initial std, length factor", "", above=0,
++                             needs=when(ekf_length=[True]))
++    ekf_length_hold = number(_deg(c.EKF["length"]["hold"]), "EKF", "Length factor held within", "deg", "Of upright.",
++                              low=0, high=180, needs=when(ekf_length=[True]))
+ 
+     # Only the simulated pendulum: the controllers and the EKF keep config.py's values.
+-    motor = _number(c.PLANT["motor"], "Plant", "Motor strength", "", "Torque given over torque asked; the model has 1.",
++    motor = number(c.PLANT["motor"], "Plant", "Motor strength", "", "Torque given over torque asked; the model has 1.",
+                     low=0, folded=True)
+-    m_arm = _number(c.PLANT["m_arm"], "Plant", "Arm mass", "kg", above=0, folded=True)
+-    l_arm = _number(c.PLANT["l_arm"], "Plant", "Arm length", "m", above=0, folded=True)
+-    j_rotor = _number(c.PLANT["j_rotor"], "Plant", "Rotor inertia", "kg m²", low=0, folded=True)
+-    m_pend = _number(c.PLANT["m_pend"], "Plant", "Pendulum mass", "kg", above=0, folded=True)
+-    l_pend = _number(c.PLANT["l_pend"], "Plant", "Pendulum length", "m", above=0, folded=True)
+-    friction = _switch(True, "Plant", "Friction", folded=True)
+-    arm_viscous = _number(c.FRICTION_ARM["viscous"], "Plant", "Arm: viscous friction", "N m s/rad", low=0, needs=_RUBS,
++    m_arm = number(c.PLANT["m_arm"], "Plant", "Arm mass", "kg", above=0, folded=True)
++    l_arm = number(c.PLANT["l_arm"], "Plant", "Arm length", "m", above=0, folded=True)
++    j_rotor = number(c.PLANT["j_rotor"], "Plant", "Rotor inertia", "kg m²", low=0, folded=True)
++    m_pend = number(c.PLANT["m_pend"], "Plant", "Pendulum mass", "kg", above=0, folded=True)
++    l_pend = number(c.PLANT["l_pend"], "Plant", "Pendulum length", "m", above=0, folded=True)
++    friction = switch(True, "Plant", "Friction", folded=True)
++    arm_viscous = number(c.FRICTION_ARM["viscous"], "Plant", "Arm: viscous friction", "N m s/rad", low=0, needs=_RUBS,
+                           folded=True)
+-    arm_coulomb = _number(c.FRICTION_ARM["coulomb"], "Plant", "Arm: Coulomb friction", "N m", low=0, needs=_RUBS,
++    arm_coulomb = number(c.FRICTION_ARM["coulomb"], "Plant", "Arm: Coulomb friction", "N m", low=0, needs=_RUBS,
+                           folded=True)
+-    arm_breakaway = _number(c.FRICTION_ARM["breakaway"], "Plant", "Arm: breakaway friction", "N m", low=0, needs=_RUBS,
++    arm_breakaway = number(c.FRICTION_ARM["breakaway"], "Plant", "Arm: breakaway friction", "N m", low=0, needs=_RUBS,
+                             folded=True)
+-    arm_w_breakaway = _number(c.FRICTION_ARM["w_breakaway"], "Plant", "Arm: breakaway speed", "rad/s", above=0,
++    arm_w_breakaway = number(c.FRICTION_ARM["w_breakaway"], "Plant", "Arm: breakaway speed", "rad/s", above=0,
+                               needs=_RUBS, folded=True)
+-    pend_viscous = _number(c.FRICTION_PEND["viscous"], "Plant", "Pendulum: viscous friction", "N m s/rad", low=0,
++    pend_viscous = number(c.FRICTION_PEND["viscous"], "Plant", "Pendulum: viscous friction", "N m s/rad", low=0,
+                            needs=_RUBS, folded=True)
+-    pend_coulomb = _number(c.FRICTION_PEND["coulomb"], "Plant", "Pendulum: Coulomb friction", "N m", low=0, needs=_RUBS,
++    pend_coulomb = number(c.FRICTION_PEND["coulomb"], "Plant", "Pendulum: Coulomb friction", "N m", low=0, needs=_RUBS,
+                            folded=True)
+-    pend_breakaway = _number(c.FRICTION_PEND["breakaway"], "Plant", "Pendulum: breakaway friction", "N m", low=0,
++    pend_breakaway = number(c.FRICTION_PEND["breakaway"], "Plant", "Pendulum: breakaway friction", "N m", low=0,
+                              needs=_RUBS, folded=True)
+-    pend_w_breakaway = _number(c.FRICTION_PEND["w_breakaway"], "Plant", "Pendulum: breakaway speed", "rad/s", above=0,
++    pend_w_breakaway = number(c.FRICTION_PEND["w_breakaway"], "Plant", "Pendulum: breakaway speed", "rad/s", above=0,
+                                needs=_RUBS, folded=True)
+ 
+     def plant(self):
+@@ -264,13 +179,6 @@ def _torque(cfg):
+     return lambda t: 0.0
+ 
+ 
+-def _output_limits(cfg):
+-    """The NMPC's limits [rad] on the two angles, None for none."""
+-    rad = lambda limit: None if limit is None else np.deg2rad(limit)
+-    return dict(arm=dict(min=rad(cfg.nmpc_theta_min), max=rad(cfg.nmpc_theta_max)),
+-                pendulum=dict(min=rad(cfg.nmpc_alpha_min), max=rad(cfg.nmpc_alpha_max)))
+-
+-
+ def _controller(cfg):
+     gains = {name: getattr(cfg, name) for name in control.GAINS}
+     if cfg.controller == "open-loop":
+@@ -280,18 +188,12 @@ def _controller(cfg):
+     if cfg.controller == "swing-up+PID":
+         return control.swing_up(gains, cfg.swing_k, np.deg2rad(cfg.swing_enter), np.deg2rad(cfg.swing_leave), c.DT,
+                                 _reference(cfg))
+-    return control.nmpc(**c.NMPC | dict(
+-        solver=cfg.nmpc_solver, period=cfg.nmpc_period, substeps=cfg.nmpc_substeps, horizon=cfg.nmpc_horizon,
+-        control_horizon=cfg.nmpc_control_horizon, q_pendulum=cfg.nmpc_q_pendulum, q_arm=cfg.nmpc_q_arm,
+-        q_pendulum_rate=cfg.nmpc_q_pendulum_rate, q_arm_rate=cfg.nmpc_q_arm_rate, r=cfg.nmpc_r,
+-        r_change=cfg.nmpc_r_change, u_min=cfg.nmpc_u_min, u_max=cfg.nmpc_u_max,
+-        rate=dict(on=cfg.nmpc_rate, min=cfg.nmpc_rate_min, max=cfg.nmpc_rate_max), **_output_limits(cfg),
+-        soft=dict(on=cfg.nmpc_soft, linear=cfg.nmpc_soft_linear, quadratic=cfg.nmpc_soft_quadratic),
+-        terminal=dict(weight=cfg.nmpc_terminal_weight, constraint=cfg.nmpc_terminal_set),
+-        disturbance=cfg.nmpc_disturbance and cfg.sees == "EKF" and cfg.ekf_push,
+-        preview=cfg.nmpc_preview),
+-        dt=c.DT, length=cfg.sees == "EKF" and cfg.ekf_length, push_tau=cfg.ekf_push_tau,
+-        reference=_reference(cfg))
++    pushes = cfg.sees == "EKF" and cfg.ekf_push
++    if cfg.nmpc.disturbance and not pushes:
++        raise ValueError("nmpc.disturbance is on, and no disturbance is estimated: that needs sees = EKF and ekf_push on")
++    return nmpc.controller(cfg.nmpc, dt=c.DT, friction_arm=c.EKF["friction_arm"], friction_pend=c.EKF["friction_pend"],
++                           reference=_reference(cfg), length=cfg.sees == "EKF" and cfg.ekf_length,
++                           push_tau=cfg.ekf_push_tau if pushes else None)
+ 
+ 
+ def _estimator(cfg):
+@@ -331,7 +233,7 @@ def run(cfg):
+     numbers = dict(failed_checks=len(failed_checks), residual=residual, motor_work=motor_work[-1],
+                    friction_loss=friction_loss[-1], **_balance_numbers(cfg, t, x, u, d, finite.all()))
+     if cfg.controller == "NMPC":
+-        limits = np.array([list(joint.values()) for joint in _output_limits(cfg).values()], dtype=float)   # None: nan
++        limits = nmpc.limits(cfg.nmpc)
+         if np.isfinite(limits).any():
+             passed = np.fmax(limits[:, 0] - x[:, :2], x[:, :2] - limits[:, 1])
+             numbers |= dict(limit_passed=np.rad2deg(max(0, np.nanmax(passed))))
+@@ -465,9 +367,8 @@ class Record(_Record):
+ 
+         limits = dict(arm=(), pendulum=())
+         if self.config.controller == "NMPC":
+-            sides = {joint: np.rad2deg(np.array(list(limit.values()), dtype=float))     # None: nan
+-                     for joint, limit in _output_limits(self.config).items()}
+-            limits = dict(arm=bound_refs(sides["arm"], THETA), pendulum=bound_refs(sides["pendulum"], ALPHA))
++            arm, pendulum = np.rad2deg(nmpc.limits(self.config.nmpc))
++            limits = dict(arm=bound_refs(arm, THETA), pendulum=bound_refs(pendulum, ALPHA))
+ 
+         def line(name, title, y, quantity, group, at=t, also=(), **more):
+             return Series(name=name, title=title, x=at, x_quantity=TIME, quantity=quantity,
+@@ -483,7 +384,7 @@ class Record(_Record):
+             Series("phase", x[:, 1] - upright, "α from upright [deg]", "α̇ [deg/s]",
+                    ((ALPHA_RATE, x[:, 3]),), title="Phase portrait", group=_STATES),
+             *([line("torque", "Motor torque u", self.u, TORQUE, _INPUTS, at=held,
+-                    refs=bound_refs([self.config.nmpc_u_min, self.config.nmpc_u_max]
++                    refs=bound_refs([self.config.nmpc.u_min, self.config.nmpc.u_max]
+                                     if self.config.controller == "NMPC" else [-c.MAX_TORQUE, c.MAX_TORQUE], TORQUE))]
+               if len(held) else []),                    # a run that blew up in its first sample holds nothing
+             *([line("tap", "Tap torque d", self.d, TAP, _DISTURBANCE, at=held)] if tapped else []),
+diff --git a/config.py b/config.py
+index 9547939..310b77a 100644
+--- a/config.py
++++ b/config.py
+@@ -120,68 +120,6 @@ EKF = dict(friction_arm=dict(viscous=FRICTION_ID["viscous"], coulomb=FRICTION_ID
+            # (3.5% in 40 s, mostly from the encoders' rounding).
+            length=dict(on=False, std=0.3, hold=deg(20)))   # -, rad from upright
+ 
+-# Nonlinear MPC (control.nmpc; its OCP and its solvers, ocp.py; docs/math.md section 10): one law swings up and balances,
+-# with no switching. Every `period` it solves the optimal control problem over the next `horizon` s, predicting with the
+-# EKF's model (identified arm friction), and holds the first torque until its next sample (the plant and the EKF keep DT).
+-# period: 20-40x the closed-loop bandwidth [28], the bandwidth about twice the upright pendulum's unstable pole,
+-# 12.9 rad/s [29], gives 6-12 ms; 5 ms, the fast end, worked on a real Furuta pendulum, whose swing-up failed above
+-# 9 ms [27]. substeps: RK4 steps per period in the prediction. Against a fine-step reference, 1.5 s predictions
+-# along the energy swing-up erred by at most 0.045 deg with 3 steps (a quarter of an encoder count), 0.146 deg
+-# with 2 (83% of a count: too little margin, as the error is not monotone in the step count near the Coulomb
+-# band) (2026-11-08). horizon: published swing-up NMPCs predict about the whole swing-up ([27]: 350 ms ahead for a
+-# 392 ms swing-up); this one swings up in ~0.55 s. Experiments growing from balancing to swing-up (2026-11-08,
+-# FINDINGS.md): 0.25 s balanced but left the arm unsettled, 0.5 s settled it and caught the pendulum from every
+-# start tried, hanging rest included. q_pendulum, q_arm, r, r_change: the cost's weights on the squared pendulum and
+-# arm errors, the squared torque and its squared change per sample, each 1 / (largest acceptable value)^2 (Bryson's
+-# rule [16]) to six digits; the first three are the PID tuner's (TUNE). q_pendulum_rate, q_arm_rate: the weights on the
+-# squared rates, 0 as in the PID tuner's cost; [27] weighs each rate 1/500 of the pendulum's angle. terminal: weight,
+-# beta, times the LQR's cost to go from the last predicted state, 0 for none, as the horizon alone can do [26]; 1, the
+-# LQR's own cost, against 0 settles a 45 deg step of the arm in 0.73 s, not 1.25 s, for up to 1 deg more lean after a 20
+-# mN m tap (2026-12-25, FINDINGS.md); more makes up for the finite reach of the linear model [25]; constraint: that
+-# state must lie where the LQR's law meets the torque's limits. disturbance: predict with the EKF's estimate of the
+-# disturbance, where it makes one, fading as in the EKF; off: the torque gets noisier and some solves of the swing-up
+-# take hundreds of iterations (2026-12-25, FINDINGS.md). control_horizon: only the torques before it are free, the later
+-# ones repeat the last of them [34]; None: the whole horizon. u_min, u_max: the input's limits, inside the cap every
+-# controller shares. rate: limits on the torque's change per sample, off; their values are the change r_change is made
+-# from, only a place to start from. arm, pendulum: the limits of the two angles, None for none. soft: whether they may be
+-# passed, and the weights on the angle past them and on its square; linear is above the hard limits' largest Lagrange
+-# multiplier per period in swing-ups with the arm within +-80, 60, 45 and 30 deg: 4.3e3, 7.4e3, 9.6e4 and 2.4e4 1/rad
+-# (2026-12-25, FINDINGS.md), so the penalty is exact there [15].
+-# preview: predict with the reference's future values, not with the present one held over the horizon; off, as the PID
+-# cannot look ahead either. solver: a name of ocp.SOLVERS. "IPOPT" [14] solves every OCP to convergence, with the exact
+-# Hessian; "RTI" is the real-time iteration [36]: IPOPT for the first OCP only, then one iteration for each. options: the
+-# solvers' own. ipopt_warm: those added from the second OCP on, which starts from the previous solution and its
+-# multipliers; with a small initial barrier parameter IPOPT stays near that start (measured 2026-11-08: about 3
+-# iterations per sample once the swing-up is under way, 10-65 in its first 0.2 s, against 24-88 without). qp: the QP
+-# solver of the real-time iteration, one of CasADi's by its name: HPIPM [37]; a QP solver's own options are under its
+-# name. hpipm's inf stands for "no limit": at CasADi's 1e8, times the smallest multiplier HPIPM keeps, 1e-16, the
+-# complementarity cannot fall below its tolerance 1e-8: 6 of 599 QPs of a swing-up then ran to the iteration limit at
+-# the right answer, and none with 1e6, while no state moved by more than 3 in a step (2026-12-26, FINDINGS.md).
+-NMPC = dict(solver="IPOPT",
+-            options=dict(ipopt=dict(tol=1e-7, max_iter=3000, print_level=0, sb="yes"),
+-                         ipopt_warm=dict(warm_start_init_point="yes", mu_init=1e-8, warm_start_bound_push=1e-9,
+-                                         warm_start_bound_frac=1e-9, warm_start_slack_bound_push=1e-9,
+-                                         warm_start_slack_bound_frac=1e-9, warm_start_mult_bound_push=1e-9),
+-                         qp="hpipm", hpipm=dict(inf=1e6)),
+-            period=0.005,                                   # s, multiple of DT
+-            substeps=3,                                     # RK4 steps per period
+-            horizon=0.5,                                    # s, multiple of period
+-            control_horizon=None,                           # s, multiple of period, at most the horizon
+-            q_pendulum=131.312,                             # 1/rad^2: 1 / (5 deg)^2
+-            q_arm=3.64756,                                  # 1/rad^2: 1 / (30 deg)^2
+-            q_pendulum_rate=0.0, q_arm_rate=0.0,            # s^2/rad^2, 0: no term
+-            r=400.0,                                        # 1/(N m)^2: 1 / (0.05 N m)^2
+-            r_change=1600.0,                                # 1/(N m)^2: 1 / (0.025 N m)^2, the full range in ~10 ms
+-            u_min=-MAX_TORQUE, u_max=MAX_TORQUE,            # N m
+-            rate=dict(on=False, min=-0.025, max=0.025),     # N m per sample
+-            arm=dict(min=None, max=None), pendulum=dict(min=None, max=None),    # rad
+-            soft=dict(on=False, linear=1e5,                 # 1/rad
+-                      quadratic=3282.81),                   # 1/rad^2: 1 / (1 deg)^2
+-            terminal=dict(weight=1.0, constraint=False),
+-            disturbance=False,
+-            friction_arm=EKF["friction_arm"], friction_pend=EKF["friction_pend"],
+-            preview=False)
+-
+ # Friction identification, step 1 (sysid.py): from rest, with no controller, the motor torque steps through
+ # `levels` log-spaced magnitudes per direction, run monotonically from -torque_max to +torque_max as in Quanser's own
+ # test [5], so each step starts near the previous steady state. Each level is held for `wait` s to settle, then the
+diff --git a/control.py b/control.py
+index d17ee33..cd0e603 100644
+--- a/control.py
++++ b/control.py
+@@ -1,14 +1,12 @@
+-"""Controllers, chosen per run (bench.py). Each returns controller(t, x) -> motor torque [N m],
+-called once per sample period. x holds the four states; estimated by the EKF, they are followed by its extra
+-states, if any (estimator.py), which only the NMPC reads. `reference(t)` is the arm angle to hold [rad]."""
+-import time
+-
++"""The controllers without a model to predict with, chosen per run (bench.py); the NMPC is in nmpc.py. Each returns
++controller(t, x) -> motor torque [N m], called once per sample period. x holds the four states; estimated by the EKF,
++they are followed by its extra states, if any (estimator.py), which only the NMPC reads. `reference(t)` is the arm angle
++to hold [rad]."""
+ import casadi as ca
+ import numpy as np
+ 
+ import config as c
+ import model
+-import ocp
+ 
+ GAINS = ("Kp_pendulum", "Ki_pendulum", "Kd_pendulum", "Kp_arm", "Ki_arm", "Kd_arm")   # order of the gain vector
+ 
+@@ -91,58 +89,3 @@ def swing_up(gains, k, enter, leave, dt, reference=lambda t: 0.0):
+         return float(np.clip(-k * (e_up - energy) * direction, -c.MAX_TORQUE, c.MAX_TORQUE))
+ 
+     return controller
+-
+-
+-def nmpc(solver, options, preview, dt, reference=lambda t: 0.0, **settings):
+-    """Nonlinear model predictive control: one law swings the pendulum up and balances it, with no switching.
+-
+-    Every `period` s, a multiple of the loop's sample period dt, it solves the OCP that ocp.problem writes from
+-    `settings` (config.NMPC's, and what the EKF adds), with the solver named `solver` (ocp.SOLVERS) and its `options`,
+-    applies the plan's first torque u_0 and holds it until its next sampling instant. The OCP's parameters are the state
+-    x it sees, the torque it applied before, and the arm's reference over the horizon: reference(t), the present one,
+-    all over it, or with `preview` reference(t + k period). Estimated by the EKF, x may be followed by the disturbance on
+-    the pendulum's joint, its fifth entry, and by the pendulum's length factor, its last (estimator.ekf); the OCP takes
+-    each where its settings ask for it.
+-
+-    An OCP that is not solved is recorded in controller.failures, with its time and the solver's status, and from then
+-    on the controller returns NaN: the run blows up there, and bench.py reports both and keeps the run up to that
+-    moment. controller.solves holds, for every OCP, (time t [s], wall-clock time of the solver [s], the solver's
+-    iterations, the cost of the plan).
+-    """
+-    problem = ocp.problem(**settings)
+-    solve = ocp.SOLVERS[solver][0](problem, options)
+-    period, n = problem.period, problem.n
+-    hold = round(period / dt)
+-    if not np.isclose(hold * dt, period, rtol=1e-12, atol=0):
+-        raise ValueError(f"NMPC: period = {period} s must be a multiple of dt = {dt} s")
+-
+-    u_last = 0.0                        # the torque applied the sample before; the motor is off before the start
+-    calls = 0                           # loop samples so far
+-    failures = []                       # messages of OCPs that were not solved
+-    solves = []                         # (t, wall-clock time, iterations, cost) of every OCP
+-
+-    def controller(t, x):
+-        nonlocal u_last, calls
+-        calls += 1
+-        if (calls - 1) % hold or failures:  # between the NMPC's samples, or after a failed solve: hold
+-            return u_last
+-        values = dict(state=x[:4], previous_input=u_last,
+-                      references=[reference(t + k * period * preview) for k in range(n + 1)])
+-        if "disturbance" in problem.parameters:
+-            values["disturbance"] = x[4]
+-        if "length" in problem.parameters:
+-            values["length"] = x[-1]
+-        p = problem.pack(**values)
+-        began = time.perf_counter()
+-        w, statistics = solve(p)
+-        solves.append((t, time.perf_counter() - began, statistics["iterations"], problem.value(w, p)))
+-        if not statistics["success"]:
+-            failures.append(f"the NMPC's solve at t = {t:.3f} s did not converge ({statistics['status']}); the "
+-                            "controller gives NaN from there")
+-            u_last = np.nan
+-            return u_last
+-        u_last = float(w[problem.at["u"][0, 0]])
+-        return u_last
+-
+-    controller.failures, controller.solves = failures, solves
+-    return controller
+diff --git a/form.py b/form.py
+new file mode 100644
+index 0000000..e830c24
+--- /dev/null
++++ b/form.py
+@@ -0,0 +1,42 @@
++"""How a block declares its settings (RunLab's Settings, built on param): the kinds of setting and what switches one on.
++
++A block's settings are one class of these, beside the code that reads them (nmpc.Settings). The form that the Lab and
++the command line show (bench.Config) holds such a class whole, as a part: its settings are then named
++`<part>.<setting>`.
++"""
++import param
++
++
++def number(default, group, label, unit="", doc="", low=None, above=None, high=None, needs=None, folded=False,
++           optional=False):
++    """A number: at least `low` or more than `above`, at most `high`; it applies while `needs` holds. An `optional` one
++    may be left empty, None. `unit` is the unit the form shows and the value is held in."""
++    return param.Number(default, allow_None=optional, bounds=(above if low is None else low, high),
++                        inclusive_bounds=(above is None, True), label=label, doc=doc,
++                        metadata=dict(group=group, unit=unit, needs=needs, folded=folded))
++
++
++def count(default, group, label, doc="", low=1, needs=None):
++    """A whole number, at least `low`."""
++    return param.Integer(default, bounds=(low, None), label=label, doc=doc, metadata=dict(group=group, needs=needs))
++
++
++def switch(default, group, label, doc="", needs=None, folded=False):
++    return param.Boolean(default, label=label, doc=doc, metadata=dict(group=group, needs=needs, folded=folded))
++
++
++def choice(default, group, label, lines, needs=None):
++    """A choice among the keys of `lines`, each with its line of description."""
++    return param.Selector(default=default, objects=list(lines), label=label,
++                          doc="; ".join(f"{name}: {line}" for name, line in lines.items()),
++                          metadata=dict(group=group, lines=lines, needs=needs))
++
++
++def when(**held):
++    """What a setting needs in order to apply: each named setting of the same class holding one of these values."""
++    return {name: {"in": list(values)} for name, values in held.items()}
++
++
++def part(settings, label, needs=None):
++    """A block's settings, the class `settings`, held whole: shown under `label`, applying while `needs` holds."""
++    return param.ClassSelector(class_=settings, default=settings(), label=label, metadata=dict(group=label, needs=needs))
+diff --git a/nmpc.py b/nmpc.py
+new file mode 100644
+index 0000000..f007201
+--- /dev/null
++++ b/nmpc.py
+@@ -0,0 +1,452 @@
++"""The nonlinear model predictive controller (NMPC): its optimal control problem (OCP), written once, and the controller
++that solves it at each of its sampling instants (docs/math.md, section 10).
++
++    settings --> problem --the OCP--> a solver of solvers.SOLVERS --solve(p)--> controller
++
++`problem` knows no solver, and a solver knows the pendulum only through what `problem` returns. Sources [n] are the
++References in docs/math.md.
++"""
++import time
++from types import SimpleNamespace
++
++import casadi as ca
++import numpy as np
++from scipy.linalg import block_diag, solve_discrete_are
++
++from runlab import Settings as _Settings
++
++import config as c
++import model
++import solvers
++from form import choice, count, number, switch, when
++
++
++class Settings(_Settings):
++    """The NMPC's settings. Each is declared here, once, and read by its name where it is used (`problem`, `controller`).
++    The form (bench.Config) holds the class whole as its part `nmpc`: the setting `horizon` is `nmpc.horizon` there. The
++    limits of the angles are in degrees, as the form shows them; `limits` gives them in radians."""
++
++    # "IPOPT" [14] solves every OCP to convergence, with the exact Hessian; "RTI" is the real-time iteration [36]: IPOPT
++    # for the first OCP only, then one iteration for each. The solvers' own options are solvers.OPTIONS.
++    solver = choice("IPOPT", "Solver", "Solver", {name: line for name, (_, line) in solvers.SOLVERS.items()})
++
++    # period: 20-40x the closed-loop bandwidth [28], the bandwidth about twice the upright pendulum's unstable pole,
++    # 12.9 rad/s [29], gives 6-12 ms; 5 ms, the fast end, worked on a real Furuta pendulum, whose swing-up failed above
++    # 9 ms [27]. The plant and the EKF keep config.DT.
++    period = number(0.005, "Horizon", "Sample time", "s", "Between solves; a multiple of 1 ms.", above=0)
++    # RK4 steps per period in the prediction. Against a fine-step reference, 1.5 s predictions along the energy swing-up
++    # erred by at most 0.045 deg with 3 steps (a quarter of an encoder count), 0.146 deg with 2 (83% of a count: too
++    # little margin, as the error is not monotone in the step count near the Coulomb band) (2026-11-08).
++    substeps = count(3, "Horizon", "Integration steps per sample")
++    # Published swing-up NMPCs predict about the whole swing-up ([27]: 350 ms ahead for a 392 ms swing-up); this one
++    # swings up in ~0.55 s. Experiments growing from balancing to swing-up (2026-11-08, FINDINGS.md): 0.25 s balanced
++    # but left the arm unsettled, 0.5 s settled it and caught the pendulum from every start tried, hanging rest included.
++    horizon = number(0.5, "Horizon", "Prediction horizon", "s", "A multiple of the sample time.", above=0)
++    # Only the torques before it are free, the later ones repeat the last of them [34]; empty: the whole horizon.
++    control_horizon = number(None, "Horizon", "Control horizon", "s",
++                             "The torque is held after it; empty: the whole prediction horizon. A new one compiles the "
++                             "solver again.", above=0, optional=True)
++
++    # The cost's weights on the squared pendulum and arm errors, the squared torque and its squared change per sample,
++    # each 1 / (largest acceptable value)^2 (Bryson's rule [16]) to six digits; the first three are the PID tuner's
++    # (config.TUNE): 1 / (5 deg)^2, 1 / (30 deg)^2, 1 / (0.05 N m)^2, and 1 / (0.025 N m)^2, the full range in ~10 ms.
++    q_pendulum = number(131.312, "Cost", "Weight Q_α, pendulum angle", "1/rad²",
++                        "Times 2(1 + cos α): near upright, the squared error. A new weight compiles the solver again.",
++                        low=0)
++    q_arm = number(3.64756, "Cost", "Weight Q_θ, arm angle", "1/rad²", "Times 2(1 − cos θ): near 0, the squared angle.",
++                   low=0)
++    # The weights on the squared rates, 0 as in the PID tuner's cost; [27] weighs each rate 1/500 of the pendulum's angle.
++    q_pendulum_rate = number(0.0, "Cost", "Weight Q_α̇, pendulum rate", "s²/rad²", "Times α̇².", low=0)
++    q_arm_rate = number(0.0, "Cost", "Weight Q_θ̇, arm rate", "s²/rad²", "Times θ̇².", low=0)
++    r = number(400.0, "Cost", "Weight R, torque", "1/(N m)²", "Times u².", low=0)
++    r_change = number(1600.0, "Cost", "Weight RΔ, torque change", "1/(N m)²",
++                      "Times the squared change of u from the sample before.", low=0)
++    # beta, times the LQR's cost to go from the last predicted state, 0 for none, as the horizon alone can do [26]; 1,
++    # the LQR's own cost, against 0 settles a 45 deg step of the arm in 0.73 s, not 1.25 s, for up to 1 deg more lean
++    # after a 20 mN m tap (2026-12-25, FINDINGS.md); more makes up for the finite reach of the linear model [25].
++    terminal_weight = number(1.0, "Cost", "Weight β, terminal cost", "",
++                             "Times the LQR's cost to go from the last predicted state; 0: none. A new weight compiles "
++                             "the solver again.", low=0)
++
++    # The input's limits, inside the cap every controller shares (config.MAX_TORQUE).
++    u_min = number(-c.MAX_TORQUE, "Constraints", "Input min", "N m", low=-c.MAX_TORQUE, high=0)
++    u_max = number(c.MAX_TORQUE, "Constraints", "Input max", "N m", low=0, high=c.MAX_TORQUE)
++    # Limits on the torque's change per sample, off; their values are the change r_change is made from, only a place to
++    # start from.
++    rate = switch(False, "Constraints", "Limit the input rate", "Switching it compiles the solver again.")
++    rate_min = number(-0.025, "Constraints", "Input rate min", "N m/sample", high=0, needs=when(rate=[True]))
++    rate_max = number(0.025, "Constraints", "Input rate max", "N m/sample", low=0, needs=when(rate=[True]))
++    # The limits of the two angles, empty for none.
++    theta_min = number(None, "Constraints", "Arm angle min", "deg", "Empty: no limit. Turns count.", optional=True)
++    theta_max = number(None, "Constraints", "Arm angle max", "deg", "Empty: no limit. Turns count.", optional=True)
++    alpha_min = number(None, "Constraints", "Pendulum angle min", "deg",
++                       "Empty: no limit. Turns count: upright is 180, -180, 540 ...", optional=True)
++    alpha_max = number(None, "Constraints", "Pendulum angle max", "deg",
++                       "Empty: no limit. Turns count: upright is 180, -180, 540 ...", optional=True)
++    # Whether the angles' limits may be passed, and the weights on the angle past them and on its square, 1 / (1 deg)^2;
++    # linear is above the hard limits' largest Lagrange multiplier per period in swing-ups with the arm within +-80, 60,
++    # 45 and 30 deg: 4.3e3, 7.4e3, 9.6e4 and 2.4e4 1/rad (2026-12-25, FINDINGS.md), so the penalty is exact there [15].
++    soft = switch(False, "Constraints", "Soften the angle limits",
++                  "They may be passed, at a price. Switching it compiles the solver again.")
++    soft_linear = number(1e5, "Constraints", "Weight ρ1, limit passed", "1/rad",
++                         "Times the angle past a limit. A new weight compiles the solver again.", low=0,
++                         needs=when(soft=[True]))
++    soft_quadratic = number(3282.81, "Constraints", "Weight ρ2, limit passed squared", "1/rad²",
++                            "Times its square. A new weight compiles the solver again.", low=0, needs=when(soft=[True]))
++    # The last predicted state must lie where the LQR's law meets the torque's limits.
++    terminal_set = switch(False, "Constraints", "Terminal constraint",
++                          "The last predicted state must lie where the LQR law meets the torque's limits. Switching it "
++                          "compiles the solver again.")
++
++    # Predict with the reference's future values, not with the present one held over the horizon; off, as the PID
++    # cannot look ahead either.
++    preview = switch(False, "Prediction", "Preview the reference",
++                     "Predict with its future values; off: with the present one.")
++    # Predict with the estimator's estimate of the disturbance, fading as the estimator expects; off: the torque gets
++    # noisier and some solves of the swing-up take hundreds of iterations (2026-12-25, FINDINGS.md). It needs an
++    # estimator that estimates one: where the blocks are put together (bench.py) refuses it otherwise.
++    disturbance = switch(False, "Prediction", "Predict with the estimated disturbance",
++                         "The EKF's, fading with its time constant. Switching it compiles the solver again.")
++
++
++def limits(s):
++    """The limits of the settings `s` on the two angles [rad], (2, 2): a row for theta and one for alpha, (min, max);
++    NaN for none."""
++    return np.deg2rad(np.array([[s.theta_min, s.theta_max], [s.alpha_min, s.alpha_max]], dtype=float))
++
++
++def problem(s, *, friction_arm, friction_pend, length=False, push_tau=None):
++    """The OCP that the NMPC solves at each of its sampling instants, from the state x it is given and the torque u_prev
++    applied over the sampling time before. Every name below without a source is a setting of `s` (Settings):
++
++        minimize over u_0 .. u_{N-1}:   period sum_{k=0}^{N-1} l(x_k, u_k, u_k - u_{k-1}) + beta V_f(x_N, u_{N-1}),
++        l = q_pendulum 2 (1 + cos alpha) + q_arm 2 (1 - cos(theta - theta_ref,k)) + q_pendulum_rate alpha_dot^2
++            + q_arm_rate theta_dot^2 + r u^2 + r_change (u_k - u_{k-1})^2,
++        subject to x_0 = x,  u_{-1} = u_prev,  x_{k+1} = F(x_k, u_k),  u_min <= u_k <= u_max,
++                   u_k = u_{Nc-1} for k >= Nc,
++                   rate_min <= u_k - u_{k-1} <= rate_max for k < Nc, with `rate` only,
++                   theta_min <= theta_k <= theta_max,  alpha_min <= alpha_k <= alpha_max for k >= 1,
++                   V_f(x_N, u_{N-1}) <= c, with terminal_set only.
++
++    N = horizon / period; Nc = control_horizon / period, or N where control_horizon is None. F is `substeps` RK4 steps
++    over one period with u held, of the model with the friction laws friction_arm and friction_pend. The weights on the
++    angles are in 1/rad^2, on the rates in s^2/rad^2, r and r_change in 1/(N m)^2; a weight of 0 leaves its term out. Near
++    upright 2 (1 + cos alpha) ~ (alpha - pi)^2 and 2 (1 - cos(theta - theta_ref)) ~ (theta - theta_ref)^2, while the
++    terms stay periodic: a whole turn of either angle counts as none. A limit of None is none; the angles count their
++    turns from the start. The limits of the torque and of its rate must hold 0 between them: repeating u_prev then meets
++    both, so they never leave the OCP without a solution; the limits of the angles and the terminal constraint can.
++    With `soft` each limited angle may pass its limits by a slack e_k >= 0, at the cost
++    period sum_{k=1}^{N} (soft_linear e_k + soft_quadratic e_k^2) [25, sec. 1.2]. beta = terminal_weight; V_f is
++    the LQR's cost to go at the upright and c the level on which its law meets the limits (_terminal).
++    With `length`, F takes the pendulum's length factor (model.dynamics), a parameter held over the horizon. With
++    `disturbance`, F takes a torque on the pendulum's joint that fades from the parameter d as the EKF expects it to
++    (estimator.ekf), d exp(-t / push_tau) at t s after the sampling instant, held over each RK4 step at its value
++    halfway through; push_tau [s] is the EKF's.
++
++    Multiple shooting [24], written stage after stage: the state of stage k is (theta, alpha, theta_dot, alpha_dot,
++    u_{k-1}), so that the torque's change stays inside one stage, the form a structured QP solver takes [37]. Returns
++    the OCP, with nothing of a solver in it:
++      w, p              the unknowns and the parameters (CasADi MX); w holds each stage's x_k, u_k (k < Nc), e_k (k >= 1);
++      at, rows          where each kind of unknown, and of constraint, sits: {kind: indices, a row per stage with it};
++      parameters, pack  where each parameter sits in p, {name: slice}; pack(name=value, ...) -> p;
++      y, W, q           the cost as a sum of squares, y' W y / 2 + q' w [36, sec. 2.2]; value(w, p) -> the cost;
++      g, g_low, g_high  the constraints g_low <= g(w, p) <= g_high, each stage's dynamics, then its limits;
++      bounds(p)         -> (low, high), the limits low <= w <= high, x_0 and u_{-1} given by p;
++      guess(p)          -> the first initial guess of w; shifted(v, places) -> v one sampling time on;
++      stages            the sizes of every stage, for a solver that uses them: N, nx, nu, ng;
++      period, n         the sampling time [s] and N; P, the matrix of V_f (5, 5), or None without one.
++    """
++    period, substeps = s.period, s.substeps
++    n = round(s.horizon / period)
++    if not np.isclose(n * period, s.horizon, rtol=1e-12, atol=0):
++        raise ValueError(f"NMPC: horizon = {s.horizon} s must be a multiple of period = {period} s")
++    free = n if s.control_horizon is None else round(s.control_horizon / period)    # Nc, the torques it chooses
++    if s.control_horizon is not None and not (1 <= free <= n and np.isclose(free * period, s.control_horizon,
++                                                                            rtol=1e-12, atol=0)):
++        raise ValueError(f"NMPC: control_horizon = {s.control_horizon} s must be a multiple of period = {period} s, "
++                         f"from one period to horizon = {s.horizon} s")
++    if not -c.MAX_TORQUE <= s.u_min <= 0 <= s.u_max <= c.MAX_TORQUE:
++        raise ValueError(f"NMPC: u_min = {s.u_min} N m and u_max = {s.u_max} N m must hold 0 between them, inside "
++                         f"+-{c.MAX_TORQUE} N m, the cap of every controller")
++    if s.rate and not s.rate_min <= 0 <= s.rate_max:
++        raise ValueError(f"NMPC: the rate limits {s.rate_min} and {s.rate_max} N m must hold 0 between them")
++    if s.disturbance and push_tau is None:
++        raise ValueError("NMPC: `disturbance` is on and no time constant of an estimated disturbance was given")
++    held = limits(s)
++    lowest, highest = np.where(np.isnan(held), [-np.inf, np.inf], held).T           # of theta and alpha
++    if not np.all(lowest < highest):
++        raise ValueError(f"NMPC: an output's lower limit must be below its upper one, not {held.tolist()} rad")
++    loose = [i for i in range(2) if s.soft and np.any(np.isfinite(held[i]))]        # the outputs with slacks
++
++    stage = np.arange(n + 1)
++    unknowns = dict(x=np.full(n + 1, 5), u=1 * (stage < free), e=len(loose) * (stage > 0))
++    at, size = _places(unknowns)
++    names = dict(state=4, previous_input=1, references=n + 1) | {
++        name: 1 for name, there in (("length", length), ("disturbance", s.disturbance)) if there}
++    ends = np.cumsum(list(names.values()))
++    parameters = {name: slice(int(end) - count, int(end)) for (name, count), end in zip(names.items(), ends)}
++    w, p = ca.MX.sym("w", size), ca.MX.sym("p", int(ends[-1]))
++    given = {name: p[where] for name, where in parameters.items()}
++    X, chosen, slack = (_picked(w, at[kind]) for kind in unknowns)                   # a column per stage
++    U = ca.horzcat(chosen, X[4, free:n])                                            # u_0 .. u_{N-1}, held from Nc on
++    refs = given["references"].T
++
++    F, more = _over_a_period(period, substeps, friction_arm, friction_pend, length, s.disturbance), []
++    if s.disturbance:               # what is left of it halfway through each RK4 step, a column per stage
++        fading = np.exp(-(np.arange(substeps * n) + 0.5) * period / substeps / push_tau)
++        more.append(given["disturbance"] * ca.DM(fading.reshape(n, substeps).T))
++    if length:
++        more.append(ca.repmat(given["length"], 1, n))
++    reached = ca.vertcat(F.map(n)(X[:4, :n], U, *more), U)                           # x_1 .. x_N as the model gives them
++
++    # The cost, once: every solver and the LQR behind V_f take it from here.
++    y_stage, W_stage = _stage_cost(s)
++    y, W, q = [ca.vec(y_stage.map(n)(X[:, :n], U, refs[:n]))], [ca.diag(ca.DM(np.tile(W_stage, n)))], np.zeros(size)
++    P, level = None, np.inf
++    if s.terminal_weight or s.terminal_set:
++        P, level = _terminal(s, friction_arm, friction_pend, y_stage, W_stage)
++        s_end, V = _cost_to_go(P)
++        ending = s_end(X[:, n], refs[n])                                            # V_f = ending' V ending
++        if s.terminal_weight:
++            y.append(ending)
++            W.append(ca.DM(2 * s.terminal_weight * V))
++    if loose:
++        y.append(ca.vec(slack))
++        W.append(ca.diag(ca.DM(np.full(slack.numel(), 2 * period * s.soft_quadratic))))
++        q[at["e"]] = period * s.soft_linear
++    y, W = ca.vertcat(*y), ca.diagcat(*W)
++    cost = ca.bilin(W, y, y) / 2 + ca.dot(ca.sparsify(ca.DM(q)), w)
++
++    # The constraints, each once with its limits: kind: (the stages with it, a column for each of them, low, high).
++    constraints = dict(dynamics=(stage < n, X[:, 1:] - reached, 0.0, 0.0))
++    if s.rate:
++        constraints["rate"] = (stage < free, chosen - X[4, :free], s.rate_min, s.rate_max)
++    if loose:
++        none = np.full(len(loose), np.inf)
++        constraints["soft"] = (stage > 0, ca.vertcat(X[loose, 1:] + slack, X[loose, 1:] - slack),
++                               np.r_[lowest[loose], -none], np.r_[none, highest[loose]])
++    if s.terminal_set:
++        constraints["terminal"] = (stage == n, ca.bilin(ca.DM(V), ending, ending), -np.inf, level)
++    counts = {kind: there * expression.shape[0] for kind, (there, expression, _, _) in constraints.items()}
++    rows, m = _places(counts)
++    written = np.concatenate([rows[kind].ravel() for kind in constraints])          # where each row written here goes
++    g = ca.vertcat(*(ca.vec(expression) for _, expression, _, _ in constraints.values()))[np.argsort(written).tolist()]
++    g_low, g_high = np.empty(m), np.empty(m)
++    for kind, (_, _, low, high) in constraints.items():
++        g_low[rows[kind]], g_high[rows[kind]] = low, high
++
++    low, high = np.full(size, -np.inf), np.full(size, np.inf)
++    low[at["u"]], high[at["u"]] = s.u_min, s.u_max
++    low[at["e"]] = 0.0
++    if not loose:                       # hard limits bound the states themselves; x_0 is given, so it has none
++        low[at["x"][1:, :2]], high[at["x"][1:, :2]] = lowest, highest
++
++    def pack(**values):
++        if set(values) != set(parameters):
++            raise ValueError(f"NMPC: the OCP's parameters are {sorted(parameters)}, not {sorted(values)}")
++        packed = np.empty(p.numel())
++        for name, where in parameters.items():
++            packed[where] = np.reshape(values[name], where.stop - where.start)
++        return packed
++
++    def bounds(p):
++        lower, upper = low.copy(), high.copy()
++        lower[at["x"][0]] = upper[at["x"][0]] = np.r_[p[parameters["state"]], p[parameters["previous_input"]]]
++        return lower, upper
++
++    def guess(p):
++        """The states on a straight line from x to the nearest upright at rest, the arm at its last reference, both
++        inside their limits where a turn more or less allows it; the torques 0 [30]. It picks the swing's direction: at
++        the stable equilibrium the cost is flat by symmetry."""
++        x, last = p[parameters["state"]], p[parameters["references"]][-1]
++        aims = [_aim(*of) for of in zip(x[:2], (last, np.pi), lowest, highest, strict=True)]
++        line, first = np.linspace(x, [*aims, 0.0, 0.0], n + 1), np.zeros(size)
++        first[at["x"][:, :4]], first[at["x"][0, 4]] = line, p[parameters["previous_input"]][0]
++        if loose:                           # the slacks: how far the line passes the limits
++            first[at["e"]] = np.maximum(0, np.maximum(lowest - line[1:, :2], line[1:, :2] - highest))[:, loose]
++        return first
++
++    def shifted(v, places):
++        moved = np.array(v, dtype=float)
++        for where in places.values():       # each kind's entries take the next stage's; the last stage's stay
++            moved[where[:-1]] = v[where[1:]]
++        return moved
++
++    value = ca.Function("value", [w, p], [cost])
++    limited = sum(count for kind, count in counts.items() if kind != "dynamics")
++    return SimpleNamespace(
++        w=w, p=p, at=at, rows=rows, parameters=parameters, pack=pack, y=y, W=W, q=ca.DM(q), cost=cost,
++        value=lambda w, p: float(value(w, p)), g=g, g_low=g_low, g_high=g_high, bounds=bounds, guess=guess,
++        shifted=shifted, period=period, n=n, P=P,
++        stages=dict(N=n, nx=unknowns["x"].tolist(), nu=(unknowns["u"] + unknowns["e"]).tolist(),
++                    ng=np.broadcast_to(limited, n + 1).tolist()))
++
++
++def _places(sizes):
++    """Where each kind of entry sits in a vector written stage after stage, the kinds in this order within a stage:
++    {kind: indices, a row per stage that has it} and the vector's length, from {kind: its size in each stage}. A kind
++    has one size in every stage that has it."""
++    table = np.array(list(sizes.values()))                                          # (kinds, stages)
++    starts = (np.cumsum(table.T) - table.T.ravel()).reshape(table.T.shape).T
++    return {kind: np.array([start + np.arange(count) for start, count in zip(starts[i], table[i]) if count],
++                           dtype=int).reshape(np.count_nonzero(table[i]), table[i].max())
++            for i, kind in enumerate(sizes)}, int(table.sum())
++
++
++def _picked(w, where):
++    """The entries of w at `where` (stages, size), a column per stage."""
++    stages, count = where.shape
++    return ca.reshape(w[where.ravel().tolist()], count, stages) if where.size else ca.MX(count, stages)
++
++
++def _stage_cost(s):
++    """The stage's cost period l as half a weighted sum of squares, y' diag(W) y / 2: the CasADi function
++    y(x, u, theta_ref) of the stage's state x = (theta, alpha, theta_dot, alpha_dot, u_prev) and torque u, and W.
++    2 (1 - cos a) = sin(a)^2 + (1 - cos a)^2, so each periodic term is two squares. One line per term (weight,
++    what is squared); a weight of 0 leaves its term out."""
++    x, u, ref = ca.SX.sym("x", 5), ca.SX.sym("u"), ca.SX.sym("theta_ref")
++    off = x[0] - ref
++    terms = [(s.q_arm, ca.sin(off)), (s.q_arm, 1 - ca.cos(off)),
++             (s.q_pendulum, ca.sin(x[1])), (s.q_pendulum, 1 + ca.cos(x[1])),
++             (s.q_arm_rate, x[2]),
++             (s.q_pendulum_rate, x[3]),
++             (s.r, u),
++             (s.r_change, u - x[4])]
++    kept = [term for term in terms if term[0]]
++    return (ca.Function("y", [x, u, ref], [ca.vertcat(*(squared for _, squared in kept))]),
++            2 * s.period * np.array([weight for weight, _ in kept]))
++
++
++def _over_a_period(period, substeps, friction_arm, friction_pend, length=False, disturbance=False):
++    """CasADi function F(x, u) -> x one period later, u held: `substeps` RK4 steps of the model with these friction
++    laws. With `disturbance` it takes d too, the torque on the pendulum's joint in each of these steps; with `length`, s
++    last.
++
++    It calls one RK4 step `substeps` times rather than unrolling them into one expression: the same arithmetic, but
++    the compiled derivatives stay small (unrolled, the exact Hessian's C code exhausted the compiler's memory).
++    """
++    f, P = model.dynamics(True, friction_arm, friction_pend, length)
++    step = model.rk4_step(f, P, period / substeps, 1, length)
++    xs, us, ss = ca.SX.sym("x", 4), ca.SX.sym("u"), [ca.SX.sym("s")] * length   # [] without `length`
++    ds = [ca.SX.sym("d")] * disturbance                                         # [] without `disturbance`
++    rk4 = ca.Function("rk4", [xs, us, *ds, *ss], [step(xs, us, *(ds or [0]), *ss)[0]])
++    xm, um, sm = ca.MX.sym("x", 4), ca.MX.sym("u"), [ca.MX.sym("s")] * length
++    dm = [ca.MX.sym("d", substeps)] * disturbance
++    x_end = xm
++    for j in range(substeps):
++        x_end = rk4(x_end, um, *(d[j] for d in dm), *sm)
++    return ca.Function("F", [xm, um, *dm, *sm], [x_end])
++
++
++def _terminal(s, friction_arm, friction_pend, y, W):
++    """P of the terminal cost and, with terminal_set, the level c of the terminal set {V_f <= c} [25, sec. 2.5.5].
++
++    The LQR at the upright, on z = (theta - theta_ref, alpha - pi, theta_dot, alpha_dot, u_prev), the stage's state:
++        z+ = A z + B u,  cost sum_k (z' Q z + 2 z' S u + R u^2).
++    A and B are the derivatives of the stage's model, with the friction laws' viscous parts only: the smoothed Coulomb
++    torque has its steep slope only within about 0.01 rad/s. Q, S and R are half the second derivatives of the stage's
++    cost (_stage_cost's y and W), so they follow it term by term. z' P z is the cost to go and u = -K z the law. An entry
++    of z that the cost does not weigh and that moves no other entry is left out of z, and P is 0 there: theta -
++    theta_ref without q_arm, u_prev without r_change. c is the largest level on which that law meets the torque's limits,
++    and with `rate` its change's: |a z| <= b on {z' P z <= c} if and only if c <= b^2 / (a P^-1 a').
++    """
++    viscous = [law | dict(coulomb=0.0, breakaway=0.0) for law in (friction_arm, friction_pend)]
++    F = _over_a_period(s.period, s.substeps, *viscous)
++    x, u = ca.MX.sym("x", 5), ca.MX.sym("u")
++    both, squared = ca.vertcat(x, u), y(x, u, 0.0)
++    at_upright = ca.Function("at_upright", [x, u], [ca.jacobian(ca.vertcat(F(x[:4], u), u), both),
++                                                    ca.hessian(ca.dot(squared, ca.DM(W) * squared) / 2, both)[0]])
++    slopes, curvature = (np.asarray(out) for out in at_upright([0.0, np.pi, 0.0, 0.0, 0.0], 0.0))
++    A, B = slopes[:, :5], slopes[:, 5:]
++    Q, S, R = curvature[:5, :5] / 2, curvature[:5, 5:] / 2, curvature[5:, 5:] / 2
++    seen = [i for i in range(5) if Q[i].any() or S[i].any() or np.delete(A[:, i], i).any()]
++    P, part = np.zeros((5, 5)), np.ix_(seen, seen)
++    P[part] = solve_discrete_are(A[part], B[seen], Q[part], R, s=S[seen])
++    if not s.terminal_set:
++        return P, np.inf
++    last = np.eye(5)[4:]                                        # picks u_prev
++    K = np.linalg.solve(R + B.T @ P @ B, B.T @ P @ A + S.T)
++    met = [(K, min(-s.u_min, s.u_max))] + [(K + last, min(-s.rate_min, s.rate_max))] * s.rate
++    if not all(b > 0 for _, b in met):
++        raise ValueError("NMPC: the terminal constraint needs limits of the torque, and of its rate where they are on, "
++                         f"on both sides of 0, not u_min = {s.u_min}, u_max = {s.u_max} N m, rate_min = {s.rate_min}, "
++                         f"rate_max = {s.rate_max} N m")
++    if s.rate and 4 not in seen:
++        raise ValueError("NMPC: the terminal constraint with rate limits needs r_change > 0: without it V_f does not "
++                         "bound the torque applied before, so no level of it keeps the rate limits")
++    root = np.linalg.cholesky(P[part])                          # a P^-1 a' = |root^-1 a'|^2
++    return P, min((b / np.linalg.norm(np.linalg.solve(root, a[0, seen])))**2 for a, b in met)
++
++
++def _cost_to_go(P):
++    """V_f = s' V s as a sum of squares: the CasADi function s(x, theta_ref) of the last stage's state x = (theta,
++    alpha, theta_dot, alpha_dot, u_prev), and V (7, 7). s = (sin(theta - theta_ref), -sin(alpha), theta_dot, alpha_dot,
++    u_prev, 1 - cos(theta - theta_ref), 1 + cos(alpha)) and V = diag(P, P_11, P_22): z' P z (_terminal) to second
++    order, periodic in both angles, and without the sines' second zero half a turn away (docs/math.md, section 10)."""
++    x, ref = ca.SX.sym("x", 5), ca.SX.sym("theta_ref")
++    off = x[0] - ref
++    s = ca.vertcat(ca.sin(off), -ca.sin(x[1]), x[2:], 1 - ca.cos(off), 1 + ca.cos(x[1]))
++    return ca.Function("s", [x, ref], [s]), block_diag(P, P[0, 0], P[1, 1])
++
++
++def _aim(angle, target, lowest, highest):
++    """`target`, give or take whole turns: the one nearest to `angle` inside the limits, or the nearest if none is."""
++    nearest = angle + ((target - angle + np.pi) % (2 * np.pi) - np.pi)
++    turns = sorted((nearest + 2 * np.pi * k for k in (0, -1, 1, -2, 2)), key=lambda a: abs(a - angle))
++    return next((a for a in turns if lowest <= a <= highest), nearest)
++
++
++def controller(s, *, dt, friction_arm, friction_pend, reference=lambda t: 0.0, options=solvers.OPTIONS, length=False,
++               push_tau=None):
++    """Nonlinear model predictive control: one law swings the pendulum up and balances it, with no switching.
++
++    Every `period` s, a multiple of the loop's sample period dt, it solves the OCP that `problem` writes from the
++    settings `s` (Settings) and what the estimator adds, with the solver named `solver` (solvers.SOLVERS) and its `options`,
++    applies the plan's first torque u_0 and holds it until its next sampling instant. The OCP's parameters are the state
++    x it sees, the torque it applied before, and the arm's reference over the horizon: reference(t), the present one,
++    all over it, or with `preview` reference(t + k period). Estimated by the EKF, x may be followed by the disturbance on
++    the pendulum's joint, its fifth entry, and by the pendulum's length factor, its last (estimator.ekf); the OCP takes
++    each where its settings ask for it.
++
++    An OCP that is not solved is recorded in controller.failures, with its time and the solver's status, and from then
++    on the controller returns NaN: the run blows up there, and bench.py reports both and keeps the run up to that
++    moment. controller.solves holds, for every OCP, (time t [s], wall-clock time of the solver [s], the solver's
++    iterations, the cost of the plan).
++    """
++    ocp = problem(s, friction_arm=friction_arm, friction_pend=friction_pend, length=length, push_tau=push_tau)
++    solve = solvers.SOLVERS[s.solver][0](ocp, options)
++    period, n = ocp.period, ocp.n
++    hold = round(period / dt)
++    if not np.isclose(hold * dt, period, rtol=1e-12, atol=0):
++        raise ValueError(f"NMPC: period = {period} s must be a multiple of dt = {dt} s")
++
++    u_last = 0.0                        # the torque applied the sample before; the motor is off before the start
++    calls = 0                           # loop samples so far
++    failures = []                       # messages of OCPs that were not solved
++    solves = []                         # (t, wall-clock time, iterations, cost) of every OCP
++
++    def law(t, x):
++        nonlocal u_last, calls
++        calls += 1
++        if (calls - 1) % hold or failures:  # between the NMPC's samples, or after a failed solve: hold
++            return u_last
++        values = dict(state=x[:4], previous_input=u_last,
++                      references=[reference(t + k * period * s.preview) for k in range(n + 1)])
++        if "disturbance" in ocp.parameters:
++            values["disturbance"] = x[4]
++        if "length" in ocp.parameters:
++            values["length"] = x[-1]
++        p = ocp.pack(**values)
++        began = time.perf_counter()
++        w, statistics = solve(p)
++        solves.append((t, time.perf_counter() - began, statistics["iterations"], ocp.value(w, p)))
++        if not statistics["success"]:
++            failures.append(f"the NMPC's solve at t = {t:.3f} s did not converge ({statistics['status']}); the "
++                            "controller gives NaN from there")
++            u_last = np.nan
++            return u_last
++        u_last = float(w[ocp.at["u"][0, 0]])
++        return u_last
++
++    law.failures, law.solves = failures, solves
++    return law
+diff --git a/ocp.py b/ocp.py
+deleted file mode 100644
+index 7420421..0000000
+--- a/ocp.py
++++ /dev/null
+@@ -1,421 +0,0 @@
+-"""The NMPC's optimal control problem (OCP), written once, and the solvers that take it (docs/math.md, section 10).
+-
+-    config.NMPC --settings--> problem --the OCP--> a solver of SOLVERS --solve(p)--> control.nmpc
+-
+-`problem` knows no solver, and a solver knows the pendulum only through what `problem` returns. Sources [n] are the
+-References in docs/math.md.
+-"""
+-import fcntl
+-import hashlib
+-import subprocess
+-import tempfile
+-from pathlib import Path
+-from types import SimpleNamespace
+-
+-import casadi as ca
+-import numpy as np
+-from scipy.linalg import block_diag, solve_discrete_are
+-
+-import config as c
+-import model
+-
+-
+-def problem(*, period, substeps, horizon, control_horizon, q_pendulum, q_arm, q_pendulum_rate, q_arm_rate, r, r_change,
+-            u_min, u_max, rate, arm, pendulum, soft, terminal, disturbance, friction_arm, friction_pend, length=False,
+-            push_tau=None):
+-    """The OCP that the NMPC solves at each of its sampling instants, from the state x it is given and the torque u_prev
+-    applied over the sampling time before:
+-
+-        minimize over u_0 .. u_{N-1}:   period sum_{k=0}^{N-1} l(x_k, u_k, u_k - u_{k-1}) + beta V_f(x_N, u_{N-1}),
+-        l = q_pendulum 2 (1 + cos alpha) + q_arm 2 (1 - cos(theta - theta_ref,k)) + q_pendulum_rate alpha_dot^2
+-            + q_arm_rate theta_dot^2 + r u^2 + r_change (u_k - u_{k-1})^2,
+-        subject to x_0 = x,  u_{-1} = u_prev,  x_{k+1} = F(x_k, u_k),  u_min <= u_k <= u_max,
+-                   u_k = u_{Nc-1} for k >= Nc,
+-                   rate["min"] <= u_k - u_{k-1} <= rate["max"] for k < Nc, with rate["on"] only,
+-                   arm["min"] <= theta_k <= arm["max"],  pendulum["min"] <= alpha_k <= pendulum["max"] for k >= 1,
+-                   V_f(x_N, u_{N-1}) <= c, with terminal["constraint"] only.
+-
+-    N = horizon / period; Nc = control_horizon / period, or N where control_horizon is None. F is `substeps` RK4 steps
+-    over one period with u held, of the model with the friction laws friction_arm and friction_pend. The weights on the
+-    angles are in 1/rad^2, on the rates in s^2/rad^2, r and r_change in 1/(N m)^2; a weight of 0 leaves its term out. Near
+-    upright 2 (1 + cos alpha) ~ (alpha - pi)^2 and 2 (1 - cos(theta - theta_ref)) ~ (theta - theta_ref)^2, while the
+-    terms stay periodic: a whole turn of either angle counts as none. A limit of None is none; the angles count their
+-    turns from the start. The limits of the torque and of its rate must hold 0 between them: repeating u_prev then meets
+-    both, so they never leave the OCP without a solution; the limits of the angles and the terminal constraint can.
+-    With soft["on"] each limited angle may pass its limits by a slack e_k >= 0, at the cost
+-    period sum_{k=1}^{N} (soft["linear"] e_k + soft["quadratic"] e_k^2) [25, sec. 1.2]. beta = terminal["weight"]; V_f is
+-    the LQR's cost to go at the upright and c the level on which its law meets the limits (_terminal).
+-    With `length`, F takes the pendulum's length factor s (model.dynamics), a parameter held over the horizon. With
+-    `disturbance`, F takes a torque on the pendulum's joint that fades from the parameter d as the EKF expects it to
+-    (estimator.ekf), d exp(-t / push_tau) at t s after the sampling instant, held over each RK4 step at its value
+-    halfway through.
+-
+-    Multiple shooting [24], written stage after stage: the state of stage k is (theta, alpha, theta_dot, alpha_dot,
+-    u_{k-1}), so that the torque's change stays inside one stage, the form a structured QP solver takes [37]. Returns
+-    the OCP, with nothing of a solver in it:
+-      w, p              the unknowns and the parameters (CasADi MX); w holds each stage's x_k, u_k (k < Nc), e_k (k >= 1);
+-      at, rows          where each kind of unknown, and of constraint, sits: {kind: indices, a row per stage with it};
+-      parameters, pack  where each parameter sits in p, {name: slice}; pack(name=value, ...) -> p;
+-      y, W, q           the cost as a sum of squares, y' W y / 2 + q' w [36, sec. 2.2]; value(w, p) -> the cost;
+-      g, g_low, g_high  the constraints g_low <= g(w, p) <= g_high, each stage's dynamics, then its limits;
+-      bounds(p)         -> (low, high), the limits low <= w <= high, x_0 and u_{-1} given by p;
+-      guess(p)          -> the first initial guess of w; shifted(v, places) -> v one sampling time on;
+-      stages            the sizes of every stage, for a solver that uses them: N, nx, nu, ng;
+-      period, n         the sampling time [s] and N; P, the matrix of V_f (5, 5), or None without one.
+-    """
+-    n = round(horizon / period)
+-    if not np.isclose(n * period, horizon, rtol=1e-12, atol=0):
+-        raise ValueError(f"NMPC: horizon = {horizon} s must be a multiple of period = {period} s")
+-    free = n if control_horizon is None else round(control_horizon / period)        # Nc, the torques it chooses
+-    if control_horizon is not None and not (1 <= free <= n and np.isclose(free * period, control_horizon, rtol=1e-12,
+-                                                                          atol=0)):
+-        raise ValueError(f"NMPC: control_horizon = {control_horizon} s must be a multiple of period = {period} s, from "
+-                         f"one period to horizon = {horizon} s")
+-    if not -c.MAX_TORQUE <= u_min <= 0 <= u_max <= c.MAX_TORQUE:
+-        raise ValueError(f"NMPC: u_min = {u_min} N m and u_max = {u_max} N m must hold 0 between them, inside "
+-                         f"+-{c.MAX_TORQUE} N m, the cap of every controller")
+-    if rate["on"] and not rate["min"] <= 0 <= rate["max"]:
+-        raise ValueError(f"NMPC: the rate limits {rate['min']} and {rate['max']} N m must hold 0 between them")
+-    limits = np.array([[arm["min"], arm["max"]], [pendulum["min"], pendulum["max"]]], dtype=float)      # None: nan
+-    lowest, highest = np.where(np.isnan(limits), [-np.inf, np.inf], limits).T       # of theta and alpha
+-    if not np.all(lowest < highest):
+-        raise ValueError(f"NMPC: an output's lower limit must be below its upper one, not {limits.tolist()} rad")
+-    loose = [i for i in range(2) if soft["on"] and np.any(np.isfinite(limits[i]))]  # the outputs with slacks
+-
+-    stage = np.arange(n + 1)
+-    unknowns = dict(x=np.full(n + 1, 5), u=1 * (stage < free), e=len(loose) * (stage > 0))
+-    at, size = _places(unknowns)
+-    names = dict(state=4, previous_input=1, references=n + 1) | {
+-        name: 1 for name, there in (("length", length), ("disturbance", disturbance)) if there}
+-    ends = np.cumsum(list(names.values()))
+-    parameters = {name: slice(int(end) - count, int(end)) for (name, count), end in zip(names.items(), ends)}
+-    w, p = ca.MX.sym("w", size), ca.MX.sym("p", int(ends[-1]))
+-    given = {name: p[where] for name, where in parameters.items()}
+-    X, chosen, slack = (_picked(w, at[kind]) for kind in unknowns)                   # a column per stage
+-    U = ca.horzcat(chosen, X[4, free:n])                                            # u_0 .. u_{N-1}, held from Nc on
+-    refs = given["references"].T
+-
+-    F, more = _over_a_period(period, substeps, friction_arm, friction_pend, length, disturbance), []
+-    if disturbance:                 # what is left of it halfway through each RK4 step, a column per stage
+-        fading = np.exp(-(np.arange(substeps * n) + 0.5) * period / substeps / push_tau)
+-        more.append(given["disturbance"] * ca.DM(fading.reshape(n, substeps).T))
+-    if length:
+-        more.append(ca.repmat(given["length"], 1, n))
+-    reached = ca.vertcat(F.map(n)(X[:4, :n], U, *more), U)                           # x_1 .. x_N as the model gives them
+-
+-    # The cost, once: every solver and the LQR behind V_f take it from here.
+-    y_stage, W_stage = _stage_cost(period, q_pendulum, q_arm, q_pendulum_rate, q_arm_rate, r, r_change)
+-    y, W, q = [ca.vec(y_stage.map(n)(X[:, :n], U, refs[:n]))], [ca.diag(ca.DM(np.tile(W_stage, n)))], np.zeros(size)
+-    P, level = None, np.inf
+-    if terminal["weight"] or terminal["constraint"]:
+-        P, level = _terminal(period, substeps, friction_arm, friction_pend, y_stage, W_stage, u_min, u_max, rate,
+-                             terminal["constraint"])
+-        s_end, V = _cost_to_go(P)
+-        ending = s_end(X[:, n], refs[n])                                            # V_f = ending' V ending
+-        if terminal["weight"]:
+-            y.append(ending)
+-            W.append(ca.DM(2 * terminal["weight"] * V))
+-    if loose:
+-        y.append(ca.vec(slack))
+-        W.append(ca.diag(ca.DM(np.full(slack.numel(), 2 * period * soft["quadratic"]))))
+-        q[at["e"]] = period * soft["linear"]
+-    y, W = ca.vertcat(*y), ca.diagcat(*W)
+-    cost = ca.bilin(W, y, y) / 2 + ca.dot(ca.sparsify(ca.DM(q)), w)
+-
+-    # The constraints, each once with its limits: kind: (the stages with it, a column for each of them, low, high).
+-    constraints = dict(dynamics=(stage < n, X[:, 1:] - reached, 0.0, 0.0))
+-    if rate["on"]:
+-        constraints["rate"] = (stage < free, chosen - X[4, :free], rate["min"], rate["max"])
+-    if loose:
+-        none = np.full(len(loose), np.inf)
+-        constraints["soft"] = (stage > 0, ca.vertcat(X[loose, 1:] + slack, X[loose, 1:] - slack),
+-                               np.r_[lowest[loose], -none], np.r_[none, highest[loose]])
+-    if terminal["constraint"]:
+-        constraints["terminal"] = (stage == n, ca.bilin(ca.DM(V), ending, ending), -np.inf, level)
+-    counts = {kind: there * expression.shape[0] for kind, (there, expression, _, _) in constraints.items()}
+-    rows, m = _places(counts)
+-    written = np.concatenate([rows[kind].ravel() for kind in constraints])          # where each row written here goes
+-    g = ca.vertcat(*(ca.vec(expression) for _, expression, _, _ in constraints.values()))[np.argsort(written).tolist()]
+-    g_low, g_high = np.empty(m), np.empty(m)
+-    for kind, (_, _, low, high) in constraints.items():
+-        g_low[rows[kind]], g_high[rows[kind]] = low, high
+-
+-    low, high = np.full(size, -np.inf), np.full(size, np.inf)
+-    low[at["u"]], high[at["u"]] = u_min, u_max
+-    low[at["e"]] = 0.0
+-    if not loose:                       # hard limits bound the states themselves; x_0 is given, so it has none
+-        low[at["x"][1:, :2]], high[at["x"][1:, :2]] = lowest, highest
+-
+-    def pack(**values):
+-        if set(values) != set(parameters):
+-            raise ValueError(f"NMPC: the OCP's parameters are {sorted(parameters)}, not {sorted(values)}")
+-        packed = np.empty(p.numel())
+-        for name, where in parameters.items():
+-            packed[where] = np.reshape(values[name], where.stop - where.start)
+-        return packed
+-
+-    def bounds(p):
+-        lower, upper = low.copy(), high.copy()
+-        lower[at["x"][0]] = upper[at["x"][0]] = np.r_[p[parameters["state"]], p[parameters["previous_input"]]]
+-        return lower, upper
+-
+-    def guess(p):
+-        """The states on a straight line from x to the nearest upright at rest, the arm at its last reference, both
+-        inside their limits where a turn more or less allows it; the torques 0 [30]. It picks the swing's direction: at
+-        the stable equilibrium the cost is flat by symmetry."""
+-        x, last = p[parameters["state"]], p[parameters["references"]][-1]
+-        aims = [_aim(*of) for of in zip(x[:2], (last, np.pi), lowest, highest, strict=True)]
+-        line, first = np.linspace(x, [*aims, 0.0, 0.0], n + 1), np.zeros(size)
+-        first[at["x"][:, :4]], first[at["x"][0, 4]] = line, p[parameters["previous_input"]][0]
+-        if loose:                           # the slacks: how far the line passes the limits
+-            first[at["e"]] = np.maximum(0, np.maximum(lowest - line[1:, :2], line[1:, :2] - highest))[:, loose]
+-        return first
+-
+-    def shifted(v, places):
+-        moved = np.array(v, dtype=float)
+-        for where in places.values():       # each kind's entries take the next stage's; the last stage's stay
+-            moved[where[:-1]] = v[where[1:]]
+-        return moved
+-
+-    value = ca.Function("value", [w, p], [cost])
+-    limited = sum(count for kind, count in counts.items() if kind != "dynamics")
+-    return SimpleNamespace(
+-        w=w, p=p, at=at, rows=rows, parameters=parameters, pack=pack, y=y, W=W, q=ca.DM(q), cost=cost,
+-        value=lambda w, p: float(value(w, p)), g=g, g_low=g_low, g_high=g_high, bounds=bounds, guess=guess,
+-        shifted=shifted, period=period, n=n, P=P,
+-        stages=dict(N=n, nx=unknowns["x"].tolist(), nu=(unknowns["u"] + unknowns["e"]).tolist(),
+-                    ng=np.broadcast_to(limited, n + 1).tolist()))
+-
+-
+-def _places(sizes):
+-    """Where each kind of entry sits in a vector written stage after stage, the kinds in this order within a stage:
+-    {kind: indices, a row per stage that has it} and the vector's length, from {kind: its size in each stage}. A kind
+-    has one size in every stage that has it."""
+-    table = np.array(list(sizes.values()))                                          # (kinds, stages)
+-    starts = (np.cumsum(table.T) - table.T.ravel()).reshape(table.T.shape).T
+-    return {kind: np.array([start + np.arange(count) for start, count in zip(starts[i], table[i]) if count],
+-                           dtype=int).reshape(np.count_nonzero(table[i]), table[i].max())
+-            for i, kind in enumerate(sizes)}, int(table.sum())
+-
+-
+-def _picked(w, where):
+-    """The entries of w at `where` (stages, size), a column per stage."""
+-    stages, count = where.shape
+-    return ca.reshape(w[where.ravel().tolist()], count, stages) if where.size else ca.MX(count, stages)
+-
+-
+-def _stage_cost(period, q_pendulum, q_arm, q_pendulum_rate, q_arm_rate, r, r_change):
+-    """The stage's cost period l as half a weighted sum of squares, y' diag(W) y / 2: the CasADi function
+-    y(x, u, theta_ref) of the stage's state x = (theta, alpha, theta_dot, alpha_dot, u_prev) and torque u, and W.
+-    2 (1 - cos a) = sin(a)^2 + (1 - cos a)^2, so each periodic term is two squares. One line per term (weight,
+-    what is squared); a weight of 0 leaves its term out."""
+-    x, u, ref = ca.SX.sym("x", 5), ca.SX.sym("u"), ca.SX.sym("theta_ref")
+-    off = x[0] - ref
+-    terms = [(q_arm, ca.sin(off)), (q_arm, 1 - ca.cos(off)),
+-             (q_pendulum, ca.sin(x[1])), (q_pendulum, 1 + ca.cos(x[1])),
+-             (q_arm_rate, x[2]),
+-             (q_pendulum_rate, x[3]),
+-             (r, u),
+-             (r_change, u - x[4])]
+-    kept = [term for term in terms if term[0]]
+-    return (ca.Function("y", [x, u, ref], [ca.vertcat(*(squared for _, squared in kept))]),
+-            2 * period * np.array([weight for weight, _ in kept]))
+-
+-
+-def _over_a_period(period, substeps, friction_arm, friction_pend, length=False, disturbance=False):
+-    """CasADi function F(x, u) -> x one period later, u held: `substeps` RK4 steps of the model with these friction
+-    laws. With `disturbance` it takes d too, the torque on the pendulum's joint in each of these steps; with `length`, s
+-    last.
+-
+-    It calls one RK4 step `substeps` times rather than unrolling them into one expression: the same arithmetic, but
+-    the compiled derivatives stay small (unrolled, the exact Hessian's C code exhausted the compiler's memory).
+-    """
+-    f, P = model.dynamics(True, friction_arm, friction_pend, length)
+-    step = model.rk4_step(f, P, period / substeps, 1, length)
+-    xs, us, ss = ca.SX.sym("x", 4), ca.SX.sym("u"), [ca.SX.sym("s")] * length   # [] without `length`
+-    ds = [ca.SX.sym("d")] * disturbance                                         # [] without `disturbance`
+-    rk4 = ca.Function("rk4", [xs, us, *ds, *ss], [step(xs, us, *(ds or [0]), *ss)[0]])
+-    xm, um, sm = ca.MX.sym("x", 4), ca.MX.sym("u"), [ca.MX.sym("s")] * length
+-    dm = [ca.MX.sym("d", substeps)] * disturbance
+-    x_end = xm
+-    for j in range(substeps):
+-        x_end = rk4(x_end, um, *(d[j] for d in dm), *sm)
+-    return ca.Function("F", [xm, um, *dm, *sm], [x_end])
+-
+-
+-def _terminal(period, substeps, friction_arm, friction_pend, y, W, u_min, u_max, rate, constraint):
+-    """P of the terminal cost and, with `constraint`, the level c of the terminal set {V_f <= c} [25, sec. 2.5.5].
+-
+-    The LQR at the upright, on z = (theta - theta_ref, alpha - pi, theta_dot, alpha_dot, u_prev), the stage's state:
+-        z+ = A z + B u,  cost sum_k (z' Q z + 2 z' S u + R u^2).
+-    A and B are the derivatives of the stage's model, with the friction laws' viscous parts only: the smoothed Coulomb
+-    torque has its steep slope only within about 0.01 rad/s. Q, S and R are half the second derivatives of the stage's
+-    cost (_stage_cost's y and W), so they follow it term by term. z' P z is the cost to go and u = -K z the law. An entry
+-    of z that the cost does not weigh and that moves no other entry is left out of z, and P is 0 there: theta -
+-    theta_ref without q_arm, u_prev without r_change. c is the largest level on which that law meets the torque's limits,
+-    and with rate["on"] its change's: |a z| <= b on {z' P z <= c} if and only if c <= b^2 / (a P^-1 a').
+-    """
+-    viscous = [law | dict(coulomb=0.0, breakaway=0.0) for law in (friction_arm, friction_pend)]
+-    F = _over_a_period(period, substeps, *viscous)
+-    x, u = ca.MX.sym("x", 5), ca.MX.sym("u")
+-    both, squared = ca.vertcat(x, u), y(x, u, 0.0)
+-    at_upright = ca.Function("at_upright", [x, u], [ca.jacobian(ca.vertcat(F(x[:4], u), u), both),
+-                                                    ca.hessian(ca.dot(squared, ca.DM(W) * squared) / 2, both)[0]])
+-    slopes, curvature = (np.asarray(out) for out in at_upright([0.0, np.pi, 0.0, 0.0, 0.0], 0.0))
+-    A, B = slopes[:, :5], slopes[:, 5:]
+-    Q, S, R = curvature[:5, :5] / 2, curvature[:5, 5:] / 2, curvature[5:, 5:] / 2
+-    seen = [i for i in range(5) if Q[i].any() or S[i].any() or np.delete(A[:, i], i).any()]
+-    P, part = np.zeros((5, 5)), np.ix_(seen, seen)
+-    P[part] = solve_discrete_are(A[part], B[seen], Q[part], R, s=S[seen])
+-    if not constraint:
+-        return P, np.inf
+-    last = np.eye(5)[4:]                                        # picks u_prev
+-    K = np.linalg.solve(R + B.T @ P @ B, B.T @ P @ A + S.T)
+-    limits = [(K, min(-u_min, u_max))] + [(K + last, min(-rate["min"], rate["max"]))] * rate["on"]
+-    if not all(b > 0 for _, b in limits):
+-        raise ValueError("NMPC: the terminal constraint needs limits of the torque, and of its rate where they are on, "
+-                         f"on both sides of 0, not u_min = {u_min}, u_max = {u_max} N m, rate = {rate}")
+-    if rate["on"] and 4 not in seen:
+-        raise ValueError("NMPC: the terminal constraint with rate limits needs r_change > 0: without it V_f does not "
+-                         "bound the torque applied before, so no level of it keeps the rate limits")
+-    root = np.linalg.cholesky(P[part])                          # a P^-1 a' = |root^-1 a'|^2
+-    return P, min((b / np.linalg.norm(np.linalg.solve(root, a[0, seen])))**2 for a, b in limits)
+-
+-
+-def _cost_to_go(P):
+-    """V_f = s' V s as a sum of squares: the CasADi function s(x, theta_ref) of the last stage's state x = (theta,
+-    alpha, theta_dot, alpha_dot, u_prev), and V (7, 7). s = (sin(theta - theta_ref), -sin(alpha), theta_dot, alpha_dot,
+-    u_prev, 1 - cos(theta - theta_ref), 1 + cos(alpha)) and V = diag(P, P_11, P_22): z' P z (_terminal) to second
+-    order, periodic in both angles, and without the sines' second zero half a turn away (docs/math.md, section 10)."""
+-    x, ref = ca.SX.sym("x", 5), ca.SX.sym("theta_ref")
+-    off = x[0] - ref
+-    s = ca.vertcat(ca.sin(off), -ca.sin(x[1]), x[2:], 1 - ca.cos(off), 1 + ca.cos(x[1]))
+-    return ca.Function("s", [x, ref], [s]), block_diag(P, P[0, 0], P[1, 1])
+-
+-
+-def _aim(angle, target, lowest, highest):
+-    """`target`, give or take whole turns: the one nearest to `angle` inside the limits, or the nearest if none is."""
+-    nearest = angle + ((target - angle + np.pi) % (2 * np.pi) - np.pi)
+-    turns = sorted((nearest + 2 * np.pi * k for k in (0, -1, 1, -2, 2)), key=lambda a: abs(a - angle))
+-    return next((a for a in turns if lowest <= a <= highest), nearest)
+-
+-
+-def _compiled(functions):
+-    """Path of a shared library with these CasADi `functions`, compiled by gcc -O2 (3 s for the
+-    NMPC with IPOPT). It is cached in the system's temporary folder under a hash of its C source, so a rerun with unchanged
+-    settings loads it instead of compiling again. Runs in parallel processes each generate their own source file,
+-    and compile one at a time under a lock (until 2026-12-26 one gcc took ~2 GB for the NMPC, and several at once
+-    once exhausted the machine's memory; now it takes less than 0.2 GB); a process that waited finds the library
+-    built and loads it."""
+-    folder = Path(tempfile.gettempdir()) / "furuta_nmpc"
+-    folder.mkdir(exist_ok=True)
+-    with tempfile.TemporaryDirectory(dir=folder) as own:
+-        generator = ca.CodeGenerator("nlp.c")
+-        for function in functions:
+-            generator.add(function)
+-        source = Path(generator.generate(own + "/"))
+-        library = folder / f"{hashlib.sha256(source.read_bytes()).hexdigest()[:16]}.so"
+-        with open(folder / "compile.lock", "w") as lock:
+-            fcntl.flock(lock, fcntl.LOCK_EX)
+-            if not library.exists():
+-                built = Path(own) / "nlp.so"
+-                subprocess.run(["gcc", "-O2", "-fPIC", "-shared", str(source), "-o", str(built)], check=True)
+-                built.replace(library)      # only a complete library gets the name
+-    return str(library)
+-
+-
+-# ---- the solvers: each takes the OCP and the solvers' options (config.NMPC["options"]) and gives solve(p) ->
+-# (w, statistics), statistics = dict(success, status, iterations, ...). It keeps what its next call starts from.
+-
+-def ipopt(ocp, options):
+-    """IPOPT [14] solves every OCP to convergence, with the exact Hessian, its functions compiled to C (_compiled).
+-
+-    The first one starts from ocp.guess (options["ipopt"]). Each later one starts from the solution before, shifted by
+-    one sampling time, its multipliers too, with options["ipopt_warm"] added: a small initial barrier parameter, so that
+-    IPOPT does not first move away from that solution."""
+-    nlp = ca.nlpsol("nlp", "ipopt", dict(x=ocp.w, p=ocp.p, f=ocp.cost, g=ocp.g))
+-    library = _compiled([nlp.oracle(),                  # the problem itself, (x, p) -> (f, g), looked up by its name
+-                         *(nlp.get_function(name) for name in nlp.get_function())])
+-    cold = ca.nlpsol("cold", "ipopt", library, {"print_time": False, "ipopt": options["ipopt"]})
+-    warm = ca.nlpsol("warm", "ipopt", library, {"print_time": False,
+-                                                "ipopt": options["ipopt"] | options["ipopt_warm"]})
+-    start = None
+-
+-    def solve(p):
+-        nonlocal start
+-        solver, begin = (cold, dict(x0=ocp.guess(p))) if start is None else (warm, start)
+-        low, high = ocp.bounds(p)
+-        solution = solver(**begin, p=p, lbx=low, ubx=high, lbg=ocp.g_low, ubg=ocp.g_high)
+-        w, lam_g, lam_x = (np.asarray(solution[key]).ravel() for key in ("x", "lam_g", "lam_x"))
+-        start = dict(x0=ocp.shifted(w, ocp.at), lam_g0=ocp.shifted(lam_g, ocp.rows), lam_x0=ocp.shifted(lam_x, ocp.at))
+-        stats = solver.stats()
+-        return w, dict(success=stats["success"], status="IPOPT: " + stats["return_status"],
+-                       iterations=stats["iter_count"])
+-
+-    return solve
+-
+-
+-def sqp_step(ocp, options):
+-    """step(w, p) -> (w after one full step of sequential quadratic programming on the OCP [36, sec. 3], statistics).
+-
+-    The step dw solves the QP of the OCP at w: its constraints linearized, the cost's gradient exact, and for the
+-    Hessian the Gauss-Newton one, J' W J with J = dy/dw [36, sec. 2.2], which the cost allows as a sum of squares. CasADi
+-    derives all of it from the OCP. The QP's solver is the one of CasADi's that options["qp"] names, with the options
+-    under its name, if any; `qp_iterations` are its own. HPIPM [37] also takes the stages' sizes: it solves in a time
+-    that grows linearly with N.
+-
+-    J' W J has none of a constraint's curvature. The terminal constraint, the one inequality that is nonlinear in w,
+-    is taken as any other all the same, with no rule of its own (the developer, 2026-12-26): where it was active, its
+-    multiplier 1.4 to 1.6 times the terminal weight, the step repeated on one OCP moved away from IPOPT's plan, at a
+-    contraction rate of 1.3 to 1.6, and of 0.4 to 0.7 with that curvature added (2026-12-26, FINDINGS.md)."""
+-    name, J = options["qp"], ca.jacobian(ocp.y, ocp.w)
+-    qp = ca.Function("qp", [ocp.w, ocp.p], [J.T @ ocp.W @ J, J.T @ ocp.W @ ocp.y + ocp.q, ca.jacobian(ocp.g, ocp.w),
+-                                             ocp.g])
+-    linearized = ca.external("qp", _compiled([qp]))
+-    more, said = {}, {}
+-    if name == "hpipm":
+-        more = ocp.stages
+-        if more["nu"][-1]:      # CasADi gives HPIPM no inputs in its last stage, where the last slacks are: an empty
+-            more = dict(N=more["N"] + 1, **{key: more[key] + [0] for key in ("nx", "nu", "ng")})    # stage follows it
+-        said = {0: "solved", 1: "iteration limit", 2: "its step became too small", 3: "NaN in the solution"}
+-    solver = ca.conic("step", name, dict(h=qp.sparsity_out(0), a=qp.sparsity_out(2)),
+-                      options.get(name, {}) | more | dict(error_on_fail=False))
+-
+-    def step(w, p):
+-        h, gradient, a, g = linearized(w, p)
+-        g = np.asarray(g).ravel()
+-        if not np.isfinite(np.r_[p, g]).all():          # the simulation or the plan has diverged: there is no QP
+-            return w, dict(success=False, status="the state or the prediction is not finite", iterations=1,
+-                           qp_iterations=0)
+-        low, high = ocp.bounds(p)
+-        dw = solver(h=h, g=gradient, a=a, lba=ocp.g_low - g, uba=ocp.g_high - g, lbx=low - w, ubx=high - w)["x"]
+-        stats = solver.stats()
+-        status = stats["return_status"]
+-        return w + np.asarray(dw).ravel(), dict(
+-            success=stats["success"], iterations=1, qp_iterations=stats["iter_count"],
+-            status=f"{name.upper()}: {said.get(int(status), status) if said else status}")
+-
+-    return step
+-
+-
+-def rti(ocp, options):
+-    """The real-time iteration [36]: IPOPT solves the first OCP only (ipopt). At each later sampling instant the plan
+-    takes one SQP step (sqp_step) from the plan before, shifted by one sampling time [38, Algorithm 3]. So it follows
+-    one local optimum: a single step does not leave a poor plan that the first OCP found."""
+-    step, first = sqp_step(ocp, options), ipopt(ocp, options)
+-    plan = None
+-
+-    def solve(p):
+-        nonlocal plan
+-        w, statistics = first(p) if plan is None else step(plan, p)
+-        plan = ocp.shifted(w, ocp.at)
+-        return w, statistics
+-
+-    return solve
+-
+-
+-# The solvers a run can choose: name -> (solver, what it does, in a line).
+-SOLVERS = {"IPOPT": (ipopt, "solves every OCP to convergence"),
+-           "RTI": (rti, "real-time iteration: after the first OCP, one iteration for each. Not with the terminal "
+-                        "constraint. It never leaves a poor first plan, such as the one from 90 deg with the terminal "
+-                        "cost on (issue #37)")}
+diff --git a/pyproject.toml b/pyproject.toml
+index 10e49eb..7ffae28 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -23,7 +23,7 @@ requires = ["setuptools>=61"]
+ build-backend = "setuptools.build_meta"
+ 
+ [tool.setuptools]
+-py-modules = ["bench", "config", "control", "estimator", "model", "ocp", "run", "sysid", "tune", "viz"]
++py-modules = ["bench", "config", "control", "estimator", "form", "model", "nmpc", "run", "solvers", "sysid", "tune", "viz"]
+ 
+ [tool.uv.sources]
+ runlab = { git = "https://github.com/dim-sous/RunLab", branch = "main" }
+diff --git a/solvers.py b/solvers.py
+new file mode 100644
+index 0000000..a078207
+--- /dev/null
++++ b/solvers.py
+@@ -0,0 +1,147 @@
++"""The solvers of an optimal control problem (OCP) and the cache of their compiled functions (docs/math.md, section 10).
++
++A solver knows the pendulum only through the OCP it is given (nmpc.problem's result): solver(problem, options) ->
++solve(p) -> (w, statistics). SOLVERS is the list a closed-loop simulation chooses from. Sources [n] are the References
++in docs/math.md.
++"""
++import fcntl
++import hashlib
++import subprocess
++import tempfile
++from pathlib import Path
++
++import casadi as ca
++import numpy as np
++
++# The solvers' own options. ipopt_warm: those added from the second OCP on, which starts from the previous solution and
++# its multipliers; with a small initial barrier parameter IPOPT stays near that start (measured 2026-11-08: about 3
++# iterations per sample once the swing-up is under way, 10-65 in its first 0.2 s, against 24-88 without). qp: the QP
++# solver of the real-time iteration, one of CasADi's by its name: HPIPM [37]; a QP solver's own options are under its
++# name. hpipm's inf stands for "no limit": at CasADi's 1e8, times the smallest multiplier HPIPM keeps, 1e-16, the
++# complementarity cannot fall below its tolerance 1e-8: 6 of 599 QPs of a swing-up then ran to the iteration limit at
++# the right answer, and none with 1e6, while no state moved by more than 3 in a step (2026-12-26, FINDINGS.md).
++OPTIONS = dict(ipopt=dict(tol=1e-7, max_iter=3000, print_level=0, sb="yes"),
++               ipopt_warm=dict(warm_start_init_point="yes", mu_init=1e-8, warm_start_bound_push=1e-9,
++                               warm_start_bound_frac=1e-9, warm_start_slack_bound_push=1e-9,
++                               warm_start_slack_bound_frac=1e-9, warm_start_mult_bound_push=1e-9),
++               qp="hpipm", hpipm=dict(inf=1e6))
++
++def _compiled(functions):
++    """Path of a shared library with these CasADi `functions`, compiled by gcc -O2 (3 s for the
++    NMPC with IPOPT). It is cached in the system's temporary folder under a hash of its C source, so a rerun with unchanged
++    settings loads it instead of compiling again. Runs in parallel processes each generate their own source file,
++    and compile one at a time under a lock (until 2026-12-26 one gcc took ~2 GB for the NMPC, and several at once
++    once exhausted the machine's memory; now it takes less than 0.2 GB); a process that waited finds the library
++    built and loads it."""
++    folder = Path(tempfile.gettempdir()) / "furuta_nmpc"
++    folder.mkdir(exist_ok=True)
++    with tempfile.TemporaryDirectory(dir=folder) as own:
++        generator = ca.CodeGenerator("nlp.c")
++        for function in functions:
++            generator.add(function)
++        source = Path(generator.generate(own + "/"))
++        library = folder / f"{hashlib.sha256(source.read_bytes()).hexdigest()[:16]}.so"
++        with open(folder / "compile.lock", "w") as lock:
++            fcntl.flock(lock, fcntl.LOCK_EX)
++            if not library.exists():
++                built = Path(own) / "nlp.so"
++                subprocess.run(["gcc", "-O2", "-fPIC", "-shared", str(source), "-o", str(built)], check=True)
++                built.replace(library)      # only a complete library gets the name
++    return str(library)
++
++
++# ---- the solvers: each takes the OCP and the solvers' options (config.NMPC["options"]) and gives solve(p) ->
++# (w, statistics), statistics = dict(success, status, iterations, ...). It keeps what its next call starts from.
++
++def ipopt(ocp, options):
++    """IPOPT [14] solves every OCP to convergence, with the exact Hessian, its functions compiled to C (_compiled).
++
++    The first one starts from ocp.guess (options["ipopt"]). Each later one starts from the solution before, shifted by
++    one sampling time, its multipliers too, with options["ipopt_warm"] added: a small initial barrier parameter, so that
++    IPOPT does not first move away from that solution."""
++    nlp = ca.nlpsol("nlp", "ipopt", dict(x=ocp.w, p=ocp.p, f=ocp.cost, g=ocp.g))
++    library = _compiled([nlp.oracle(),                  # the problem itself, (x, p) -> (f, g), looked up by its name
++                         *(nlp.get_function(name) for name in nlp.get_function())])
++    cold = ca.nlpsol("cold", "ipopt", library, {"print_time": False, "ipopt": options["ipopt"]})
++    warm = ca.nlpsol("warm", "ipopt", library, {"print_time": False,
++                                                "ipopt": options["ipopt"] | options["ipopt_warm"]})
++    start = None
++
++    def solve(p):
++        nonlocal start
++        solver, begin = (cold, dict(x0=ocp.guess(p))) if start is None else (warm, start)
++        low, high = ocp.bounds(p)
++        solution = solver(**begin, p=p, lbx=low, ubx=high, lbg=ocp.g_low, ubg=ocp.g_high)
++        w, lam_g, lam_x = (np.asarray(solution[key]).ravel() for key in ("x", "lam_g", "lam_x"))
++        start = dict(x0=ocp.shifted(w, ocp.at), lam_g0=ocp.shifted(lam_g, ocp.rows), lam_x0=ocp.shifted(lam_x, ocp.at))
++        stats = solver.stats()
++        return w, dict(success=stats["success"], status="IPOPT: " + stats["return_status"],
++                       iterations=stats["iter_count"])
++
++    return solve
++
++
++def sqp_step(ocp, options):
++    """step(w, p) -> (w after one full step of sequential quadratic programming on the OCP [36, sec. 3], statistics).
++
++    The step dw solves the QP of the OCP at w: its constraints linearized, the cost's gradient exact, and for the
++    Hessian the Gauss-Newton one, J' W J with J = dy/dw [36, sec. 2.2], which the cost allows as a sum of squares. CasADi
++    derives all of it from the OCP. The QP's solver is the one of CasADi's that options["qp"] names, with the options
++    under its name, if any; `qp_iterations` are its own. HPIPM [37] also takes the stages' sizes: it solves in a time
++    that grows linearly with N.
++
++    J' W J has none of a constraint's curvature. The terminal constraint, the one inequality that is nonlinear in w,
++    is taken as any other all the same, with no rule of its own (the developer, 2026-12-26): where it was active, its
++    multiplier 1.4 to 1.6 times the terminal weight, the step repeated on one OCP moved away from IPOPT's plan, at a
++    contraction rate of 1.3 to 1.6, and of 0.4 to 0.7 with that curvature added (2026-12-26, FINDINGS.md)."""
++    name, J = options["qp"], ca.jacobian(ocp.y, ocp.w)
++    qp = ca.Function("qp", [ocp.w, ocp.p], [J.T @ ocp.W @ J, J.T @ ocp.W @ ocp.y + ocp.q, ca.jacobian(ocp.g, ocp.w),
++                                             ocp.g])
++    linearized = ca.external("qp", _compiled([qp]))
++    more, said = {}, {}
++    if name == "hpipm":
++        more = ocp.stages
++        if more["nu"][-1]:      # CasADi gives HPIPM no inputs in its last stage, where the last slacks are: an empty
++            more = dict(N=more["N"] + 1, **{key: more[key] + [0] for key in ("nx", "nu", "ng")})    # stage follows it
++        said = {0: "solved", 1: "iteration limit", 2: "its step became too small", 3: "NaN in the solution"}
++    solver = ca.conic("step", name, dict(h=qp.sparsity_out(0), a=qp.sparsity_out(2)),
++                      options.get(name, {}) | more | dict(error_on_fail=False))
++
++    def step(w, p):
++        h, gradient, a, g = linearized(w, p)
++        g = np.asarray(g).ravel()
++        if not np.isfinite(np.r_[p, g]).all():          # the simulation or the plan has diverged: there is no QP
++            return w, dict(success=False, status="the state or the prediction is not finite", iterations=1,
++                           qp_iterations=0)
++        low, high = ocp.bounds(p)
++        dw = solver(h=h, g=gradient, a=a, lba=ocp.g_low - g, uba=ocp.g_high - g, lbx=low - w, ubx=high - w)["x"]
++        stats = solver.stats()
++        status = stats["return_status"]
++        return w + np.asarray(dw).ravel(), dict(
++            success=stats["success"], iterations=1, qp_iterations=stats["iter_count"],
++            status=f"{name.upper()}: {said.get(int(status), status) if said else status}")
++
++    return step
++
++
++def rti(ocp, options):
++    """The real-time iteration [36]: IPOPT solves the first OCP only (ipopt). At each later sampling instant the plan
++    takes one SQP step (sqp_step) from the plan before, shifted by one sampling time [38, Algorithm 3]. So it follows
++    one local optimum: a single step does not leave a poor plan that the first OCP found."""
++    step, first = sqp_step(ocp, options), ipopt(ocp, options)
++    plan = None
++
++    def solve(p):
++        nonlocal plan
++        w, statistics = first(p) if plan is None else step(plan, p)
++        plan = ocp.shifted(w, ocp.at)
++        return w, statistics
++
++    return solve
++
++
++# The solvers a run can choose: name -> (solver, what it does, in a line).
++SOLVERS = {"IPOPT": (ipopt, "solves every OCP to convergence"),
++           "RTI": (rti, "real-time iteration: after the first OCP, one iteration for each. Not with the terminal "
++                        "constraint. It never leaves a poor first plan, such as the one from 90 deg with the terminal "
++                        "cost on (issue #37)")}
+diff --git a/tests/test_bench.py b/tests/test_bench.py
+index 985ed8a..d396f49 100644
+--- a/tests/test_bench.py
++++ b/tests/test_bench.py
+@@ -77,5 +77,5 @@ def test_the_scene_keeps_one_scale():
+ 
+ 
+ def test_an_angle_limit_of_the_nmpc_can_be_left_empty():
+-    limited = with_overrides(bench.Config(), [("controller", "NMPC"), ("nmpc_theta_max", "60")])
+-    assert with_overrides(limited, [("nmpc_theta_max", "none")]).nmpc_theta_max is None
++    limited = with_overrides(bench.Config(), [("controller", "NMPC"), ("nmpc.theta_max", "60")])
++    assert with_overrides(limited, [("nmpc.theta_max", "none")]).nmpc.theta_max is None
+diff --git a/tests/test_nmpc.py b/tests/test_nmpc.py
+index 6bf584d..2eefc41 100644
+--- a/tests/test_nmpc.py
++++ b/tests/test_nmpc.py
+@@ -1,29 +1,27 @@
+-"""The NMPC's OCP is written once (ocp.problem) and every solver takes it from there. Two things are held here.
++"""The NMPC's OCP is written once (nmpc.problem) and every solver takes it from there. Two things are held here.
+ The OCP, against the formulas of docs/math.md, section 10, worked out with numpy at a random point: the solvers share
+ it, so comparing them cannot see a mistake in it. And the real-time iteration's SQP step, against IPOPT: repeated on one
+ OCP it must end at IPOPT's optimum, whichever QP solver it uses, since a mistake in its QP moves its end."""
+ 
+-import inspect
+-
+ import casadi as ca
+ import numpy as np
+ import pytest
+ from scipy.linalg import solve_discrete_are
+ 
+ import config as c
+-import control
+ import model
+-import ocp
++import nmpc
++import solvers
+ 
+ N, deg, inf = 50, np.deg2rad, np.inf
+ START = np.array([0.1, deg(165), -0.5, 2.0])
+-SOFT = c.NMPC["soft"] | dict(on=True)
++MODEL = dict(friction_arm=c.EKF["friction_arm"], friction_pend=c.EKF["friction_pend"])     # the NMPC's and the EKF's
++FROM_THE_EKF = dict(length=True, push_tau=0.05)     # what the EKF adds: its length factor, its disturbance's fading
+ 
+ 
+ def settings(**changed):
+-    """config.NMPC's settings of the OCP, with N stages and with these changed; the others are control.nmpc's own."""
+-    takes = inspect.signature(ocp.problem).parameters
+-    return {key: value for key, value in c.NMPC.items() if key in takes} | dict(horizon=N * c.NMPC["period"]) | changed
++    """The NMPC's settings with N stages and with these changed."""
++    return nmpc.Settings(**dict(horizon=N * nmpc.Settings().period) | changed)
+ 
+ 
+ def derivative(friction_arm, friction_pend, s=None):
+@@ -45,20 +43,20 @@ def over_a_period(f, x, u, pushes, h):
+ 
+ 
+ EVERYTHING = dict(control_horizon=0.1, q_arm_rate=0.2, q_pendulum_rate=0.3, u_min=-0.03, u_max=0.045,
+-                  rate=dict(on=True, min=-0.004, max=0.006), arm=dict(min=deg(-5), max=deg(9)),
+-                  pendulum=dict(min=deg(100), max=None), terminal=dict(weight=0.7, constraint=True),
+-                  length=True, disturbance=True, push_tau=0.05)
+-VARIANTS = {"soft limits": EVERYTHING | dict(soft=SOFT),
++                  rate=True, rate_min=-0.004, rate_max=0.006, theta_min=-5, theta_max=9, alpha_min=100,
++                  terminal_weight=0.7, terminal_set=True, disturbance=True)
++VARIANTS = {"soft limits": EVERYTHING | dict(soft=True),
+             "hard limits": EVERYTHING,
+-            "no weight on the arm's angle or on the input's change": EVERYTHING | dict(q_arm=0.0, r_change=0.0,
+-                                                                                       rate=c.NMPC["rate"])}
++            "no weight on the arm's angle or on the input's change":
++                {name: value for name, value in EVERYTHING.items() if not name.startswith("rate")}
++                | dict(q_arm=0.0, r_change=0.0)}
+ 
+ 
+ @pytest.mark.parametrize("variant", VARIANTS)
+ def test_the_ocp_is_the_one_of_the_maths_page(variant):
+     s = settings(**VARIANTS[variant])
+-    problem, rng = ocp.problem(**s), np.random.default_rng(0)
+-    at, rows, period, free = problem.at, problem.rows, s["period"], round(s["control_horizon"] / s["period"])
++    problem, rng = nmpc.problem(s, **MODEL, **FROM_THE_EKF), np.random.default_rng(0)
++    at, rows, period, free = problem.at, problem.rows, s.period, round(s.control_horizon / s.period)
+     w = rng.normal(size=problem.w.numel())
+     given = dict(state=rng.normal(size=4), previous_input=0.01, references=rng.normal(size=N + 1), length=1.1,
+                  disturbance=0.004)
+@@ -74,29 +72,29 @@ def test_the_ocp_is_the_one_of_the_maths_page(variant):
+         return z @ P @ z + P[0, 0] * (1 - np.cos(off))**2 + P[1, 1] * (1 + np.cos(x[1]))**2
+ 
+     # the cost
+-    stages = (s["q_pendulum"] * 2 * (1 + np.cos(X[:N, 1])) + s["q_arm"] * 2 * (1 - np.cos(X[:N, 0] - refs[:N]))
+-              + s["q_pendulum_rate"] * X[:N, 3]**2 + s["q_arm_rate"] * X[:N, 2]**2
+-              + s["r"] * U**2 + s["r_change"] * (U - X[:N, 4])**2)
+-    passing = s["soft"]["linear"] * slack.sum() + s["soft"]["quadratic"] * (slack**2).sum()
++    stages = (s.q_pendulum * 2 * (1 + np.cos(X[:N, 1])) + s.q_arm * 2 * (1 - np.cos(X[:N, 0] - refs[:N]))
++              + s.q_pendulum_rate * X[:N, 3]**2 + s.q_arm_rate * X[:N, 2]**2
++              + s.r * U**2 + s.r_change * (U - X[:N, 4])**2)
++    passing = s.soft_linear * slack.sum() + s.soft_quadratic * (slack**2).sum()
+     ending = V_f(X[N], refs[N])
+     assert problem.value(w, p) == pytest.approx(
+-        period * stages.sum() + s["terminal"]["weight"] * ending + period * passing, rel=1e-10)
++        period * stages.sum() + s.terminal_weight * ending + period * passing, rel=1e-10)
+ 
+     # the constraints: every row of g is one of these
+     g = np.asarray(ca.Function("g", [problem.w, problem.p], [problem.g])(w, p)).ravel()
+     low, high = problem.g_low, problem.g_high
+     assert sorted(np.concatenate([where.ravel() for where in rows.values()])) == list(range(len(g)))
+-    f, h = derivative(s["friction_arm"], s["friction_pend"], given["length"]), period / s["substeps"]
+-    fading = given["disturbance"] * np.exp(-(np.arange(N * s["substeps"]) + 0.5) * h / s["push_tau"])
++    f, h = derivative(MODEL["friction_arm"], MODEL["friction_pend"], given["length"]), period / s.substeps
++    fading = given["disturbance"] * np.exp(-(np.arange(N * s.substeps) + 0.5) * h / FROM_THE_EKF["push_tau"])
+     reached = [np.r_[over_a_period(f, X[k, :4], U[k], pushes, h), U[k]]
+-               for k, pushes in enumerate(fading.reshape(N, s["substeps"]))]
++               for k, pushes in enumerate(fading.reshape(N, s.substeps))]
+     assert g[rows["dynamics"]] == pytest.approx(X[1:] - reached, abs=1e-10)
+     assert not low[rows["dynamics"]].any() and not high[rows["dynamics"]].any()
+-    assert ("rate" in rows) == s["rate"]["on"] and ("soft" in rows) == s["soft"]["on"]
+-    if s["rate"]["on"]:
++    assert ("rate" in rows) == s.rate and ("soft" in rows) == s.soft
++    if s.rate:
+         assert g[rows["rate"]][:, 0] == pytest.approx(chosen - X[:free, 4], abs=1e-14)
+-        assert (low[rows["rate"]] == s["rate"]["min"]).all() and (high[rows["rate"]] == s["rate"]["max"]).all()
+-    if s["soft"]["on"]:
++        assert (low[rows["rate"]] == s.rate_min).all() and (high[rows["rate"]] == s.rate_max).all()
++    if s.soft:
+         assert g[rows["soft"]] == pytest.approx(np.c_[X[1:, :2] + slack, X[1:, :2] - slack], abs=1e-14)
+         assert (low[rows["soft"]] == [*lowest, -inf, -inf]).all() and (high[rows["soft"]] == [inf, inf, *highest]).all()
+     assert g[rows["terminal"]] == pytest.approx(ending, rel=1e-10) and low[rows["terminal"]] == -inf
+@@ -104,8 +102,8 @@ def test_the_ocp_is_the_one_of_the_maths_page(variant):
+     # the limits on the unknowns
+     lower, upper = np.full(len(w), -inf), np.full(len(w), inf)
+     lower[at["x"][0]] = upper[at["x"][0]] = [*given["state"], given["previous_input"]]
+-    lower[at["u"]], upper[at["u"]] = s["u_min"], s["u_max"]
+-    if s["soft"]["on"]:
++    lower[at["u"]], upper[at["u"]] = s.u_min, s.u_max
++    if s.soft:
+         lower[at["e"]] = 0.0
+     else:
+         lower[at["x"][1:, :2]], upper[at["x"][1:, :2]] = lowest, highest
+@@ -117,22 +115,22 @@ def test_the_ocp_is_the_one_of_the_maths_page(variant):
+                for where in at.values())
+ 
+     # the LQR at the upright: z = (theta - theta_ref, alpha - pi, theta_dot, alpha_dot, u_prev), viscous friction alone
+-    viscous = derivative(*(law | dict(coulomb=0.0, breakaway=0.0) for law in (s["friction_arm"], s["friction_pend"])))
++    viscous = derivative(*(law | dict(coulomb=0.0, breakaway=0.0) for law in MODEL.values()))
+     upright = np.array([0.0, np.pi, 0.0, 0.0])
+ 
+     def stage(v):                       # (z, u) -> z one sampling time later
+-        return np.r_[over_a_period(viscous, upright + v[:4], v[5], np.zeros(s["substeps"]), h) - upright, v[5]]
++        return np.r_[over_a_period(viscous, upright + v[:4], v[5], np.zeros(s.substeps), h) - upright, v[5]]
+ 
+     slopes = np.array([(stage(1e-6 * e) - stage(-1e-6 * e)) / 2e-6 for e in np.eye(6)]).T
+     A, B, last = slopes[:, :5], slopes[:, 5:], np.eye(5)[4:]
+-    Q = period * np.diag([s["q_arm"], s["q_pendulum"], s["q_arm_rate"], s["q_pendulum_rate"], s["r_change"]])
+-    S, R = -period * s["r_change"] * last.T, period * np.array([[s["r"] + s["r_change"]]])
+-    seen = [i for i in range(5) if (s["q_arm"] or i != 0) and (s["r_change"] or i != 4)]
++    Q = period * np.diag([s.q_arm, s.q_pendulum, s.q_arm_rate, s.q_pendulum_rate, s.r_change])
++    S, R = -period * s.r_change * last.T, period * np.array([[s.r + s.r_change]])
++    seen = [i for i in range(5) if (s.q_arm or i != 0) and (s.r_change or i != 4)]
+     P, part = np.zeros((5, 5)), np.ix_(seen, seen)
+     P[part] = solve_discrete_are(A[part], B[seen], Q[part], R, s=S[seen])
+     assert problem.P == pytest.approx(P, rel=1e-6, abs=1e-9)
+     K = np.linalg.solve(R + B.T @ P @ B, B.T @ P @ A + S.T)
+-    limits = [(K, min(-s["u_min"], s["u_max"]))] + [(K + last, min(-s["rate"]["min"], s["rate"]["max"]))] * s["rate"]["on"]
++    limits = [(K, min(-s.u_min, s.u_max))] + [(K + last, min(-s.rate_min, s.rate_max))] * s.rate
+     level = min(b**2 / (a[0, seen] @ np.linalg.solve(P[part], a[0, seen])) for a, b in limits)
+     assert high[rows["terminal"]] == pytest.approx(level, rel=1e-6)
+ 
+@@ -145,15 +143,14 @@ def test_the_ocp_is_the_one_of_the_maths_page(variant):
+ CASES = {
+     "rates weighed": (dict(q_arm_rate=0.2, q_pendulum_rate=0.3, u_min=-0.0003), ["an input"]),
+     "control horizon, rate limits, soft limits, no terminal cost": (
+-        dict(control_horizon=0.1, rate=dict(on=True, min=-0.01, max=0.01), arm=dict(min=deg(-5), max=deg(9)),
+-             pendulum=dict(min=deg(100), max=deg(166)), soft=SOFT | dict(linear=100.0), u_min=-0.01, u_max=0.045,
+-             terminal=dict(weight=0.0, constraint=False)), ["an input", "a rate", "a soft limit, passed"]),
++        dict(control_horizon=0.1, rate=True, rate_min=-0.01, rate_max=0.01, theta_min=-5, theta_max=9,
++             alpha_min=100, alpha_max=166, soft=True, soft_linear=100.0, u_min=-0.01, u_max=0.045,
++             terminal_weight=0.0, terminal_set=False), ["an input", "a rate", "a soft limit, passed"]),
+     "hard limits, the EKF's length factor and disturbance": (
+-        dict(arm=dict(min=deg(-5), max=deg(14)), pendulum=dict(min=deg(100), max=deg(186)), length=True,
+-             disturbance=True, push_tau=0.05), ["a hard limit"])}
++        dict(theta_min=-5, theta_max=14, alpha_min=100, alpha_max=186, disturbance=True), ["a hard limit"])}
+ # Tolerances tight enough to compare two plans: IPOPT's from 1e-7, HPIPM's residuals from 1e-8.
+-IPOPT = c.NMPC["options"] | dict(ipopt=c.NMPC["options"]["ipopt"] | dict(tol=1e-10, bound_relax_factor=0.0))
+-QP = dict(hpipm=dict(qp="hpipm", hpipm=c.NMPC["options"]["hpipm"] | dict(
++IPOPT = solvers.OPTIONS | dict(ipopt=solvers.OPTIONS["ipopt"] | dict(tol=1e-10, bound_relax_factor=0.0))
++QP = dict(hpipm=dict(qp="hpipm", hpipm=solvers.OPTIONS["hpipm"] | dict(
+               hpipm=dict(res_g_max=1e-9, res_b_max=1e-9, res_d_max=1e-9, res_m_max=1e-9))),
+           qpoases=dict(qp="qpoases", qpoases=dict(printLevel="none")))       # an active-set method: the QP, exactly
+ 
+@@ -162,14 +159,14 @@ QP = dict(hpipm=dict(qp="hpipm", hpipm=c.NMPC["options"]["hpipm"] | dict(
+ def test_the_sqp_step_repeated_ends_at_ipopts_optimum(case, qp):
+     changed, met = CASES[case]
+     s = settings(**changed)
+-    problem = ocp.problem(**s)
++    problem = nmpc.problem(s, **MODEL, **(FROM_THE_EKF if s.disturbance else {}))
+     extras = dict(length=1.1, disturbance=0.004)
+     p = problem.pack(state=START, previous_input=0.0,
+-                     references=[0.5 - 2 * k * s["period"] for k in range(N + 1)],
++                     references=[0.5 - 2 * k * s.period for k in range(N + 1)],
+                      **{name: extras[name] for name in extras if name in problem.parameters})
+-    best, said = ocp.ipopt(problem, IPOPT)(p)
++    best, said = solvers.ipopt(problem, IPOPT)(p)
+     assert said["success"], said["status"]
+-    step, w = ocp.sqp_step(problem, IPOPT | QP[qp]), problem.guess(p)
++    step, w = solvers.sqp_step(problem, IPOPT | QP[qp]), problem.guess(p)
+     for _ in range(40 if qp == "hpipm" else 25):
+         w, said = step(w, p)
+         assert said["success"], said["status"]
+@@ -178,16 +175,34 @@ def test_the_sqp_step_repeated_ends_at_ipopts_optimum(case, qp):
+     X, u, slack = best[problem.at["x"]], best[problem.at["u"]][:, 0], best[problem.at["e"]]
+     at_a_limit = np.isclose(best, low, atol=1e-7) | np.isclose(best, high, atol=1e-7)
+     meets = {"an input": at_a_limit[problem.at["u"]].any() and not at_a_limit[problem.at["u"]].all(),
+-             "a rate": s["rate"]["on"] and np.isclose(np.abs(u - X[:len(u), 4]), s["rate"]["max"], atol=1e-7).any(),
++             "a rate": s.rate and np.isclose(np.abs(u - X[:len(u), 4]), s.rate_max, atol=1e-7).any(),
+              "a soft limit, passed": slack.size and slack.max() > 1e-3,
+-             "a hard limit": not s["soft"]["on"] and at_a_limit[problem.at["x"][1:, :2]].any()}
++             "a hard limit": not s.soft and at_a_limit[problem.at["x"][1:, :2]].any()}
+     assert all(meets[limit] for limit in met), meets
+     assert np.abs(w - best).max() < 1e-5        # rad, rad/s and N m
+ 
+ 
+ def test_a_state_that_is_not_finite_stops_the_controller_and_is_said():
+-    controller = control.nmpc(**c.NMPC | dict(solver="RTI", horizon=N * c.NMPC["period"]), dt=c.DT)
+-    hold = round(c.NMPC["period"] / c.DT)
++    s = settings(solver="RTI")
++    controller = nmpc.controller(s, dt=c.DT, **MODEL)
++    hold = round(s.period / c.DT)
+     assert np.isfinite([controller(k * c.DT, START) for k in range(hold)]).all()    # the first OCP, IPOPT's
+-    assert np.isnan(controller(c.NMPC["period"], START * np.nan))
++    assert np.isnan(controller(s.period, START * np.nan))
+     assert "did not converge" in controller.failures[0]
++
++
++def test_every_setting_of_the_nmpc_is_read():
++    """A setting that is declared and never read would be typed on the form and change nothing, without a word."""
++    read = set()
++
++    class Watched:
++        def __init__(self, s):
++            self.s = s
++
++        def __getattr__(self, name):
++            read.add(name)
++            return getattr(self.s, name)
++
++    nmpc.problem(Watched(settings(**VARIANTS["soft limits"])), **MODEL, **FROM_THE_EKF)    # every switch of the OCP on
++    nmpc.controller(Watched(settings()), dt=c.DT, **MODEL)(0.0, START)                     # the controller's own
++    assert read == set(nmpc.Settings.param) - {"name"}
